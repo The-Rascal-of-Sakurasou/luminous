@@ -21,6 +21,7 @@ class TrainingConfig:
 
     max_steps: int = 1000
     batch_size: int = 16
+    gradient_accumulation_steps: int = 1
     learning_rate: float = 3e-4
     weight_decay: float = 0.01
     eval_interval: int = 100
@@ -34,6 +35,8 @@ class TrainingConfig:
             raise ValueError("max_steps must be a positive integer")
         if type(self.batch_size) is not int or self.batch_size < 1:
             raise ValueError("batch_size must be a positive integer")
+        if type(self.gradient_accumulation_steps) is not int or self.gradient_accumulation_steps < 1:
+            raise ValueError("gradient_accumulation_steps must be a positive integer")
         if not math.isfinite(self.learning_rate) or self.learning_rate <= 0:
             raise ValueError("learning_rate must be finite and positive")
         if not math.isfinite(self.weight_decay) or self.weight_decay < 0:
@@ -178,7 +181,7 @@ def train_model(
         if checkpoint.get("model_config") != asdict(model.config):
             raise ValueError("resume checkpoint model configuration does not match")
         previous_config = checkpoint.get("training_config", {})
-        for key in ("batch_size", "learning_rate", "weight_decay", "gradient_clip", "train_split", "seed", "eval_interval", "eval_batches"):
+        for key in ("batch_size", "gradient_accumulation_steps", "learning_rate", "weight_decay", "gradient_clip", "train_split", "seed", "eval_interval", "eval_batches"):
             if previous_config.get(key) != getattr(config, key):
                 raise ValueError(f"resume training configuration differs for {key}")
         model.load_state_dict(checkpoint["model_state_dict"])
@@ -200,14 +203,15 @@ def train_model(
 
     for step in range(start_step + 1, config.max_steps + 1):
         model.train()
-        x, y = get_batch(
-            train_tokens, config.batch_size, model.config.block_size, device
-        )
-        _, loss = model(x, y)
-        if loss is None:
-            raise RuntimeError("model did not return a loss")
         optimizer.zero_grad(set_to_none=True)
-        loss.backward()
+        for _ in range(config.gradient_accumulation_steps):
+            x, y = get_batch(
+                train_tokens, config.batch_size, model.config.block_size, device
+            )
+            _, loss = model(x, y)
+            if loss is None:
+                raise RuntimeError("model did not return a loss")
+            (loss / config.gradient_accumulation_steps).backward()
         nn.utils.clip_grad_norm_(model.parameters(), config.gradient_clip)
         optimizer.step()
 
