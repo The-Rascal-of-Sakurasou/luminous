@@ -561,11 +561,11 @@ async function render(){
  if(!window.localAIEngine){showAppError(new Error("端末内AIを準備してください。モデルが未取得の場合は、初回の取得にインターネット接続と空き容量が必要です。"));return}
  const button=$("#analyze"), original=button.textContent;
  button.disabled=true;button.textContent="端末内AIが分析中…";
- $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが初期分析、批判的レビュー、統合回答を実行しています。";
+ $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが回答を生成しています…";
  try{
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
   const research=($("#includeResearch")?.checked&&selectedResearch.length)?selectedResearch.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+item.snippet+"\n出典URL: "+item.url).join("\n\n"):"";
-  const data=await window.runLocalAIAnalysis(q,$("#domain").value,(stage)=>{button.textContent=stage},research);
+  const data=await window.runLocalAIAnalysis(q,$("#domain").value,(stage)=>{button.textContent=stage},(delta)=>{$("#empty").style.display="block";$("#empty").textContent+=$("#empty").textContent==="この端末のAIモデルが回答を生成しています…"?delta:delta},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
@@ -679,6 +679,10 @@ function handleWorkerMessage(event){
   if(data.type==="stage")stageCallback?.(data.message||"端末内AIを処理中…");
   return;
  }
+ if(data.type==="delta"){
+  stageCallback?.(data.text||"",true);
+  return;
+ }
  if(data.type==="ready"){
   setLocalReady(true);
   localMessage("準備完了。質問はこの端末内で処理され、外部AIサーバーには送信されません。");
@@ -761,7 +765,7 @@ if(document.readyState==="complete"||document.readyState==="interactive"){
  window.addEventListener("DOMContentLoaded",prepareLocalAI,{once:true});
 }
 
-window.runLocalAIAnalysis=(question,domain,onStage,researchContext="")=>new Promise((resolve,reject)=>{
+window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
  if(!localReady||!localWorker){reject(new Error("端末内AIが準備されていません。"));return;}
  if(pendingAnalysis){reject(new Error("別の分析が実行中です。"));return;}
  pendingAnalysis={resolve,reject};
