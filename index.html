@@ -482,6 +482,59 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
+
+/* LUMINOUS / Unified workspace layout */
+.topbar{
+ display:flex;align-items:center;justify-content:space-between;gap:20px;
+ max-width:1040px;margin:0 auto 64px;padding-bottom:16px;
+ border-bottom:1px solid rgba(54,79,59,.09);
+}
+.topbar-brand{display:flex;align-items:center;gap:11px}
+.topbar-brand>div{display:grid;gap:1px}
+.topbar-brand>div strong{font-size:14px;letter-spacing:.12em;color:#203426}
+.topbar-brand>div span{font-size:8px;letter-spacing:.16em;color:#879287}
+.topbar-meta{display:flex;align-items:center;gap:17px}
+.topbar-caption{font-size:9px;letter-spacing:.13em;color:#929b91}
+.hero{margin-bottom:30px}
+.hero-kicker{display:flex;align-items:center;gap:10px;font-size:10px;font-weight:750;letter-spacing:.17em;color:#63806a;margin-bottom:17px}
+.hero-kicker-line{width:23px;height:2px;background:#78ad83;border-radius:2px}
+.hero h1{font-size:clamp(42px,6vw,70px);font-weight:660;letter-spacing:-.075em;line-height:1.12;margin:0 0 17px}
+.hero h1 em{font-style:normal;color:#568264}
+.hero p{font-size:14px;line-height:1.95;color:#68746a}
+.quick-start{max-width:1040px;margin:0 auto 20px}
+.quick-start-label{font-size:9px;font-weight:750;letter-spacing:.16em;color:#899489;margin:0 0 10px 2px}
+.quick-start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.quick-prompt{
+ display:flex;align-items:center;gap:11px;min-width:0;text-align:left;
+ padding:13px 14px;border:1px solid #e2e9e1;border-radius:11px;
+ background:rgba(255,255,255,.76);color:#2c3d30;
+ transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;
+}
+.quick-prompt:hover{transform:translateY(-2px);background:#fff;border-color:#c9dacb;box-shadow:0 8px 20px rgba(37,67,43,.06)}
+.quick-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:9px;background:#edf4ed;color:#477653;font-size:20px}
+.quick-prompt>span:nth-child(2){display:grid;gap:2px;min-width:0}
+.quick-prompt b{font-size:11px;font-weight:700}
+.quick-prompt small{font-size:9px;color:#899389;white-space:nowrap}
+.quick-arrow{margin-left:auto;color:#8a9a8b;font-size:13px}
+.ai-config{margin-top:18px}
+.input-card{margin-top:0}
+@media(max-width:900px){
+ .topbar{margin-bottom:43px}
+ .quick-start-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ .topbar{margin-bottom:37px;padding-bottom:12px}
+ .topbar-caption{display:none}
+ .topbar-brand>div strong{font-size:13px}
+ .hero{margin-bottom:23px}
+ .hero h1{font-size:clamp(40px,11vw,53px)}
+ .hero p{font-size:13px}
+ .quick-start{margin-bottom:14px}
+ .quick-start-grid{grid-template-columns:1fr;gap:7px}
+ .quick-prompt{padding:10px 12px}
+ .quick-icon{width:31px;height:31px;flex-basis:31px}
+ .quick-prompt small{font-size:10px}
+}
 /* LUMINOUS / Signature interface — editorial precision with a distinct visual identity */
 :root{
  --bg:#f4f5f2;--panel:#ffffff;--panel2:#edf1ec;--line:#e0e6df;
@@ -708,7 +761,23 @@ button:disabled{opacity:.58;cursor:wait;transform:none!important}
   <div class="history"><div class="nav-label">会話履歴</div><input id="historySearch" class="history-search" type="search" placeholder="履歴を検索…" aria-label="会話履歴を検索"><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
 </aside>
 <main>
-  <div class="topbar"><div class="topbar-brand"><img class="logo-image topbar-logo" src="./icon.svg" alt="Luminous"></div><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div></div>
+  <header class="topbar">
+    <div class="topbar-brand"><img class="logo-image topbar-logo" src="./icon.svg" alt="Luminous"><div><strong>Luminous</strong><span>INTELLIGENCE WORKSPACE</span></div></div>
+    <div class="topbar-meta"><span class="topbar-caption">THINK CLEARLY. BUILD WHAT MATTERS.</span><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div></div>
+  </header>
+  <section class="hero">
+    <div class="hero-kicker"><span class="hero-kicker-line"></span> YOUR SPACE TO THINK</div>
+    <h1>思考を、<em>前へ。</em></h1>
+    <p>調べる。整理する。問い直す。<br>情報とアイデアをつなぎ、次の一歩を見つけるワークスペース。</p>
+  </section>
+  <section class="quick-start" aria-label="すぐに始める">
+    <div class="quick-start-label">START WITH AN IDEA</div>
+    <div class="quick-start-grid">
+      <button type="button" class="quick-prompt" data-prompt="このテーマについて、信頼できる情報源をもとに調査し、重要な論点と未確認事項を整理してください。"><span class="quick-icon">⌕</span><span><b>深く調べる</b><small>根拠と論点を整理</small></span><span class="quick-arrow">↗</span></button>
+      <button type="button" class="quick-prompt" data-prompt="この課題を解決するための選択肢を幅広く考え、実現性と優先順位を比較してください。"><span class="quick-icon">◇</span><span><b>アイデアを広げる</b><small>選択肢と可能性を発見</small></span><span class="quick-arrow">↗</span></button>
+      <button type="button" class="quick-prompt" data-prompt="この目標を達成するための具体的な計画を、段階・必要条件・リスクに分けて作成してください。"><span class="quick-icon">↗</span><span><b>計画をつくる</b><small>目標を行動に変える</small></span><span class="quick-arrow">↗</span></button>
+    </div>
+  </section>
   <section class="ai-config" aria-label="AI設定">
     <div class="ai-config-title"><strong>Luminous AI ENGINE</strong><span id="aiStatus" class="pill">端末内AI未準備</span></div>
     <div class="local-ai-panel">
@@ -1147,6 +1216,11 @@ document.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button)return;
  try{
+  if(button.dataset.prompt){
+   const field=document.getElementById("question");
+   if(field){field.value=button.dataset.prompt;field.focus();field.dispatchEvent(new Event("input",{bubbles:true}));}
+   return;
+  }
   if(button.id==="createProject"){
    const name=prompt("プロジェクト名を入力してください。");if(!name||!name.trim())return;
    const projects=readProjects();const project={id:"project-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:name.trim().slice(0,50),instructions:"",createdAt:Date.now()};
