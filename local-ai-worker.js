@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-mobile-compact-22-adapter-timeout";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-mobile-compact-23-recovery-loop-fix";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -358,7 +358,7 @@ self.addEventListener("message", event => {
     };
     // Serialize requests so a follow-up cannot collide with the previous inference.
     analysisQueue = analysisQueue.then(() =>
-      analyze(request.question, request.domain, request.researchContext)
+      analyze(request.question, request.domain, request.researchContext, data.recoveryAttempt === true)
     ).catch(error => {
       send("error", {
         operation: "analyze",
