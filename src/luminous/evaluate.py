@@ -9,7 +9,7 @@ from pathlib import Path
 import torch
 from torch.nn import functional as F
 
-from luminous.bpe_tokenizer import ByteBPETokenizer
+from luminous.bpe_tokenizer import BYTE_TOKENIZER_FINGERPRINT, ByteBPETokenizer
 from luminous.training import load_checkpoint
 
 
@@ -86,6 +86,11 @@ def main() -> None:
     expected_vocab = tokenizer.vocab_size if tokenizer is not None else 256
     if model.config.vocab_size != expected_vocab:
         parser.error("Tokenizer vocabulary does not match checkpoint vocabulary")
+    expected_fingerprint = (
+        tokenizer.fingerprint if tokenizer is not None else BYTE_TOKENIZER_FINGERPRINT
+    )
+    if checkpoint.get("tokenizer_fingerprint") != expected_fingerprint:
+        parser.error("Tokenizer fingerprint does not match checkpoint tokenizer")
 
     text = Path(args.text).read_text(encoding="utf-8")
     token_ids = tokenizer.encode(text) if tokenizer is not None else list(text.encode("utf-8"))
