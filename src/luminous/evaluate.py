@@ -22,8 +22,9 @@ def evaluate_tokens(
 ) -> dict[str, float]:
     """Compute token-weighted negative log-likelihood and perplexity.
 
-    The sequence is evaluated in contiguous chunks. Each target token is
-    scored once, using at most the model's configured context length.
+    Each target token is scored once using all available preceding context,
+    up to the model's configured context length. This is deliberately
+    conservative and uses one forward pass per target for correct context.
     """
     if tokens.ndim != 1 or tokens.dtype not in (torch.int32, torch.int64):
         raise ValueError("tokens must be a one-dimensional integer tensor")
@@ -38,27 +39,23 @@ def evaluate_tokens(
     model.eval()
     total_nll = 0.0
     total_tokens = 0
-    stride = model.config.block_size
     try:
-        for target_start in range(1, tokens.numel(), stride):
-            target_end = min(tokens.numel(), target_start + stride)
-            context_start = max(0, target_start - model.config.block_size)
-            inputs = tokens[context_start : target_end - 1].to(
+        for target_index in range(1, tokens.numel()):
+            context_start = max(0, target_index - model.config.block_size)
+            inputs = tokens[context_start:target_index].to(
                 device=device, dtype=torch.long
             ).unsqueeze(0)
-            targets = tokens[target_start:target_end].to(
+            target = tokens[target_index : target_index + 1].to(
                 device=device, dtype=torch.long
-            ).unsqueeze(0)
+            )
             logits, _ = model(inputs)
-            first_logit = target_start - 1 - context_start
-            scored_logits = logits[:, first_logit : first_logit + targets.size(1), :]
             nll = F.cross_entropy(
-                scored_logits.reshape(-1, model.config.vocab_size),
-                targets.reshape(-1),
+                logits[:, -1, :],
+                target,
                 reduction="sum",
             )
             total_nll += float(nll.item())
-            total_tokens += targets.numel()
+            total_tokens += 1
     finally:
         model.train(was_training)
 
