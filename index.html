@@ -296,6 +296,12 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 
 /* Hide the public web research panel from the main interface. */
 #webResearch{display:none!important}
+
+/* Skip off-screen result rendering until it approaches the viewport. */
+@supports (content-visibility:auto){
+ .workspace{content-visibility:auto;contain-intrinsic-size:auto 900px}
+ .footer{content-visibility:auto;contain-intrinsic-size:auto 80px}
+}
 </style>
 <style>.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}</style>
 <style>
