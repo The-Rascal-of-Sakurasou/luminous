@@ -65,3 +65,26 @@ def test_tokenizer_fingerprint_is_stable_and_tracks_merge_table():
     different = ByteBPETokenizer.train("xyzxyzxyz", vocab_size=270)
     assert first.fingerprint == same.fingerprint
     assert first.fingerprint != different.fingerprint
+
+
+def test_dialogue_markers_are_atomic_special_tokens():
+    tokenizer = ByteBPETokenizer.train("会話の文章。会話の文章。", vocab_size=280)
+    text = "<|system|>説明する<|user|>こんにちは<|assistant|>回答です<|end|>"
+    ids = tokenizer.encode(text)
+    special_ids = tokenizer.special_token_ids
+    assert ids.count(special_ids["<|system|>"]) == 1
+    assert ids.count(special_ids["<|user|>"]) == 1
+    assert ids.count(special_ids["<|assistant|>"]) == 1
+    assert ids.count(special_ids["<|end|>"]) == 1
+    assert tokenizer.decode(ids) == text
+
+
+def test_legacy_tokenizer_without_special_tokens_still_loads():
+    legacy = {
+        "format": "luminous-byte-bpe-v1",
+        "base_vocab_size": 256,
+        "merges": [],
+    }
+    tokenizer = ByteBPETokenizer.from_dict(legacy)
+    assert tokenizer.special_tokens == ()
+    assert tokenizer.decode(tokenizer.encode("日本語")) == "日本語"
