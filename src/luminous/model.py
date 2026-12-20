@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 import torch
 from torch import nn
@@ -164,16 +165,16 @@ class LuminousLanguageModel(nn.Module):
         repetition_penalty: float = 1.0,
     ) -> torch.Tensor:
         """Sample tokens with temperature, top-k/top-p, and repetition control."""
-        if max_new_tokens < 0:
-            raise ValueError("max_new_tokens must not be negative")
-        if temperature <= 0:
-            raise ValueError("temperature must be positive")
-        if top_k is not None and top_k < 1:
-            raise ValueError("top_k must be positive")
-        if not 0.0 < top_p <= 1.0:
-            raise ValueError("top_p must be in (0, 1]")
-        if repetition_penalty < 1.0:
-            raise ValueError("repetition_penalty must be at least 1")
+        if type(max_new_tokens) is not int or max_new_tokens < 0:
+            raise ValueError("max_new_tokens must be a non-negative integer")
+        if not math.isfinite(temperature) or temperature <= 0:
+            raise ValueError("temperature must be finite and positive")
+        if top_k is not None and (type(top_k) is not int or top_k < 1):
+            raise ValueError("top_k must be a positive integer")
+        if not math.isfinite(top_p) or not 0.0 < top_p <= 1.0:
+            raise ValueError("top_p must be finite and in (0, 1]")
+        if not math.isfinite(repetition_penalty) or repetition_penalty < 1.0:
+            raise ValueError("repetition_penalty must be finite and at least 1")
         if input_ids.ndim != 2 or input_ids.size(1) == 0:
             raise ValueError("input_ids must be a non-empty 2D tensor")
         if input_ids.dtype not in (torch.int32, torch.int64):
