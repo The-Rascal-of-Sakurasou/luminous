@@ -695,6 +695,7 @@ function handleWorkerMessage(event){
   const message=data.message||"ローカルAIでエラーが発生しました。";
   localMessage("処理に失敗しました: "+message);
   if(data.operation==="init"){
+   initStarted=false;
    localWorker?.terminate();
    localWorker=null;
    setLocalReady(false);
@@ -713,6 +714,7 @@ function startLocalWorker(){
   const message=event.message||"AIワーカーを起動できませんでした。";
   localMessage("ローカルAIエラー: "+message);
   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+  initStarted=false;
   localWorker?.terminate();
   localWorker=null;
   setLocalReady(false);
@@ -738,7 +740,16 @@ function prepareLocalAI(){
  localMessage("端末内AIを自動準備しています。モデルが保存済みなら再ダウンロードせず読み込みます…");
  // Ask the browser to retain model/cache data when its storage policy permits.
  navigator.storage?.persist?.().catch(()=>false);
- startLocalWorker().postMessage({type:"init"});
+ try{
+  startLocalWorker().postMessage({type:"init"});
+ }catch(error){
+  initStarted=false;
+  localWorker?.terminate();
+  localWorker=null;
+  setLocalReady(false);
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+  localMessage("AIワーカーを起動できませんでした: "+(error?.message||String(error)));
+ }
 }
 prepareButton?.addEventListener("click",prepareLocalAI);
 if(prepareButton)prepareButton.disabled=false;
