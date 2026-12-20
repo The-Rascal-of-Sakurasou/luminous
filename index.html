@@ -299,6 +299,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 
 /* Skip off-screen result rendering until it approaches the viewport. */
 @supports (content-visibility:auto){
+ #council,.agents{content-visibility:auto;contain-intrinsic-size:auto 300px}
  .workspace{content-visibility:auto;contain-intrinsic-size:auto 900px}
  .footer{content-visibility:auto;contain-intrinsic-size:auto 80px}
 }
@@ -1062,7 +1063,9 @@ function reset(){
  $("#empty").style.display="block";$("#empty").textContent="メッセージを入力すると、Luminousが回答します。続けて質問することもできます。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
 }
-renderProjects();renderHistory();
+renderProjects();
+// Paint the main workspace before reading and drawing saved conversations.
+requestAnimationFrame(()=>renderHistory());
 $("#historySearch")?.addEventListener("input",renderHistory);
 
 let webResearchItems=[];
