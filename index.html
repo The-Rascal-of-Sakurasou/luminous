@@ -921,6 +921,16 @@ function handleWorkerMessage(event){
   setLocalReady(true);
   localMessage("準備完了："+(data.model||"モデル名を取得できません")+(data.build?" ・ "+data.build:" ・ ビルド情報なし")+"。表示されたモデルが設定と異なる場合は、古いワーカーが動作している可能性があります。");
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
+  // If the user requested an answer before the model was ready, start it now.
+  if(pendingAnalysis && !pendingAnalysis.started){
+   pendingAnalysis.started=true;
+   localWorker?.postMessage({
+    type:"analyze",
+    question:pendingAnalysis.question,
+    domain:pendingAnalysis.domain,
+    researchContext:pendingAnalysis.researchContext
+   });
+  }
   return;
  }
  if(data.type==="result"){
@@ -993,22 +1003,26 @@ function prepareLocalAI(){
 }
 prepareButton?.addEventListener("click",prepareLocalAI);
 if(prepareButton)prepareButton.disabled=false;
-// Automatically initialize once per page visit. The worker remains alive while
-// this document stays open, so UI/service-worker asset updates do not unload it.
-if(document.readyState==="complete"||document.readyState==="interactive"){
- queueMicrotask(prepareLocalAI);
-}else{
- window.addEventListener("DOMContentLoaded",prepareLocalAI,{once:true});
-}
+// Keep the workspace responsive: do not initialize WebGPU or download model
+// assets just because the page was opened. Prepare only on explicit user action
+// or when the first AI request is submitted.
+localMessage("準備は必要になった時点で開始します。AIを使うと初回のみモデルを取得します。");
 
 window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
- if(!localReady||!localWorker){reject(new Error("端末内AIが準備されていません。"));return;}
- if(pendingAnalysis){reject(new Error("別の分析が実行中です。"));return;}
- pendingAnalysis={resolve,reject};
+ if(pendingAnalysis){reject(new Error("別の分析を実行中です。"));return;}
+ pendingAnalysis={
+  resolve,reject,question,domain,
+  researchContext,
+  started:false
+ };
  stageCallback=onStage;
  deltaCallback=onDelta;
- prepareButton&&(prepareButton.disabled=true);
- localWorker.postMessage({type:"analyze",question,domain,researchContext});
+ if(localReady){
+  pendingAnalysis.started=true;
+  localWorker.postMessage({type:"analyze",question,domain,researchContext});
+  return;
+ }
+ prepareLocalAI();
 });
 </script></body>
 </html>
