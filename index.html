@@ -1536,7 +1536,7 @@ function handleWorkerMessage(event){
  }
  if(data.type==="recover"){
   if(!pendingAnalysis||pendingAnalysis.recoveryCount>=1){
-   const message="GPUリソースの再構築に失敗しました。ページを再読み込みしてAIモデルを準備し直してください。";
+   const message="GPUの自動復旧を1回試しましたが、端末側で再初期化できませんでした。ほかのGPU利用アプリを閉じ、ページを再読み込みしてからAIモデルを準備してください。";
    localMessage(message);
    if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
    stageCallback=null;deltaCallback=null;initStarted=false;
@@ -1548,19 +1548,27 @@ function handleWorkerMessage(event){
   pendingAnalysis.started=false;
   initStarted=true;
   setLocalReady(false);
-  localMessage(data.message||"GPUリソースを再構築しています…");
-  localWorker?.terminate();
+  localMessage("GPUを安全に再初期化しています。古い処理を終了し、リソースの解放を待っています…");
+  const previousWorker=localWorker;
   localWorker=null;
-  try{
-   startLocalWorker().postMessage({type:"init"});
-  }catch(error){
-   initStarted=false;localWorker?.terminate();localWorker=null;
-   const message="AI処理環境を再構築できませんでした: "+(error?.message||String(error));
-   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
-   stageCallback=null;deltaCallback=null;setLocalReady(false);
-   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
-   localMessage(message);
-  }
+  previousWorker?.terminate();
+  // Allow the browser to release the previous WebGPU device before requesting a new one.
+  setTimeout(async()=>{
+   if(!pendingAnalysis)return;
+   try{
+    const adapter=await navigator.gpu?.requestAdapter();
+    if(!adapter)throw new Error("WebGPUアダプターを再取得できませんでした。");
+    if(!pendingAnalysis)return;
+    startLocalWorker().postMessage({type:"init"});
+   }catch(error){
+    initStarted=false;localWorker?.terminate();localWorker=null;
+    const message="GPUを再初期化できませんでした: "+(error?.message||String(error));
+    if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+    stageCallback=null;deltaCallback=null;setLocalReady(false);
+    if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+    localMessage(message);
+   }
+  },1500);
   return;
  }
  if(data.type==="result"){
@@ -1588,19 +1596,24 @@ function handleWorkerMessage(event){
 }
 function startLocalWorker(){
  if(localWorker)return localWorker;
- localWorker=new Worker(new URL("./local-ai-worker.js",import.meta.url),{type:"module"});
- localWorker.addEventListener("message",handleWorkerMessage);
- localWorker.addEventListener("error",event=>{
+ const worker=new Worker(new URL("./local-ai-worker.js",import.meta.url),{type:"module"});
+ localWorker=worker;
+ worker.addEventListener("message",event=>{
+  if(localWorker!==worker)return;
+  handleWorkerMessage(event);
+ });
+ worker.addEventListener("error",event=>{
+  if(localWorker!==worker)return;
   const message=event.message||"AIワーカーを起動できませんでした。";
   localMessage("ローカルAIエラー: "+message);
   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
   initStarted=false;
-  localWorker?.terminate();
+  worker.terminate();
   localWorker=null;
   setLocalReady(false);
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
  });
- return localWorker;
+ return worker;
 }
 
 let initStarted=false;
