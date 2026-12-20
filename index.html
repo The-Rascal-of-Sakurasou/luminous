@@ -1556,8 +1556,8 @@ function handleWorkerMessage(event){
   setTimeout(async()=>{
    if(!pendingAnalysis)return;
    try{
-    const adapter=await navigator.gpu?.requestAdapter();
-    if(!adapter)throw new Error("WebGPUアダプターを再取得できませんでした。");
+    // Request the adapter inside the new worker; that is the context WebLLM uses.
+    if(!navigator.gpu)throw new Error("このブラウザーではWebGPUを利用できません。");
     if(!pendingAnalysis)return;
     startLocalWorker().postMessage({type:"init"});
    }catch(error){
