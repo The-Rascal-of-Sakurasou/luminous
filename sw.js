@@ -1,4 +1,5 @@
-const CACHE_NAME = "luminous-shell-v11";
+const CACHE_NAME = "luminous-shell-v12";
+const RUNTIME_CACHE = "luminous-runtime-v1";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
@@ -24,7 +25,23 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET") return;
+
+  // Cache the WebLLM JavaScript runtime after its first successful download.
+  // Model artifacts are managed separately by WebLLM's browser cache.
+  if (url.origin === "https://esm.run") {
+    event.respondWith(
+      caches.open(RUNTIME_CACHE).then(async cache => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      })
+    );
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
