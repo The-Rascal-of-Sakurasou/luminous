@@ -1,4 +1,4 @@
-const CACHE_NAME = "luminous-shell-v67";
+const CACHE_NAME = "luminous-shell-v68";
 const RUNTIME_CACHE = "luminous-runtime-v1";
 
 // Start navigation network work while the service worker is activating.
@@ -11,14 +11,12 @@ self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(APP_FILES))
-      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    self.clients.claim().then(() => caches.keys())
-      .then(keys => Promise.all(
+    caches.keys().then(keys => Promise.all(
         keys
           .filter(key => key.startsWith("luminous-shell-") && key !== CACHE_NAME)
           .map(key => caches.delete(key))
