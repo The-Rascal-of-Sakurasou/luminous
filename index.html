@@ -518,6 +518,7 @@ window.addEventListener("online",updateConnectionStatus);window.addEventListener
 <script type="module">
 const localStatus=document.getElementById("localAIProgress");
 const prepareButton=document.getElementById("prepareLocalAI");
+try{localStorage.removeItem("luminous-ai-endpoint")}catch{}
 let localWorker=null;
 let localReady=false;
 let pendingAnalysis=null;
