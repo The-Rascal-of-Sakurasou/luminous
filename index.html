@@ -1255,7 +1255,9 @@ async function render(){
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}
  $("#question").setCustomValidity("");
- if(!window.localAIEngine){showAppError(new Error("端末内AIを準備してください。モデルが未取得の場合は、初回の取得にインターネット接続と空き容量が必要です。"));return}
+ // Start model initialization alongside public-source retrieval. The first question
+ // should not require a separate preparation click, and both tasks can overlap.
+ if(!window.localAIEngine)$("#prepareLocalAI")?.click();
  analysisInProgress=true;
  const button=$("#analyze"), original=button.textContent;
  const followupButton=$("#sendFollowup"), followupOriginal=followupButton?.textContent||"送信　↑";
@@ -1263,7 +1265,8 @@ async function render(){
  if(followupButton){followupButton.disabled=true;followupButton.textContent="回答を生成中…";}
  $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが回答を生成しています…";
  try{
-  // Automatically retrieve public sources for every analysis; no manual search action is required.
+  // Public research and local model initialization run concurrently.
+  // A failed research source is isolated; the local answer can still proceed.
   await searchPublicInformation({question:q,automatic:true});
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
   const sourcePriority=["OpenAlex","Crossref","Wikipedia","Europe PMC","GDELTニュース検索","Wikidata","Open Library","Internet Archive"];
