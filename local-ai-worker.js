@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-mobile-compact-23-recovery-loop-fix";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-adapter-preference-fallback-24";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -32,23 +32,41 @@ async function initialize(silentFailure = false, forceCompact = false) {
       }
       let adapter = null;
       let adapterError = null;
-      // Bound adapter acquisition so a browser/driver stall cannot leave the UI waiting forever.
-      for (let attempt = 0; attempt < 3 && !adapter; attempt++) {
+      // Try both adapter preferences. A browser may be unable to expose its
+      // high-performance adapter while its lower-power adapter remains usable.
+      const adapterAttempts = [
+        { powerPreference: "high-performance", label: "高性能GPU" },
+        { powerPreference: "high-performance", label: "高性能GPU" },
+        { powerPreference: "low-power", label: "省電力GPU" },
+        { powerPreference: "low-power", label: "省電力GPU" }
+      ];
+      for (let attempt = 0; attempt < adapterAttempts.length && !adapter; attempt++) {
+        const option = adapterAttempts[attempt];
         try {
-          const adapterRequest = navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
-          adapter = await Promise.race([
-            adapterRequest,
-            new Promise((_, reject) => setTimeout(
-              () => reject(new Error("GPUアダプターの応答が10秒以内にありませんでした。")), 10000
-            ))
-          ]);
-          if (!adapter) adapterError = new Error("ブラウザーが利用可能なGPUアダプターを返しませんでした。");
+          const adapterRequest = navigator.gpu.requestAdapter({ powerPreference: option.powerPreference });
+          let timeoutId;
+          try {
+            adapter = await Promise.race([
+              adapterRequest,
+              new Promise((_, reject) => {
+                timeoutId = setTimeout(
+                  () => reject(new Error("GPUアダプターの応答が10秒以内にありませんでした。")), 10000
+                );
+              })
+            ]);
+          } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+          }
+          if (!adapter) adapterError = new Error(option.label + "を取得できませんでした。");
         } catch (error) {
           adapterError = error;
         }
-        if (!adapter && attempt < 2) {
-          send("progress", { message: "GPUアダプターの取得を再試行しています… (" + (attempt + 2) + "/3)" });
-          await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
+        if (!adapter && attempt < adapterAttempts.length - 1) {
+          send("progress", {
+            message: option.label + "を取得できません。別のGPU設定で再試行しています… (" +
+              (attempt + 2) + "/" + adapterAttempts.length + ")"
+          });
+          await new Promise(resolve => setTimeout(resolve, 900 * (attempt + 1)));
         }
       }
       if (!adapter) {
