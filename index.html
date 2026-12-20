@@ -426,7 +426,7 @@ async function render(){
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}
  $("#question").setCustomValidity("");
- if(!window.localAIEngine){showAppError(new Error("ローカルAIを準備してください。モデルが未取得の場合は、インターネット接続と空き容量が必要です。"));return}
+ if(!window.localAIEngine){showAppError(new Error("端末内AIを準備してください。モデルが未取得の場合は、初回の取得にインターネット接続と空き容量が必要です。"));return}
  const button=$("#analyze"), original=button.textContent;
  button.disabled=true;button.textContent="端末内AIが分析中…";
  $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが初期分析、批判的レビュー、統合回答を実行しています。";
@@ -445,7 +445,7 @@ async function render(){
   window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+"\\n\\n注意："+(data.notice||"AI生成結果です。");
   try{saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""})}catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){$("#empty").textContent="AI分析を完了できませんでした。ローカルAIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
+ }catch(error){$("#empty").textContent="AI分析を完了できませんでした。端末内AIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
  finally{button.disabled=false;button.textContent=original}
 }
 function updateAIStatus(state){
@@ -515,7 +515,7 @@ function setLocalReady(ready){
 prepareButton?.addEventListener("click",async()=>{
  if(localEngine){localMessage("AIモデルは準備済みです。この端末内で推論します。");return}
  if(!window.isSecureContext){localMessage("安全なHTTPS接続が必要です。GitHub PagesのURLから開いてください。");return}
- if(!navigator.gpu){localMessage("このブラウザーまたは端末ではWebGPUを利用できません。最新の対応ブラウザー・端末を使用するか、任意のAIサーバーを設定してください。");return}
+ if(!navigator.gpu){localMessage("このブラウザーまたは端末ではWebGPUを利用できません。AIサーバーへの切り替えはできません。WebGPUに対応したブラウザー・端末で利用してください。");return}
  prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";
  try{
   localMessage("AIエンジンを読み込んでいます…");
