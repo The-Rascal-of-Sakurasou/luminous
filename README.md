@@ -1,4 +1,4 @@
-# luminous
+# Luminous
 
 日本語を扱える小規模な言語モデルを、基礎から研究・実装するためのプロジェクトです。
 
@@ -338,3 +338,16 @@ The browser worker uses Qwen2.5 0.5B only, without a larger fallback. A connecti
 ## Compact browser AI model
 
 The browser worker uses only `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` or its q4f32 variant on Intel GPUs. The previous 1.5B default and 3B fallback are removed to avoid large model downloads and duplicate model storage. Generation is capped at 300 tokens (180 on a repetition-recovery retry), and the research context passed to the model is bounded to 3,500 characters to reduce response time and runtime memory. This trades some answer depth for lower latency. First-time setup still downloads the WebLLM runtime and selected model; browser storage eviction can require downloading it again.
+
+
+## Luminous browser workspace
+
+The GitHub Pages interface uses the Luminous name and provides a local-first chat workspace:
+- Conversation threads are stored in browser local storage and can be reopened from the searchable history.
+- Follow-up messages reuse a bounded selection of recent turns as context for the on-device model.
+- Local projects group conversations and can store short project-level instructions that are included in the model context.
+- Answers can be edited and saved back into the current conversation.
+- Public-source discovery is available online; search queries are sent to the selected public providers, while model inference stays in the browser.
+- The browser interface does not require an account, a paid API key, or an AI inference server.
+
+Project data, conversation history, and edited answers are local to the browser profile. They are not synchronized between devices. The local model remains small and has limited reasoning capacity compared with hosted frontier models. The interface should present that limitation honestly.
