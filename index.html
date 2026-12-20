@@ -460,7 +460,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <section class="hero">
     <div class="eyebrow">LUMINOUS / WORKSPACE</div>
     <h1><span>考える力を、統合する。</span></h1>
-    <p>結論を急がず、論点と根拠を整理する。<br>必要な情報、反対意見、未確認事項を分けて考えます。</p>
+    <p>結論を急がず、論点と根拠を整理する。<br>必要な情報、不確実性の明示、未確認事項を分けて考えます。</p>
   </section>
   <section class="ai-config" aria-label="AI設定">
     <div class="ai-config-title"><strong>LUMINOUS AI ENGINE</strong><span id="aiStatus" class="pill">端末内AI未準備</span></div>
@@ -499,27 +499,27 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   </section>
   <div class="hint">ローカルAIでは質問を端末内で処理します。初回のモデル取得にはインターネット接続が必要です。</div>
   <section id="council">
-    <div class="section-head"><div><h2>検討の視点</h2><p>1つのAIモデルが複数の観点から初期分析し、批判的レビューを経て回答を統合します。</p></div><span class="pill">多角的なAI推論</span></div>
+    <div class="section-head"><div><h2>回答の基本方針</h2><p>単一のローカルAIモデルが、前提・根拠・不確実性・文章の反復を意識して回答します。</p></div><span class="pill">ローカル推論</span></div>
     <div class="agents">
-      <div class="agent"><div class="agent-top"><div class="agent-icon">⌘</div><div><strong>論理・推論</strong><small>LOGIC & REASONING</small></div></div><p>前提、論理構造、結論の整合性を点検。</p></div>
-      <div class="agent"><div class="agent-top"><div class="agent-icon">∑</div><div><strong>数学・統計</strong><small>MATH & STATISTICS</small></div></div><p>数値、計算、確率、モデルの妥当性を確認。</p></div>
-      <div class="agent"><div class="agent-top"><div class="agent-icon">⌕</div><div><strong>情報検証</strong><small>EVIDENCE REVIEW</small></div></div><p>根拠の有無、情報の鮮度、確認事項を整理。</p></div>
-      <div class="agent"><div class="agent-top"><div class="agent-icon">⚙</div><div><strong>専門領域AI</strong><small>DOMAIN EXPERT</small></div></div><p>質問に応じた専門分野の論点を抽出。</p></div>
-      <div class="agent"><div class="agent-top"><div class="agent-icon">⌁</div><div><strong>反対意見</strong><small>RED TEAM</small></div></div><p>見落とし、反例、失敗条件を探す。</p></div>
-      <div class="agent"><div class="agent-top"><div class="agent-icon">◉</div><div><strong>リスク評価</strong><small>RISK ANALYSIS</small></div></div><p>不確実性、損失、実行上の危険を確認。</p></div>
-      <div class="agent"><div class="agent-top"><div class="agent-icon">✧</div><div><strong>発想・探索</strong><small>IDEA EXPLORER</small></div></div><p>別解、新しい組み合わせ、代替案を探索。</p></div>
-      <div class="agent"><div class="agent-top"><div class="agent-icon">◎</div><div><strong>統合・整理</strong><small>CHAIR & SYNTHESIS</small></div></div><p>意見の相違を整理し、結論の限界を明示。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">⌘</div><div><strong>前提・論理構造</strong><small>LOGIC & REASONING</small></div></div><p>前提、論理構造、結論の整合性を点検。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">∑</div><div><strong>数値への慎重さ</strong><small>MATH & STATISTICS</small></div></div><p>数値、計算、確率、モデルの妥当性を確認。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">⌕</div><div><strong>根拠の区別</strong><small>EVIDENCE REVIEW</small></div></div><p>根拠の有無、情報の鮮度、確認事項を整理。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">⚙</div><div><strong>領域に応じた回答</strong><small>DOMAIN EXPERT</small></div></div><p>質問に応じた専門分野の論点を抽出。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">⌁</div><div><strong>不確実性の明示</strong><small>RED TEAM</small></div></div><p>見落とし、反例、失敗条件を探す。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">◉</div><div><strong>限界の表示</strong><small>RISK ANALYSIS</small></div></div><p>不確実性、損失、実行上の危険を確認。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">✧</div><div><strong>具体性</strong><small>IDEA EXPLORER</small></div></div><p>別解、新しい組み合わせ、代替案を探索。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">◎</div><div><strong>形式チェック</strong><small>CHAIR & SYNTHESIS</small></div></div><p>意見の相違を整理し、結論の限界を明示。</p></div>
     </div>
   </section>
   <section class="workspace">
-    <div class="empty" id="empty">課題を入力すると、分析計画・専門家ごとの観点・相互批判・統合結果がここに表示されます。</div>
+    <div class="empty" id="empty">課題を入力すると、端末内AIが回答を生成します。</div>
     <div class="result" id="result">
-      <div class="result-head"><h2>評議会レポート</h2><span class="pill">AI-GENERATED REPORT</span></div>
+      <div class="result-head"><h2>分析レポート</h2><span class="pill">AI-GENERATED REPORT</span></div>
       <div class="phase" open><details open><summary>01　問題の定義</summary><div class="phase-content" id="problem"></div></details></div>
-      <div class="phase"><details open><summary>02　専門エージェントの個別分析</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
-      <div class="phase"><details open><summary>03　相互レビュー・反論</summary><div class="phase-content" id="critique"></div></details></div>
-      <div class="phase"><details open><summary>04　統合評価・次の検証</summary><div class="phase-content" id="synthesis"></div></details></div>
-      <div class="final-card"><h3>統合レポート — 次に進むための整理</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
+      <div class="phase"><details open><summary>02　AIの回答</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
+      <div class="phase"><details open><summary>03　形式チェック</summary><div class="phase-content" id="critique"></div></details></div>
+      <div class="phase"><details open><summary>04　回答のまとめ</summary><div class="phase-content" id="synthesis"></div></details></div>
+      <div class="final-card"><h3>回答</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
       <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="downloadReport">レポートを保存</button><button class="secondary" id="reset">新しい分析</button></div>
     </div>
   </section>
@@ -796,7 +796,7 @@ async function render(){
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
   $("#problem").textContent="入力された課題："+q+"\\n分析領域："+names[d]+"\\n使用モデル："+data.model;
-  $("#expertViews").innerHTML='<article class="expert-card"><b>AIによる多角的な初期分析</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article>';
+  $("#expertViews").innerHTML='<article class="expert-card"><b>AIの回答</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article>';
   $("#critique").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.critique)+'</div>';
   $("#synthesis").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.synthesis)+'</div>';
   $("#final").textContent=data.synthesis;
@@ -853,7 +853,7 @@ document.addEventListener("click",event=>{
    button.textContent="保存しました";return;
   }
   if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
-  if(button.id==="showPrinciples"){alert("LUMINOUSの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 反対意見と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
+  if(button.id==="showPrinciples"){alert("LUMINOUSの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 不確実性の明示と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
   if(button.id==="exportHistory"){
    const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));
    const a=document.createElement("a");a.href=url;a.download="luminous-analysis-history.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
