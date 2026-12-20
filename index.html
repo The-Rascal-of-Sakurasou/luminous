@@ -1530,7 +1530,8 @@ function handleWorkerMessage(event){
     type:"analyze",
     question:pendingAnalysis.question,
     domain:pendingAnalysis.domain,
-    researchContext:pendingAnalysis.researchContext
+    researchContext:pendingAnalysis.researchContext,
+    recoveryAttempt:pendingAnalysis.recoveryCount>0
    });
   }
   return;
