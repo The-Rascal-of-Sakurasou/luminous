@@ -85,6 +85,7 @@ def main() -> None:
         parser.error("The prompt must contain at least one token")
     input_ids = torch.tensor([prompt_ids], dtype=torch.long, device=args.device)
     torch.manual_seed(args.seed)
+    stop_sequences = [encode_prompt("<|end|>", tokenizer)] if args.chat else None
     generated = model.generate(
         input_ids,
         max_new_tokens=args.max_new_tokens,
@@ -92,8 +93,12 @@ def main() -> None:
         top_k=args.top_k,
         top_p=args.top_p,
         repetition_penalty=args.repetition_penalty,
+        stop_sequences=stop_sequences,
     )
-    print(decode_tokens(generated[0].tolist(), tokenizer))
+    output_ids = generated[0].tolist()
+    if stop_sequences and output_ids[-len(stop_sequences[0]):] == stop_sequences[0]:
+        output_ids = output_ids[:-len(stop_sequences[0])]
+    print(decode_tokens(output_ids, tokenizer))
     print(
         f"\n[checkpoint step={checkpoint.get('step', 'unknown')}; "
         f"device={args.device}; vocab={model.config.vocab_size}]"
