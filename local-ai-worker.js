@@ -100,6 +100,8 @@ function hasSevereRepetition(text) {
 }
 
 function hasInvalidCitation(answer, researchContext) {
+  // Do not treat ordinary bracketed list numbers as citations when no sources were supplied.
+  if (!String(researchContext || "").trim()) return false;
   const available = new Set();
   for (const match of String(researchContext || "").matchAll(/^\[(\d+)\]\s+/gm)) {
     available.add(match[1]);
