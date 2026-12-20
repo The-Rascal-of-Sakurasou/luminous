@@ -232,7 +232,7 @@ function specialized(d){
  };return map[d]||map.daily
 }
 function render(){
- const q=$("#question").value.trim();if(!q){$("#question").focus();return}
+ const q=$("#question").value.trim();if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}$("#question").setCustomValidity("");
  const d=detectDomain(q,$("#domain").value),spec=specialized(d);
  const order=["logic","math","evidence","domain","red","risk","idea","chair"];
  const labels=["論理・推論","数学・統計","情報検証",names[d]+" 専門分野","反対意見","リスク評価","発想・探索","統合・整理"];
@@ -256,6 +256,7 @@ document.addEventListener("click",event=>{
  if(!button)return;
  try{
   if(button.id==="analyze"){render();return}
+  if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
   if(button.id==="newSession"||button.id==="reset"){reset();return}
   if(button.id==="copyReport"){
    if(!window.lastReport)return;
