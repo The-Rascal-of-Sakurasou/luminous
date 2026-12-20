@@ -132,8 +132,10 @@ def train_model(
     *,
     device: torch.device | str = "cpu",
     checkpoint_path: str | Path | None = None,
+    resume_from: str | Path | None = None,
 ) -> list[dict[str, float]]:
-    """Train a model on byte-token IDs and optionally save its best checkpoint."""
+    """Train a model, periodically save the latest checkpoint, and optionally resume."""
+
     config = config or TrainingConfig()
     if tokens.dtype not in (torch.int32, torch.int64, torch.uint8):
         raise ValueError("tokens must contain integer token IDs")
@@ -156,8 +158,29 @@ def train_model(
     )
     history: list[dict[str, float]] = []
     best_validation = math.inf
+    start_step = 0
+    if resume_from is not None:
+        checkpoint = torch.load(resume_from, map_location=device, weights_only=True)
+        if checkpoint.get("model_config") != asdict(model.config):
+            raise ValueError("resume checkpoint model configuration does not match")
+        previous_config = checkpoint.get("training_config", {})
+        for key in ("batch_size", "learning_rate", "weight_decay", "gradient_clip", "train_split"):
+            if previous_config.get(key) != getattr(config, key):
+                raise ValueError(f"resume training configuration differs for {key}")
+        model.load_state_dict(checkpoint["model_state_dict"])
+        optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        start_step = int(checkpoint["step"])
+        best_validation = float(checkpoint.get("best_validation", math.inf))
+        rng_state = checkpoint.get("torch_rng_state")
+        if rng_state is not None:
+            torch.set_rng_state(rng_state.cpu())
+        cuda_rng_state = checkpoint.get("cuda_rng_state")
+        if cuda_rng_state is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(cuda_rng_state)
+        if start_step >= config.max_steps:
+            raise ValueError("checkpoint step must be lower than max_steps to resume")
 
-    for step in range(1, config.max_steps + 1):
+    for step in range(start_step + 1, config.max_steps + 1):
         model.train()
         x, y = get_batch(
             train_tokens, config.batch_size, model.config.block_size, device
@@ -180,12 +203,18 @@ def train_model(
             )
             metrics["step"] = float(step)
             history.append(metrics)
-            if metrics["validation"] < best_validation:
-                best_validation = metrics["validation"]
-                if checkpoint_path is not None:
-                    save_checkpoint(
-                        checkpoint_path, model, optimizer, step, metrics, config
-                    )
+            best_validation = min(best_validation, metrics["validation"])
+            metrics["best_validation"] = best_validation
+            if checkpoint_path is not None:
+                save_checkpoint(
+                    checkpoint_path,
+                    model,
+                    optimizer,
+                    step,
+                    metrics,
+                    config,
+                    best_validation=best_validation,
+                )
     return history
 
 
@@ -196,8 +225,10 @@ def save_checkpoint(
     step: int,
     metrics: dict[str, float],
     training_config: TrainingConfig,
+    *,
+    best_validation: float = math.inf,
 ) -> None:
-    """Persist model weights and enough metadata to reproduce the run."""
+    """Persist the latest model, optimizer, progress, and RNG state for resuming."""
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
@@ -208,6 +239,9 @@ def save_checkpoint(
             "step": step,
             "metrics": metrics,
             "training_config": asdict(training_config),
+            "best_validation": best_validation,
+            "torch_rng_state": torch.get_rng_state(),
+            "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
         },
         destination,
     )
