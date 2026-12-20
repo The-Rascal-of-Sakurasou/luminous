@@ -1,7 +1,7 @@
 /* LUMINOUS local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-quality-2";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-quality-3";
 const MODEL_CANDIDATES = [
   { f16: "Qwen2.5-3B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-3B-Instruct-q4f32_1-MLC", label: "Qwen2.5 3B（高品質モード）" },
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（軽量モード）" }
@@ -60,7 +60,7 @@ async function initialize() {
           }
           engine = candidate;
           MODEL_ID = candidateId;
-          send("ready", { model: MODEL_ID });
+          send("ready", { model: MODEL_ID, build: WORKER_BUILD });
           return;
         } catch (error) {
           lastError = error;
