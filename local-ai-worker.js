@@ -11,6 +11,7 @@ let MODEL_ID = "";
 let engine = null;
 let initPromise = null;
 let busy = false;
+let analysisQueue = Promise.resolve();
 const send = (type, payload = {}) => self.postMessage({ type, ...payload });
 
 async function initialize() {
@@ -238,6 +239,19 @@ self.addEventListener("message", event => {
       send("error", { operation: "analyze", message: "質問が空です。" });
       return;
     }
-    analyze(data.question, data.domain || "auto", typeof data.researchContext === "string" ? data.researchContext.slice(0, 7000) : "");
+    const request = {
+      question: data.question,
+      domain: data.domain || "auto",
+      researchContext: typeof data.researchContext === "string" ? data.researchContext.slice(0, 7000) : ""
+    };
+    // Serialize requests so a follow-up cannot collide with the previous inference.
+    analysisQueue = analysisQueue.then(() =>
+      analyze(request.question, request.domain, request.researchContext)
+    ).catch(error => {
+      send("error", {
+        operation: "analyze",
+        message: error instanceof Error ? error.message : String(error)
+      });
+    });
   }
 });
