@@ -26,6 +26,12 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true", help="Resume optimizer/model state from --output")
     parser.add_argument("--train-split", type=float, default=0.9, help="Fraction of corpus used for training")
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--weight-decay", type=float, default=0.01)
+    parser.add_argument("--gradient-clip", type=float, default=1.0)
+    parser.add_argument("--eval-interval", type=int, default=100)
+    parser.add_argument("--eval-batches", type=int, default=10)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--block-size", type=int, default=128)
     parser.add_argument("--layers", type=int, default=2)
     parser.add_argument("--heads", type=int, default=2)
@@ -76,6 +82,12 @@ def main() -> None:
         max_steps=args.steps,
         batch_size=args.batch_size,
         train_split=args.train_split,
+        learning_rate=args.learning_rate,
+        weight_decay=args.weight_decay,
+        gradient_clip=args.gradient_clip,
+        eval_interval=args.eval_interval,
+        eval_batches=args.eval_batches,
+        seed=args.seed,
     )
     history = train_model(
         model,
