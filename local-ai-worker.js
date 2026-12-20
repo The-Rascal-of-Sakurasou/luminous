@@ -82,7 +82,8 @@ async function initialize(silentFailure = false, forceCompact = false) {
       const useF16 = adapter.features?.has("shader-f16") && !vendor.includes("intel");
       const runtimeImportStartedAt = performance.now();
       // Pin WebLLM 0.2.86: it bundles web-runtime 0.28.0-dev0, after the upstream
-      // ShapeTuple lifetime fix in Apache TVM #20501. Keep this exact version pinned.\n      const webllm = await import("https://esm.run/@mlc-ai/web-llm@0.2.86");
+      // ShapeTuple lifetime fix in Apache TVM #20501. Keep this exact version pinned.
+      const webllm = await import("https://esm.run/@mlc-ai/web-llm@0.2.86");
       const runtimeImportMs = Math.round(performance.now() - runtimeImportStartedAt);
       if (typeof webllm.CreateMLCEngine !== "function") {
         throw new Error("WebLLMの初期化APIを読み込めません。ページを再読み込みしてください。");
