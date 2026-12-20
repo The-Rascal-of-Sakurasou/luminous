@@ -983,7 +983,7 @@ function prepareLocalAI(){
  }
  initStarted=true;
  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";}
- localMessage("精度優先モデルを準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
+ localMessage("端末の性能に合わせたモデルを準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
  // Ask the browser to retain model/cache data when its storage policy permits.
  navigator.storage?.persist?.().catch(()=>false);
  try{
