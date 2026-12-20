@@ -57,22 +57,6 @@ async function analyze(question, domain) {
   }
   busy = true;
   try {
-    const ask = async (system, user, maxTokens) => {
-      const response = await engine.chat.completions.create({
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user }
-        ],
-        temperature: 0.35,
-        max_tokens: maxTokens
-      });
-      const content = response.choices?.[0]?.message?.content;
-      if (typeof content !== "string" || !content.trim()) {
-        throw new Error("モデルから空の回答が返されました。");
-      }
-      return content.trim();
-    };
-
     const domains = {
       business: "仕事・経営",
       study: "勉強・教育",
@@ -84,36 +68,42 @@ async function analyze(question, domain) {
       auto: "自動判定"
     };
     const context = "分析領域: " + (domains[domain] || "自動判定") +
-      "\n質問: " + question;
+      "\\n質問: " + question;
 
-    send("stage", { message: "端末内AI：初期分析中…" });
-    const analysis = await ask(
-      "あなたは日本語で回答する分析AIです。事実と推測を分け、前提・論点・選択肢を整理してください。情報が不足する場合は明示してください。根拠のない数値や出典を作らないでください。",
-      context,
-      750
-    );
-
-    send("stage", { message: "端末内AI：批判的レビュー中…" });
-    const critique = await ask(
-      "あなたは批判的レビュアーです。初期分析を鵜呑みにせず、論理の飛躍、反証、見落とし、リスク、不明点を指摘してください。新しい事実を捏造しないでください。初期分析と同じモデルによる別工程であり、独立した外部専門家ではありません。\n\n初期分析:\n" + analysis,
-      context,
-      650
-    );
-
-    send("stage", { message: "端末内AI：回答を統合中…" });
-    const synthesis = await ask(
-      "あなたは最終編集者です。初期分析と批判的レビューを統合し、実用的で読みやすい日本語の回答を作成してください。確認できない最新情報や出典を作らず、限界を明記してください。事実と推測を区別してください。\n\n初期分析:\n" +
-        analysis + "\n\n批判的レビュー:\n" + critique,
-      context,
-      850
-    );
+    // One-pass inference avoids repeating prompt prefill and model decoding three times.
+    send("stage", { message: "端末内AI：高速分析中（1回の推論）…" });
+    const response = await engine.chat.completions.create({
+      messages: [
+        {
+          role: "system",
+          content: "あなたは日本語で回答する分析AIです。次の3つの見出しを必ずこの順番で出力してください。\\n【初期分析】目的・前提・論点・選択肢を整理。\\n【批判的レビュー】論理の飛躍、反対仮説、リスク、不明点を短く検討。\\n【統合回答】実行可能な結論と次の一歩。\\n事実と推測を分け、情報不足を明示し、根拠のない数値・出典・最新情報を作らないでください。"
+        },
+        { role: "user", content: context }
+      ],
+      temperature: 0.35,
+      max_tokens: 1150
+    });
+    const output = response.choices?.[0]?.message?.content;
+    if (typeof output !== "string" || !output.trim()) {
+      throw new Error("モデルから空の回答が返されました。");
+    }
+    const text = output.trim();
+    const section = (name, next) => {
+      const pattern = new RegExp("【" + name + "】\\\\s*([\\\\s\\\\S]*?)(?=【" + next + "】|$)");
+      return text.match(pattern)?.[1]?.trim() || "";
+    };
+    const analysis = section("初期分析", "批判的レビュー");
+    const critique = section("批判的レビュー", "統合回答");
+    const synthesis = section("統合回答", "終了");
+    const complete = analysis && critique && synthesis;
+    const finalText = complete ? synthesis : text;
 
     send("result", {
-      analysis,
-      critique,
-      synthesis,
+      analysis: analysis || "高速モードでは初期分析・レビューを統合して生成しています。",
+      critique: critique || "高速モードでは独立した2回目の推論を省略しています。",
+      synthesis: finalText,
       model: MODEL_ID,
-      notice: "ブラウザー内のローカルモデルによる生成結果です。3段階とも同じモデルを使用しており、独立した複数AIの合議ではありません。Web検索・最新情報の取得は行っていません。モデルの知識や推論には限界があるため、重要事項は一次資料で確認してください。"
+      notice: "ブラウザー内のローカルモデルによる生成結果です。高速モードでは1回の推論で分析・レビュー・統合を行います。独立した複数AIの合議ではありません。Web検索・最新情報の取得は行っていません。モデルの知識や推論には限界があるため、重要事項は一次資料で確認してください。"
     });
   } catch (error) {
     send("error", {
