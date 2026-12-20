@@ -130,3 +130,7 @@ The repository includes:
 - `icon.svg` for the app icon
 
 PWA installation prompts and offline behavior depend on the browser and operating system. This does not provide native-app features on every device. The current app remains a static client-side prototype; independent AI models and live data services are not connected.
+
+### Local analysis history
+
+The browser UI stores up to 40 recent analysis prompts and their generated prototype report in the current browser's localStorage. Users can reopen an entry or export the history as JSON. The data is local to that browser profile and is not synchronized across devices; clearing site data or changing browsers can remove access to it. The history UI remains accessible on mobile through a horizontal strip.
