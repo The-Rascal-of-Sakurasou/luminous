@@ -1010,6 +1010,8 @@ localMessage("準備は必要になった時点で開始します。AIを使う�
 
 window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
  if(pendingAnalysis){reject(new Error("別の分析を実行中です。"));return;}
+ if(!window.isSecureContext){reject(new Error("安全なHTTPS接続が必要です。"));return;}
+ if(!navigator.gpu){reject(new Error("このブラウザーまたは端末ではWebGPUを利用できません。"));return;}
  pendingAnalysis={
   resolve,reject,question,domain,
   researchContext,
