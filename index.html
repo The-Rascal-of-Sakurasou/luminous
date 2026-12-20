@@ -348,6 +348,15 @@ body{background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans JP",ui-
 .nav button.active{background:#edf0f8;color:#344777;font-weight:680}
 .history{border-top:1px solid #edf0f5;padding-top:12px;min-height:0}
  .conversation-thread{display:flex;flex-direction:column;gap:15px;margin:18px 0 22px}
+ .artifact-editor{margin:18px 0;padding:15px;border:1px solid #e4e8ef;border-radius:12px;background:#fbfcfe}
+ .artifact-editor[hidden]{display:none}
+ .artifact-editor-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:9px;margin-bottom:10px}
+ .artifact-editor-head strong{font-size:13px;color:#35415b}
+ .artifact-editor-head span{font-size:10px;color:#8992a2}
+ .artifact-editor textarea{width:100%;min-height:190px;resize:vertical;padding:12px;border:1px solid #e4e8ef;border-radius:8px;background:#fff;color:#30394b;font:inherit;font-size:13px;line-height:1.8}
+ .artifact-editor-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+ .artifact-editor-actions button{min-height:36px}
+
  .chat-turn{display:flex;flex-direction:column;gap:5px;max-width:100%}
  .chat-turn.user{align-items:flex-end}
  .chat-turn.assistant{align-items:flex-start}
@@ -524,7 +533,12 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <div class="phase"><details open><summary>03　検査内容と限界</summary><div class="phase-content" id="critique"></div></details></div>
       <div id="synthesis" hidden></div>
       <div class="final-card"><h3>回答</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
-      <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="downloadReport">レポートを保存</button><button class="secondary" id="reset">新しい分析</button></div>
+      <section class="artifact-editor" id="artifactEditor" hidden>
+        <div class="artifact-editor-head"><strong>回答を編集</strong><span>編集内容はこの会話の履歴に保存されます。</span></div>
+        <textarea id="artifactText" aria-label="回答の編集内容"></textarea>
+        <div class="artifact-editor-actions"><button class="primary" id="saveArtifact">変更を保存</button><button class="secondary" id="cancelArtifact">キャンセル</button></div>
+      </section>
+      <div class="actions"><button class="secondary" id="editAnswer">回答を編集</button><button class="secondary" id="copyReport">会話をコピー</button><button class="secondary" id="downloadReport">会話を保存</button><button class="secondary" id="reset">新しいチャット</button></div>
     </div>
     <section class="followup-card" id="followupCard" hidden>
       <textarea id="followupQuestion" rows="2" placeholder="続けて質問する…（Enterで送信、Shift+Enterで改行）" aria-label="続けて質問する"></textarea>
@@ -617,7 +631,7 @@ function restoreHistory(item){
  window.lastReport=item.report;renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function reset(){
- currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;$("#followupQuestion").value="";
+ currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;$("#followupQuestion").value="";$("#artifactEditor").hidden=true;
  $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
  $("#empty").style.display="block";$("#empty").textContent="メッセージを入力すると、Luminousが回答します。続けて質問することもできます。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
@@ -842,7 +856,8 @@ async function render(){
   try{
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
-   saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""});
+   window.lastReport=turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n");
+    saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""});
    currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
   }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
@@ -868,6 +883,24 @@ document.addEventListener("click",event=>{
   if(button.id==="searchWeb"){searchPublicInformation().catch(showAppError);return}
   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
   if(button.id==="newSession"||button.id==="reset"){reset();return}
+  if(button.id==="editAnswer"){
+   const item=readHistory().find(x=>x.id===currentConversationId);if(!item)return;
+   const latest=[...(item.turns||[])].reverse().find(turn=>turn.role==="assistant");
+   $("#artifactText").value=latest?.content||item.synthesis||"";
+   $("#artifactEditor").hidden=false;$("#artifactText").focus();$("#artifactEditor").scrollIntoView({behavior:"smooth",block:"nearest"});return;
+  }
+  if(button.id==="cancelArtifact"){$("#artifactEditor").hidden=true;return}
+  if(button.id==="saveArtifact"){
+   const item=readHistory().find(x=>x.id===currentConversationId);if(!item)throw new Error("保存対象の会話が見つかりません。");
+   const value=$("#artifactText").value.trim();if(!value)throw new Error("回答を空欄にはできません。");
+   item.turns=Array.isArray(item.turns)?item.turns:[];
+   let latest=-1;for(let i=item.turns.length-1;i>=0;i--){if(item.turns[i].role==="assistant"){latest=i;break}}
+   if(latest>=0)item.turns[latest]={...item.turns[latest],content:value,editedAt:Date.now()};
+   else item.turns.push({role:"assistant",content:value,createdAt:Date.now()});
+   item.synthesis=value;item.updatedAt=Date.now();
+   item.report=item.turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n");
+   saveHistory(item);window.lastReport=item.report;renderConversation(item);$("#final").textContent=value;$("#artifactEditor").hidden=true;return;
+  }
   if(button.id==="copyReport"){
    if(!window.lastReport)return;
    const text=window.lastReport;
