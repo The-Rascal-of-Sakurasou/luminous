@@ -7,6 +7,7 @@ import argparse
 import torch
 
 from luminous.bpe_tokenizer import ByteBPETokenizer
+from luminous.dialogue import format_conversation
 from luminous.training import load_checkpoint
 
 
@@ -27,7 +28,9 @@ def decode_tokens(token_ids: list[int], tokenizer: ByteBPETokenizer | None) -> s
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate text with a trained LUMINOUS model.")
     parser.add_argument("--checkpoint", required=True)
-    parser.add_argument("--prompt", required=True)
+    parser.add_argument("--prompt", required=True, help="Starting text or user question")
+    parser.add_argument("--chat", action="store_true", help="Format prompt as a user turn and open an assistant turn")
+    parser.add_argument("--system-prompt", default="正確で分かりやすく回答してください。")
     parser.add_argument("--tokenizer", help="BPE tokenizer JSON used during training")
     parser.add_argument("--max-new-tokens", type=int, default=100)
     parser.add_argument("--temperature", type=float, default=0.8)
@@ -56,7 +59,16 @@ def main() -> None:
             f"checkpoint vocabulary ({model.config.vocab_size})."
         )
 
-    prompt_ids = encode_prompt(args.prompt, tokenizer)
+    prompt_text = args.prompt
+    if args.chat:
+        prompt_text = format_conversation(
+            [
+                {"role": "system", "content": args.system_prompt},
+                {"role": "user", "content": args.prompt},
+            ],
+            include_open_assistant=True,
+        )
+    prompt_ids = encode_prompt(prompt_text, tokenizer)
     if not prompt_ids:
         parser.error("The prompt must contain at least one token")
     input_ids = torch.tensor([prompt_ids], dtype=torch.long, device=args.device)
