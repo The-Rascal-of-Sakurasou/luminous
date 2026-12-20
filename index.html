@@ -995,7 +995,7 @@ document.addEventListener("click",event=>{
 });
 $("#projectSelect")?.addEventListener("change",()=>{
  currentProjectId=$("#projectSelect").value||null;
- if(currentConversationId){const item=readHistory().find(entry=>entry.id===currentConversationId);if(item){item.projectId=currentProjectId;item.updatedAt=Date.now();saveHistory(item)}}
+ if(currentConversationId&&currentProjectId){const item=readHistory().find(entry=>entry.id===currentConversationId);if(item){item.projectId=currentProjectId;item.updatedAt=Date.now();saveHistory(item)}}
  renderProjects();renderHistory();
 });
 $("#question")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")render().catch(showAppError)});
