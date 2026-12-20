@@ -172,6 +172,27 @@ $("#exportHistory")?.addEventListener("click",()=>{const url=URL.createObjectURL
 $("#clearHistory")?.addEventListener("click",()=>{if(confirm("このブラウザーに保存された分析履歴をすべて消去しますか？")){localStorage.removeItem(HISTORY_KEY);renderHistory()}});
 renderHistory();
 
+
+function loadMarketWidget(){
+ const box=$("#marketWidget"),region=$("#marketRegion").value,raw=$("#marketSymbol").value.trim().toUpperCase();
+ const valid=region==="TSE"?/^\\d{4}$/.test(raw):/^[A-Z0-9.\\-]{1,12}$/.test(raw);
+ if(!valid){$("#marketStatus").textContent=region==="TSE"?"日本株は4桁の銘柄コードを入力してください。":"銘柄コードを確認してください。";return}
+ const symbol=region+":"+raw;
+ box.replaceChildren();
+ const outer=document.createElement("div");outer.className="tradingview-widget-container";outer.style.height="430px";outer.style.width="100%";
+ const widget=document.createElement("div");widget.className="tradingview-widget-container__widget";widget.style.height="calc(100% - 32px)";widget.style.width="100%";
+ const credit=document.createElement("div");credit.style.cssText="font-size:11px;text-align:center;padding:5px";
+ const link=document.createElement("a");link.href="https://www.tradingview.com/";link.target="_blank";link.rel="noopener noreferrer";link.textContent="TradingView";
+ credit.append("Chart powered by ",link);
+ const script=document.createElement("script");script.type="text/javascript";script.src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js";script.async=true;
+ script.textContent=JSON.stringify({symbols:[[raw,symbol+"|1D"]],chartOnly:false,width:"100%",height:"100%",locale:"ja",colorTheme:"dark",autosize:true,showVolume:true,showMA:false,hideDateRanges:false,hideMarketStatus:false,hideSymbolLogo:false,scalePosition:"right",scaleMode:"Normal",fontSize:"10",noTimeScale:false,valuesTracking:"1",changeMode:"price-and-percent",chartType:"area",lineWidth:2,lineType:0,dateRanges:["1d|1","1m|30","3m|60","12m|1D","60m|1W","all|1M"]});
+ outer.append(widget,credit,script);box.append(outer);
+ $("#marketStatus").textContent=(region==="TSE"?"東証データは20分遅延表示です。":"米国市場のデータ遅延は銘柄・取引所の条件に依存します。")+" TradingView提供。最新の表示にはネットワーク接続が必要です。";
+}
+$("#loadMarket").addEventListener("click",loadMarketWidget);
+$("#marketSymbol").addEventListener("keydown",e=>{if(e.key==="Enter")loadMarketWidget()});
+if(navigator.onLine)loadMarketWidget();
+
 function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり":"保存済みの画面とローカル機能を利用できます。Web検索やクラウドAIは利用できません。"}
 window.addEventListener("online",updateConnectionStatus);window.addEventListener("offline",updateConnectionStatus);updateConnectionStatus();
 </script>
