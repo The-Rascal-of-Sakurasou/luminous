@@ -149,3 +149,20 @@ def test_stop_sequences_require_single_sequence_batch():
             max_new_tokens=2,
             stop_sequences=[[5]],
         )
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"vocab_size": 32.5},
+    {"block_size": 4.5},
+    {"n_layer": 1.5},
+    {"dropout": float("nan")},
+    {"dropout": float("inf")},
+])
+def test_model_config_rejects_invalid_dimensions_and_dropout(kwargs):
+    with pytest.raises(ValueError):
+        ModelConfig(**kwargs)
+
+
+def test_forward_rejects_empty_batch():
+    with pytest.raises(ValueError):
+        tiny_model()(torch.empty((0, 2), dtype=torch.long))
