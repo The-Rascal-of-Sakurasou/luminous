@@ -6,6 +6,7 @@ frequent byte/subword pieces while preserving the ability to encode any text.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -13,6 +14,7 @@ from typing import Iterable
 
 _BASE_VOCAB_SIZE = 256
 _FORMAT = "luminous-byte-bpe-v1"
+BYTE_TOKENIZER_FINGERPRINT = "luminous-utf8-byte-v1"
 
 
 def _merge_pair(sequence: list[int], pair: tuple[int, int], new_id: int) -> list[int]:
@@ -56,6 +58,14 @@ class ByteBPETokenizer:
     @property
     def vocab_size(self) -> int:
         return len(self._pieces)
+
+    @property
+    def fingerprint(self) -> str:
+        """Stable identifier for the exact merge table, not just vocabulary size."""
+        payload = json.dumps(
+            self.to_dict(), ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()
 
     @classmethod
     def train(
