@@ -123,7 +123,7 @@ class ByteBPETokenizer:
             )
             if frequency < min_frequency:
                 break
-            new_id = tokenizer.vocab_size
+            new_id = len(tokenizer._pieces)
             tokenizer.merges.append(pair)
             tokenizer._pieces.append(
                 tokenizer._pieces[pair[0]] + tokenizer._pieces[pair[1]]
