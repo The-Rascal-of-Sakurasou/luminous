@@ -143,7 +143,7 @@ prompt = format_conversation([
 
 - まずは仕組みを理解できる小さなモデルから作る
 - 独自モデル研究では、モデル構造・トークナイザー・学習処理を段階的に実装する
-- Webアプリの実用推論には、別途デプロイした外部モデル接続を利用できるようにする
+- Webアプリの推論は利用者の端末内で完結させ、外部AI推論サーバーに依存しない
 - 無料の開発環境と計算資源を優先する
 - 学習データは自作、パブリックドメイン、または利用目的に合った許諾があるものに限定し、出典とライセンスを記録する
 
@@ -173,13 +173,18 @@ This is **not yet prompt-to-image generation**. It does not understand text prom
 
 For the current image model, image dimensions must be divisible by 4 and training images should be normalized to the range [-1, 1].
 
-## Actual AI inference backend
+## Local browser inference (no AI server)
 
-The `api/` directory contains a Cloudflare Workers AI backend. It calls the multilingual `@cf/zai-org/glm-4.7-flash` model in three stages: multi-perspective initial analysis, critical review, and synthesis. The browser UI accepts the deployed Worker URL and sends questions to `POST /api/analyze`.
+The web application uses WebLLM with the `Llama-3.2-1B-Instruct-q4f16_1-MLC` model. Inference runs in the user's browser on the local device through WebGPU. The application does not send prompts to an AI inference server and has no AI server URL or API-key setting.
 
-**This is the first actual model integration, but it is not yet live on the public site.** The Worker must be deployed to a Cloudflare account and its URL entered in the interface. All three stages use the same underlying model with different role instructions; they are not independent models debating each other. Web search and source retrieval are not implemented. The model can make mistakes and does not prove factual claims.
+- The first model setup requires an internet connection to load the WebLLM runtime and download model files.
+- Model weights are cached by the browser/runtime where supported. Browser storage may be cleared or evicted; offline availability after a restart is therefore not guaranteed on every device.
+- Once the model is loaded, inference is performed on-device. A supported WebGPU browser and sufficient device memory are required.
+- Devices without WebGPU cannot run this model in the current web app. There is intentionally no remote AI fallback.
+- The model is a compact 1B-parameter model, not a frontier-scale system. Its Japanese reasoning, factual reliability, and speed vary by device and task.
+- The three analysis stages use the same local model with different instructions. They are not independent experts or independent models.
 
-Cloudflare documents a free Workers AI allocation of 10,000 Neurons per day; it is a limited quota, not unlimited compute. See the [official pricing page](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [GLM-4.7-Flash model documentation](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/). Deployment steps are in [api/README.md](api/README.md).
+The WebLLM JavaScript runtime is loaded from a public package CDN and model artifacts are obtained on first setup. This is distribution of software/model files, not remote inference: prompts are processed locally after loading. The GitHub Pages host serves static app files only.
 
 ## Web application prototype
 
@@ -205,7 +210,7 @@ The repository includes:
 - `sw.js` for caching the static app shell for repeat/offline visits
 - `icon.svg` for the app icon
 
-PWA installation prompts and offline behavior depend on the browser and operating system. This does not provide native-app features on every device. The interface remains hosted as a static site. The AI backend is a separate Cloudflare Worker and must be deployed independently.
+PWA installation prompts and offline behavior depend on the browser and operating system. This does not provide native-app features on every device. The interface remains hosted as a static site. AI inference runs in the browser; the site does not require a separate AI server.
 
 ### Local analysis history
 
@@ -270,7 +275,7 @@ This module is a Python foundation and is not yet connected to the GitHub Pages 
 
 The static web app shell is precached by the service worker. After a successful first load while online, the app can reopen from the cached shell when the network is unavailable. Navigation requests use the network first and fall back to the cached index.html; same-origin static assets use cache-first behavior. The UI displays the browser's online/offline state.
 
-The current offline-capable functions include the cached interface, the deterministic in-browser review prototype, and analysis history stored in that browser profile. Web search, live market data, cloud AI models, and synchronization across devices require a network connection. The Python council package is not automatically executed by the GitHub Pages site.
+The cached interface and local history can work offline. The local AI model can also run offline after its runtime and model files have been downloaded and remain available in browser storage. The first setup requires internet access; browser storage eviction or clearing can require another download. Web search, live market data, and synchronization across devices require a network connection. The Python council package is not automatically executed by the GitHub Pages site.
 
 For reliable offline use, open the site once while online and allow service-worker installation and site data storage. PWA installation availability depends on the browser and operating system. Clearing browser/site data can remove cached files and local history.
 ## Market data widget
