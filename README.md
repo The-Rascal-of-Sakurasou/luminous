@@ -156,3 +156,8 @@ The static web app shell is precached by the service worker. After a successful 
 The current offline-capable functions include the cached interface, the deterministic in-browser review prototype, and analysis history stored in that browser profile. Web search, live market data, cloud AI models, and synchronization across devices require a network connection. The Python council package is not automatically executed by the GitHub Pages site.
 
 For reliable offline use, open the site once while online and allow service-worker installation and site data storage. PWA installation availability depends on the browser and operating system. Clearing browser/site data can remove cached files and local history.
+## Market data widget
+
+The browser interface includes a user-selectable TradingView Symbol Overview widget. Japanese equities use the TSE exchange prefix and four-digit issue code; NASDAQ and NYSE symbols can also be entered. This widget is served by TradingView and requires an internet connection. TradingView states that TSE widget data is delayed by 20 minutes; it is not a real-time quote API and does not provide an exportable data feed. The widget is unavailable offline.
+
+Do not treat the displayed quote as a live execution price. Verify the timestamp, instrument, exchange, and TradingView market-data terms before relying on a figure. The J-Quants Free plan is not a substitute for public live prices: JPX states that Free data is delayed by 12 weeks, and its data redistribution/display rules restrict sharing the retrieved data.
