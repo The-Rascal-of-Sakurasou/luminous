@@ -150,3 +150,16 @@ def test_resume_rejects_tokenizer_fingerprint_mismatch(tmp_path):
             resume_from=checkpoint,
             tokenizer_fingerprint="tokenizer-B",
         )
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"max_steps": 1.5},
+    {"batch_size": 0},
+    {"learning_rate": float("nan")},
+    {"weight_decay": float("inf")},
+    {"train_split": float("nan")},
+    {"eval_interval": 0},
+])
+def test_training_config_rejects_invalid_hyperparameters(kwargs):
+    with pytest.raises(ValueError):
+        TrainingConfig(**kwargs)
