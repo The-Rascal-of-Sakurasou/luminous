@@ -2,18 +2,48 @@
 
 日本語を扱える小規模な言語モデルを、基礎から研究・実装するためのプロジェクトです。
 
-## 現在の段階
+## 現在の実装
 
-**Milestone 1: 最初のTransformer**
-- UTF-8バイト単位のトークナイザー
-- Decoder-only Transformer（GPT型）の実装
+- UTF-8バイト単位のトークナイザー（256トークン）
+- Decoder-only Transformer（GPT型）
 - 因果的Self-Attention、位置埋め込み、Feed-Forward層
 - 次トークン予測用の損失計算と文章生成
-- pytestによる基本テスト
+- 学習・検証データの分割
+- AdamWによる学習、勾配クリッピング、損失評価
+- 学習済みチェックポイントの保存・読み込み
+- pytestによる自動テスト
 
-## モデル構成
+## セットアップ
 
-現在の初期設定は小規模な実験用です。
+Python 3.10以上を用意し、リポジトリのルートで実行します。
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+## 学習の実行
+
+利用許諾を確認したUTF-8テキストファイルを用意し、次のように実行します。
+
+```bash
+python -m luminous.train --text data.txt --steps 1000
+```
+
+主なオプション:
+
+- `--output`: チェックポイントの保存先（既定値: `checkpoints/luminous.pt`）
+- `--steps`: 学習ステップ数
+- `--batch-size`: バッチサイズ
+- `--block-size`: コンテキスト長
+- `--layers`: Transformer層数
+- `--heads`: Attentionヘッド数
+- `--embedding-size`: 埋め込み次元
+- `--device`: `cpu`、`cuda`、`mps`
+
+初期値はCPUで動かす小規模実験向けです。データが少ない場合や学習ステップが少ない場合、自然な文章を生成できるとは限りません。
+
+## 現在のモデル設定
 
 | 設定 | 初期値 |
 |---|---:|
@@ -23,60 +53,21 @@
 | Attentionヘッド数 | 2 |
 | 埋め込み次元 | 64 |
 
-この設定は仕組みを検証するためのもので、高い日本語性能を持つ完成モデルではありません。
-
-## 開発方針
+## 開発方針と制約
 
 - まずは仕組みを理解できる小さなモデルから作る
 - 既存の学習済みLLMや外部AI APIに依存せず、モデルの構造・学習処理を段階的に実装する
-- 開発環境と計算資源は無料枠を優先する
-- 学習データの利用条件・著作権を確認する
+- 無料の開発環境と計算資源を優先する
+- 学習データは自作、パブリックドメイン、または利用目的に合った許諾があるものに限定し、出典とライセンスを記録する
 
-## 現実的な目標設定
-
-ChatGPT・Claude・Gemini級の性能を、個人の無料環境だけで一から学習して実現することはできません。このプロジェクトでは、まず小規模な言語モデルの原理を実装・検証し、段階的に機能を拡張します。
-
-## 開発環境
-
-- Python 3.10以上
-- PyTorch 2.2以上
-- 開発依存関係: pytest
-
-## セットアップ
-
-```bash
-python -m venv .venv
-```
-
-Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-```bash
-python -m pip install -e ".[dev]"
-pytest
-```
-
-## ディレクトリ構成
-
-```text
-src/luminous/
-  tokenizer.py   UTF-8バイトトークナイザー
-  model.py       Decoder-only Transformer
-tests/
-  test_tokenizer.py
-  test_model.py
-.github/workflows/
-  tests.yml      GitHub Actionsの自動テスト
-```
+ChatGPT・Claude・Gemini級の性能を、個人の無料環境だけで一から学習して実現することはできません。このプロジェクトでは、小規模モデルの原理を実装・検証し、データ品質、評価、学習安定性を段階的に改善します。
 
 ## ロードマップ
 
 1. [完了] 開発基盤とトークナイザー
 2. [完了] 小規模Transformerモデルの初版
-3. 学習データ処理と学習ループ
-4. 文章生成・評価処理の改善
-5. 日本語データの整備と安全性評価
-6. モデルの拡張と性能改善
+3. [完了] 学習ループ・評価・チェックポイント
+4. トークナイザーとデータ処理の改善
+5. 再現可能な日本語ベンチマークの整備
+6. 学習データの品質・利用許諾・安全性の検証
+7. モデルの拡張と性能改善
