@@ -89,7 +89,7 @@ async function analyze(question, domain) {
     }
     const text = output.trim();
     const section = (name, next) => {
-      const pattern = new RegExp("【" + name + "】\\\\s*([\\\\s\\\\S]*?)(?=【" + next + "】|$)");
+      const pattern = new RegExp("【" + name + "】\\s*([\\s\\S]*?)(?=【" + next + "】|$)");
       return text.match(pattern)?.[1]?.trim() || "";
     };
     const analysis = section("初期分析", "批判的レビュー");
