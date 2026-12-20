@@ -55,15 +55,17 @@ def encode_text_file(
 
 
 def split_tokens(
-    tokens: torch.Tensor, train_split: float = 0.9
+    tokens: torch.Tensor,
+    train_split: float = 0.9,
+    split_index: int | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Split a one-dimensional token stream into chronological train/validation parts."""
     if tokens.ndim != 1:
         raise ValueError("tokens must be a one-dimensional tensor")
     if not 0.0 < train_split < 1.0:
         raise ValueError("train_split must be between 0 and 1")
-    split_at = int(tokens.numel() * train_split)
-    if split_at < 2 or tokens.numel() - split_at < 2:
+    split_at = int(tokens.numel() * train_split) if split_index is None else split_index
+    if type(split_at) is not int or split_at < 2 or tokens.numel() - split_at < 2:
         raise ValueError("not enough tokens for both training and validation")
     return tokens[:split_at], tokens[split_at:]
 
@@ -133,6 +135,7 @@ def train_model(
     device: torch.device | str = "cpu",
     checkpoint_path: str | Path | None = None,
     resume_from: str | Path | None = None,
+    split_index: int | None = None,
 ) -> list[dict[str, float]]:
     """Train a model, periodically save the latest checkpoint, and optionally resume."""
 
@@ -146,7 +149,9 @@ def train_model(
     torch.manual_seed(config.seed)
     device = torch.device(device)
     model.to(device)
-    train_tokens, validation_tokens = split_tokens(tokens.long(), config.train_split)
+    train_tokens, validation_tokens = split_tokens(
+        tokens.long(), config.train_split, split_index
+    )
     required = model.config.block_size + 1
     if train_tokens.numel() < required or validation_tokens.numel() < required:
         raise ValueError("both data splits must contain at least block_size + 1 tokens")
@@ -164,11 +169,13 @@ def train_model(
         if checkpoint.get("model_config") != asdict(model.config):
             raise ValueError("resume checkpoint model configuration does not match")
         previous_config = checkpoint.get("training_config", {})
-        for key in ("batch_size", "learning_rate", "weight_decay", "gradient_clip", "train_split"):
+        for key in ("batch_size", "learning_rate", "weight_decay", "gradient_clip", "train_split", "seed"):
             if previous_config.get(key) != getattr(config, key):
                 raise ValueError(f"resume training configuration differs for {key}")
         model.load_state_dict(checkpoint["model_state_dict"])
         optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        if checkpoint.get("split_index") != split_index:
+            raise ValueError("resume checkpoint data split does not match")
         start_step = int(checkpoint["step"])
         best_validation = float(checkpoint.get("best_validation", math.inf))
         rng_state = checkpoint.get("torch_rng_state")
@@ -214,6 +221,7 @@ def train_model(
                     metrics,
                     config,
                     best_validation=best_validation,
+                    split_index=split_index,
                 )
     return history
 
@@ -227,6 +235,7 @@ def save_checkpoint(
     training_config: TrainingConfig,
     *,
     best_validation: float = math.inf,
+    split_index: int | None = None,
 ) -> None:
     """Persist the latest model, optimizer, progress, and RNG state for resuming."""
     destination = Path(path)
@@ -240,6 +249,7 @@ def save_checkpoint(
             "metrics": metrics,
             "training_config": asdict(training_config),
             "best_validation": best_validation,
+            "split_index": split_index,
             "torch_rng_state": torch.get_rng_state(),
             "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
         },
