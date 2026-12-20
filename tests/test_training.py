@@ -85,3 +85,43 @@ def test_training_runs_and_saves_loadable_checkpoint(tmp_path):
     restored, metadata = load_checkpoint(checkpoint)
     assert isinstance(restored, LuminousLanguageModel)
     assert metadata["step"] in (1, 2)
+
+
+def test_training_can_resume_from_latest_checkpoint(tmp_path):
+    tokens = torch.randint(0, 256, (500,), dtype=torch.long)
+    checkpoint = tmp_path / "resume.pt"
+    train_model(
+        tiny_model(), tokens,
+        TrainingConfig(max_steps=2, batch_size=2, eval_interval=1, eval_batches=1, train_split=0.8, seed=17),
+        checkpoint_path=checkpoint,
+    )
+    history = train_model(
+        tiny_model(), tokens,
+        TrainingConfig(max_steps=4, batch_size=2, eval_interval=1, eval_batches=1, train_split=0.8, seed=17),
+        checkpoint_path=checkpoint,
+        resume_from=checkpoint,
+    )
+    assert [int(item["step"]) for item in history] == [3, 4]
+    _, metadata = load_checkpoint(checkpoint)
+    assert metadata["step"] == 4
+    assert "optimizer_state_dict" in metadata
+    assert "torch_rng_state" in metadata
+
+
+def test_resume_rejects_incompatible_model_config(tmp_path):
+    tokens = torch.randint(0, 256, (500,), dtype=torch.long)
+    checkpoint = tmp_path / "resume.pt"
+    train_model(
+        tiny_model(), tokens,
+        TrainingConfig(max_steps=1, batch_size=2, eval_batches=1, train_split=0.8),
+        checkpoint_path=checkpoint,
+    )
+    incompatible = LuminousLanguageModel(
+        ModelConfig(vocab_size=256, block_size=8, n_layer=2, n_head=2, n_embd=16, dropout=0.0)
+    )
+    with pytest.raises(ValueError, match="model configuration"):
+        train_model(
+            incompatible, tokens,
+            TrainingConfig(max_steps=2, batch_size=2, eval_batches=1, train_split=0.8),
+            resume_from=checkpoint,
+        )
