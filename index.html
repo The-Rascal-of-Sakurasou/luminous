@@ -337,7 +337,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
     <label class="research-toggle"><input type="checkbox" id="includeResearch" checked> 取得した公開情報をAI分析に含める</label>
     <div id="researchStatus" class="research-status" role="status" aria-live="polite">オンライン時に複数の公開データベースを検索します。</div>
     <div id="researchResults" class="research-results"></div>
-    <div class="research-disclaimer">自動検索ではWikipedia・Crossrefを検索し、科学・医学系の質問ではEurope PMCも追加します。学術APIは論文メタデータや抄録を返すもので、全文取得を保証しません。Google・Bingは検索ページを開く機能です。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
+    <div class="research-disclaimer">自動検索ではWikipedia・Crossrefを検索し、科学・医学系の質問ではEurope PMCも追加します。検索語は選択した外部公開APIに送信されますが、AI推論を外部AIサーバーに送信することはありません。学術APIは論文メタデータや抄録を返すもので、全文取得を保証しません。Google・Bingは検索ページを開く機能です。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
   </section>
   <div class="hint">ローカルAIでは質問を端末内で処理します。初回のモデル取得にはインターネット接続が必要です。</div>
   <section id="council">
@@ -465,7 +465,7 @@ function updateSearchLinks(){
 }
 function cleanSearchText(value){
  const node=document.createElement("div");node.innerHTML=String(value||"");
- return (node.textContent||"").replace(/\\s+/g," ").trim();
+ return (node.textContent||"").replace(/\s+/g," ").trim();
 }
 function formatResearchDate(value){
  if(!value)return "";
@@ -538,7 +538,14 @@ async function searchPublicInformation(){
  }catch(error){status.textContent="検索できませんでした。"+(error?.message||"ネットワークまたはブラウザーの接続制限を確認してください。")}
  finally{button.disabled=false;button.textContent="複数ソースを検索"}
 }
-$("#question")?.addEventListener("input",updateSearchLinks);
+function invalidateResearchResults(){
+ if(!webResearchItems.length)return;
+ webResearchItems=[];
+ $("#researchResults")?.replaceChildren();
+ const status=$("#researchStatus");if(status)status.textContent="質問または検索対象が変更されたため、前の検索結果を解除しました。再検索してください。";
+}
+$("#question")?.addEventListener("input",()=>{invalidateResearchResults();updateSearchLinks()});
+$("#researchSource")?.addEventListener("change",invalidateResearchResults);
 
 async function render(){
  const q=$("#question").value.trim();
