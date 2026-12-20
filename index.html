@@ -332,15 +332,19 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <section class="research-panel" id="webResearch" aria-label="Web情報検索">
     <div class="research-heading"><div><h2>WEB INTELLIGENCE</h2><p>公開情報を検索し、出典を確認してローカルAIの分析材料に追加します。</p></div><span class="pill">APIキー不要</span></div>
     <div class="research-controls">
-      <select id="researchSource" aria-label="検索対象" class="research-source"><option value="auto">自動検索（百科事典＋学術情報）</option><option value="encyclopedia">百科事典</option><option value="academic">学術論文</option><option value="biomedical">医学・生命科学</option></select>
+      <select id="researchSource" aria-label="検索対象" class="research-source"><option value="auto">自動検索（百科事典＋複数の学術情報）</option><option value="encyclopedia">百科事典</option><option value="academic">学術論文</option><option value="biomedical">医学・生命科学</option></select>
       <button class="secondary" id="searchWeb">複数ソースを検索</button>
-      <a class="secondary research-link" id="googleSearch" href="https://www.google.com/search?q=" target="_blank" rel="noopener noreferrer">Googleで検索</a>
-      <a class="secondary research-link" id="bingSearch" href="https://www.bing.com/search?q=" target="_blank" rel="noopener noreferrer">Bingで検索</a>
+      <a class="secondary research-link" id="googleSearch" href="https://www.google.com/search?q=" target="_blank" rel="noopener noreferrer">Google</a>
+      <a class="secondary research-link" id="bingSearch" href="https://www.bing.com/search?q=" target="_blank" rel="noopener noreferrer">Bing</a>
+      <a class="secondary research-link" id="ndlSearch" href="https://ndlsearch.ndl.go.jp/search?keyword=" target="_blank" rel="noopener noreferrer">国立国会図書館</a>
+      <a class="secondary research-link" id="estatSearch" href="https://www.e-stat.go.jp/stat-search?page=1&toukei=all&tstat=000001011000" target="_blank" rel="noopener noreferrer">政府統計</a>
+      <a class="secondary research-link" id="jstageSearch" href="https://www.jstage.jst.go.jp/result/global/-char/ja?globalSearchKey=" target="_blank" rel="noopener noreferrer">J-STAGE</a>
+      <a class="secondary research-link" id="ciniiSearch" href="https://cir.nii.ac.jp/all?q=" target="_blank" rel="noopener noreferrer">CiNii</a>
     </div>
     <label class="research-toggle"><input type="checkbox" id="includeResearch" checked> 取得した公開情報をAI分析に含める</label>
     <div id="researchStatus" class="research-status" role="status" aria-live="polite">オンライン時に複数の公開データベースを検索します。</div>
     <div id="researchResults" class="research-results"></div>
-    <div class="research-disclaimer">自動検索ではWikipedia・Crossrefを検索し、科学・医学系の質問ではEurope PMCも追加します。検索語は選択した外部公開APIに送信されますが、AI推論を外部AIサーバーに送信することはありません。学術APIは論文メタデータや抄録を返すもので、全文取得を保証しません。Google・Bingは検索ページを開く機能です。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
+    <div class="research-disclaimer">自動検索ではWikipedia・Crossref・OpenAlexを検索し、科学・医学系の質問ではEurope PMCも追加します。国立国会図書館・政府統計・J-STAGE・CiNiiは専用検索ページを開けます。検索語は選択した外部公開APIに送信されますが、AI推論を外部AIサーバーに送信することはありません。学術APIは論文メタデータや抄録を返すもので、全文取得を保証しません。Google・Bingは検索ページを開く機能です。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
   </section>
   <div class="hint">ローカルAIでは質問を端末内で処理します。初回のモデル取得にはインターネット接続が必要です。</div>
   <section id="council">
@@ -465,6 +469,10 @@ function updateSearchLinks(){
  const encoded=encodeURIComponent(q);
  $("#googleSearch")?.setAttribute("href","https://www.google.com/search?q="+encoded);
  $("#bingSearch")?.setAttribute("href","https://www.bing.com/search?q="+encoded);
+ $("#ndlSearch")?.setAttribute("href","https://ndlsearch.ndl.go.jp/search?keyword="+encoded);
+ $("#estatSearch")?.setAttribute("href","https://www.e-stat.go.jp/stat-search?page=1&query="+encoded);
+ $("#jstageSearch")?.setAttribute("href","https://www.jstage.jst.go.jp/result/global/-char/ja?globalSearchKey="+encoded);
+ $("#ciniiSearch")?.setAttribute("href","https://cir.nii.ac.jp/all?q="+encoded);
 }
 function cleanSearchText(value){
  const node=document.createElement("div");node.innerHTML=String(value||"");
@@ -496,6 +504,31 @@ async function searchCrossref(q){
   return {source:"Crossref",title:String(item.title[0]),snippet:[item["container-title"]?.[0],authors].filter(Boolean).join(" ・"),url:item.URL||(doi?"https://doi.org/"+doi:"https://search.crossref.org/"),date,kind:"論文メタデータ",doi};
  });
 }
+function openAlexAbstract(inverted){
+ if(!inverted||typeof inverted!=="object")return "";
+ const positions=[];
+ for(const [word,offsets] of Object.entries(inverted)){
+  if(!Array.isArray(offsets))continue;
+  for(const offset of offsets)if(Number.isInteger(offset)&&offset>=0)positions[offset]=word;
+ }
+ return positions.filter(Boolean).join(" ").slice(0,1500);
+}
+async function searchOpenAlex(q){
+ const params=new URLSearchParams({search:q,"per-page":"5",select:"id,doi,title,publication_year,publication_date,authorships,primary_location,open_access,cited_by_count,type,abstract_inverted_index"});
+ const response=await fetch("https://api.openalex.org/works?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(18000)});
+ if(!response.ok)throw new Error("OpenAlex HTTP "+response.status);
+ const data=await response.json(),items=data?.results;
+ if(!Array.isArray(items))throw new Error("OpenAlexの応答形式が不正です");
+ return items.filter(x=>x.title).map(item=>{
+  const authors=(item.authorships||[]).slice(0,3).map(a=>a.author?.display_name).filter(Boolean).join(", ");
+  const doi=item.doi||"";
+  const journal=item.primary_location?.source?.display_name||"";
+  const abstract=openAlexAbstract(item.abstract_inverted_index);
+  const access=item.open_access?.is_oa?"オープンアクセス":"公開状態は要確認";
+  const url=doi||item.id||"https://openalex.org/";
+  return {source:"OpenAlex",title:String(item.title),snippet:[abstract,authors,journal,access,(typeof item.cited_by_count==="number"?"被引用数："+item.cited_by_count:"")].filter(Boolean).join(" ・ ").slice(0,1800),url,date:item.publication_date||String(item.publication_year||""),kind:"学術論文・研究情報",doi:doi.replace(/^https?:\/\/doi.org\//,"")};
+ });
+}
 async function searchEuropePmc(q){
  const params=new URLSearchParams({query:q,format:"json",resultType:"core",pageSize:"5",sort_date:"y"});
  const response=await fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(18000)});
@@ -518,10 +551,12 @@ async function searchPublicInformation(){
  const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命","生物","がん","感染症","ワクチン","脳","臨床","論文","研究","科学","半導体","量子","物理","化学","AI","機械学習"];
  const addWiki=mode==="auto"||mode==="encyclopedia";
  const addCrossref=mode==="auto"||mode==="academic"||mode==="biomedical";
+ const addOpenAlex=mode==="auto"||mode==="academic"||mode==="biomedical";
  const addEpmc=mode==="biomedical"||(mode==="auto"&&bioTerms.some(term=>q.includes(term)));
  const tasks=[];
  if(addWiki)tasks.push(["Wikipedia",searchWikipedia(q)]);
  if(addCrossref)tasks.push(["Crossref",searchCrossref(q)]);
+ if(addOpenAlex)tasks.push(["OpenAlex",searchOpenAlex(q)]);
  if(addEpmc)tasks.push(["Europe PMC",searchEuropePmc(q)]);
  try{
   const settled=await Promise.allSettled(tasks.map(x=>x[1]));
