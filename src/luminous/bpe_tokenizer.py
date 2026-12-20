@@ -76,10 +76,10 @@ class ByteBPETokenizer:
         min_frequency: int = 2,
     ) -> "ByteBPETokenizer":
         """Learn merges from text documents using deterministic frequency counts."""
-        if vocab_size < _BASE_VOCAB_SIZE:
-            raise ValueError(f"vocab_size must be at least {_BASE_VOCAB_SIZE}")
-        if min_frequency < 1:
-            raise ValueError("min_frequency must be positive")
+        if type(vocab_size) is not int or vocab_size < _BASE_VOCAB_SIZE:
+            raise ValueError(f"vocab_size must be an integer of at least {_BASE_VOCAB_SIZE}")
+        if type(min_frequency) is not int or min_frequency < 1:
+            raise ValueError("min_frequency must be a positive integer")
         documents = [texts] if isinstance(texts, str) else list(texts)
         if any(not isinstance(text, str) for text in documents):
             raise TypeError("all training documents must be strings")
