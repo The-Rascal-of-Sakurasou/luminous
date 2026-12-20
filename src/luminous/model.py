@@ -22,6 +22,15 @@ class ModelConfig:
     dropout: float = 0.1
 
     def __post_init__(self) -> None:
+        integer_settings = {
+            "vocab_size": self.vocab_size,
+            "block_size": self.block_size,
+            "n_layer": self.n_layer,
+            "n_head": self.n_head,
+            "n_embd": self.n_embd,
+        }
+        if any(type(value) is not int for value in integer_settings.values()):
+            raise ValueError("model dimensions and vocabulary size must be integers")
         if self.vocab_size < 2:
             raise ValueError("vocab_size must be at least 2")
         if self.block_size < 1:
@@ -30,8 +39,13 @@ class ModelConfig:
             raise ValueError("layer, head, and embedding counts must be positive")
         if self.n_embd % self.n_head != 0:
             raise ValueError("n_embd must be divisible by n_head")
-        if not 0.0 <= self.dropout < 1.0:
-            raise ValueError("dropout must be in [0, 1)")
+        if (
+            isinstance(self.dropout, bool)
+            or not isinstance(self.dropout, (int, float))
+            or not math.isfinite(self.dropout)
+            or not 0.0 <= self.dropout < 1.0
+        ):
+            raise ValueError("dropout must be finite and in [0, 1)")
 
 
 class CausalSelfAttention(nn.Module):
@@ -124,6 +138,8 @@ class LuminousLanguageModel(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         if input_ids.ndim != 2:
             raise ValueError("input_ids must have shape [batch, sequence]")
+        if input_ids.size(0) == 0:
+            raise ValueError("input batch must not be empty")
         if input_ids.size(1) == 0:
             raise ValueError("input sequence must not be empty")
         if input_ids.size(1) > self.config.block_size:
