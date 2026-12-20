@@ -134,3 +134,18 @@ PWA installation prompts and offline behavior depend on the browser and operatin
 ### Local analysis history
 
 The browser UI stores up to 40 recent analysis prompts and their generated prototype report in the current browser's localStorage. Users can reopen an entry or export the history as JSON. The data is local to that browser profile and is not synchronized across devices; clearing site data or changing browsers can remove access to it. The history UI remains accessible on mobile through a horizontal strip.
+
+## Structured specialist council engine
+
+`src/luminous/council.py` adds a deterministic, auditable review workflow that can be reused independently of the web page:
+
+```python
+from luminous.council import analyze, format_report
+
+report = analyze("月面基地の電力システムを検討したい", domain="auto")
+print(format_report(report))
+```
+
+The report contains seven role-based reviews (logic, quantitative checks, evidence, red-team critique, risk, synthesis, and a domain review), shared requirements, unresolved questions, and next verification steps. `CouncilReport.to_dict()` provides a JSON-serializable structure.
+
+**Important:** these are deterministic checklists, not independent AI agents or model-generated findings. No web research, live data, or expert validation is performed. The engine is an orchestration and reporting foundation; model adapters and evidence retrieval must be added and evaluated separately.
