@@ -327,7 +327,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <div><div class="nav-label">WORKSPACE</div><nav class="nav"><button class="active">◈　統合インテリジェンス</button><button id="showCouncil">◎　専門分野評議会</button><button id="showPrinciples">◇　検証原則</button></nav></div>
   <div><div class="nav-label">DOMAINS</div><nav class="nav"><button data-domain="business">▦　仕事・経営</button><button data-domain="study">▤　勉強・教育</button><button data-domain="finance">↗　投資・金融</button><button data-domain="science">⚛　科学・研究</button><button data-domain="space">✦　宇宙開発</button><button data-domain="creative">✧　創作・趣味</button></nav></div>
   <div class="history"><div class="nav-label">会話履歴</div><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
-  <div class="side-note"><b>開発ステータス：ローカルAI対応</b>対応端末ではブラウザー内でAIを実行します。質問は外部AIサーバーへ送信されません。Web検索・最新データ連携は今後の開発項目です。</div>
+  <div class="side-note"><b>開発ステータス：ローカルAI対応</b>対応端末ではブラウザー内でAIを実行します。質問は外部AIサーバーへ送信されません。オンライン時は公開情報を自動検索し、AIの分析材料に追加します。</div>
 </aside>
 <main>
   <div class="topbar"><div class="topbar-brand"><img class="logo-image topbar-logo" src="./icon.svg" alt="LUMINOUS"><span class="eyebrow">THINK BEYOND THE OBVIOUS</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div><div class="status">AI ENGINE / BETA</div></div></div>
@@ -353,7 +353,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
     </div>
   </section>
   <section class="research-panel" id="webResearch" aria-label="Web情報検索">
-    <div class="research-heading"><div><h2>WEB INTELLIGENCE</h2><p>公開情報を検索し、出典を確認してローカルAIの分析材料に追加します。</p></div><span class="pill">APIキー不要</span></div>
+    <div class="research-heading"><div><h2>WEB INTELLIGENCE</h2><p>質問ごとに公開情報を自動検索し、取得結果をローカルAIの分析材料に追加します。</p></div><span class="pill">APIキー不要</span></div>
     <div class="research-controls">
       <select id="researchSource" aria-label="検索対象" class="research-source"><option value="auto">自動横断検索（知識・書籍・学術情報）</option><option value="encyclopedia">百科事典</option><option value="academic">学術論文</option><option value="biomedical">医学・生命科学</option></select>
       <button class="secondary" id="searchWeb">複数ソースを検索</button>
@@ -366,8 +366,8 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <a class="secondary research-link" id="jstageSearch" href="https://www.jstage.jst.go.jp/result/global/-char/ja?globalSearchKey=" target="_blank" rel="noopener noreferrer">J-STAGE</a>
       <a class="secondary research-link" id="ciniiSearch" href="https://cir.nii.ac.jp/all?q=" target="_blank" rel="noopener noreferrer">CiNii</a>
     </div>
-    <label class="research-toggle"><input type="checkbox" id="includeResearch" checked> 取得した公開情報をAI分析に含める</label>
-    <div id="researchStatus" class="research-status" role="status" aria-live="polite">オンライン時に複数の公開データベースを検索します。</div>
+    <label class="research-toggle"><input type="checkbox" id="includeResearch" checked> 取得した公開情報をAI分析に含める（自動）</label>
+    <div id="researchStatus" class="research-status" role="status" aria-live="polite">質問を送信すると、オンライン時は公開データベースを自動検索します。</div>
     <div id="researchResults" class="research-results"></div>
     <div class="research-disclaimer">自動検索ではWikipedia・Wikidata・Internet Archive・OpenAlex・Crossrefを横断し、質問に応じてEurope PMCも検索します。各ソースから複数件を取得し、重複を整理して一覧表示します。Google・Bing・DuckDuckGo・Yahoo! JAPANは各検索エンジンの検索ページを開きます。国立国会図書館・政府統計・J-STAGE・CiNiiも専用検索ページを開けます。外部公開APIには検索語が送信されますが、AI推論自体は端末内で実行されます。検索APIの利用制限・通信状況・公開範囲により取得件数は変わり、全文取得や網羅性は保証されません。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
   </section>
@@ -577,15 +577,16 @@ async function searchInternetArchive(q){
  if(!Array.isArray(items))throw new Error("Internet Archiveの応答形式が不正です");
  return items.filter(x=>x.identifier&&x.title).map(item=>({source:"Internet Archive",title:String(item.title),snippet:[item.creator,item.year,item.mediatype,typeof item.description==="string"?item.description:Array.isArray(item.description)?item.description[0]:""].filter(Boolean).join(" ・ ").slice(0,1000),url:"https://archive.org/details/"+encodeURIComponent(item.identifier),date:item.year||"",kind:"公開アーカイブ"}));
 }
-async function searchPublicInformation(){
- const q=$("#question")?.value.trim()||"";
+async function searchPublicInformation(options={}){
+ const q=String(options.question||$("#question")?.value.trim()||"").trim();
+ const automatic=options.automatic===true;
  if(!q){$("#researchStatus").textContent="先に質問欄へ検索したい内容を入力してください。";$("#question")?.focus();return}
  if(!navigator.onLine){$("#researchStatus").textContent="オフラインのため検索できません。ネット接続後に再試行してください。";return}
  const button=$("#searchWeb"),status=$("#researchStatus"),root=$("#researchResults");
- button.disabled=true;button.textContent="検索中…";status.textContent="複数の公開データベースを並行検索しています…";root.replaceChildren();webResearchItems=[];
+ button.disabled=true;button.textContent=automatic?"自動検索中…":"検索中…";status.textContent=automatic?"質問に合わせて公開データベースを自動検索しています…":"複数の公開データベースを並行検索しています…";root.replaceChildren();webResearchItems=[];
  updateSearchLinks();
  const thisSearch=++researchSearchVersion;
- const mode=$("#researchSource")?.value||"auto";
+ const mode=automatic?"auto":($("#researchSource")?.value||"auto");
  const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命","生物","がん","感染症","ワクチン","脳","臨床","論文","研究","科学","半導体","量子","物理","化学","AI","機械学習"];
  const addWiki=mode==="auto"||mode==="encyclopedia";
  const addWikidata=mode==="auto"||mode==="encyclopedia";
@@ -610,7 +611,7 @@ async function searchPublicInformation(){
   const seen=new Set();
   webResearchItems=webResearchItems.filter(item=>{const key=(item.doi||item.url||item.title).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,30).map(item=>({...item,selected:true}));
   if(!webResearchItems.length){status.textContent="検索結果を取得できませんでした。"+(failures.length?" "+failures.join(" / "):"")+" Google・Bingで追加検索できます。";return}
-  status.textContent=webResearchItems.length+"件を取得しました（最大30件表示）。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":" 全ソースの検索が完了しました。")+" 結果を確認し、必要な資料だけAI分析に含めてください。";
+  status.textContent=webResearchItems.length+"件を自動取得しました（最大30件表示）。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":" 検索した公開ソースを確認しました。")+" 選択中の資料をローカルAIの分析材料に含めます。";
   for(const item of webResearchItems){
    const card=document.createElement("article");card.className="research-result";
    const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title;
@@ -646,8 +647,10 @@ async function render(){
  button.disabled=true;button.textContent="端末内AIが分析中…";
  $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが回答を生成しています…";
  try{
+  // Automatically retrieve public sources for every analysis; no manual search action is required.
+  await searchPublicInformation({question:q,automatic:true});
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
-  const research=($("#includeResearch")?.checked&&selectedResearch.length)?selectedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+String(item.snippet||"").slice(0,650)+"\n出典URL: "+item.url).join("\n\n").slice(0,10500):"";
+  const research=selectedResearch.length?selectedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n情報源: "+item.source+" / "+item.kind+"\\n"+String(item.snippet||"").slice(0,650)+"\\n出典URL: "+item.url).join("\\n\\n").slice(0,10500):"";
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-8):[];
   const conversationContext=previousTurns.length
