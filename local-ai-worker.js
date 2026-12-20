@@ -114,6 +114,14 @@ async function initialize(silentFailure = false, forceCompact = false) {
   await initPromise;
 }
 
+function hasNonAnswerPattern(text) {
+  const value = String(text || "");
+  // Reject common small-model failure mode: describing the wording of the question
+  // instead of answering it, or exposing a fabricated step-by-step "analysis".
+  return /(?:まず、?ユーザーの質問を解析|質問を解析してみます|「[^」]+」という単語が含まれています|単語が含まれているため|このように解析した結果|質問に対する答えは.{0,30}です)/u.test(value) ||
+    /(?:分析領域|解析)：.{0,40}\n.{0,120}(?:要素が見つかりました|単語|接近する単語)/u.test(value);
+}
+
 function hasSevereRepetition(text) {
   const lines = text.split(/\n+/).map(line => line.trim().replace(/^[-*•\d.、)）\s]+/, "").toLowerCase()).filter(line => line.length >= 12);
   const counts = new Map();
@@ -176,7 +184,10 @@ async function runAgent(instruction, context, retry = false, onToken = null) {
     { role: "system", content: [
       "あなたはLuminousのローカルAIです。日本語で回答してください。",
       "事実・推測・未確認を明確に区別し、数値・日付・人物・研究結果・出典を捏造しないでください。",
-      "質問の意図と要求された出力形式を正確に読み取り、質問に直接答えてください。質問に含まれる複数の条件を漏らさず扱ってください。",
+      "質問の意図と要求された出力形式を正確に読み取り、質問そのものに答えてください。質問文の単語を説明したり、質問を言い換えたり、質問を解析した手順を回答として出力したりしてはいけません。",
+      "回答は必ず具体的な結論・理由・必要な条件で構成してください。『要素が見つかりました』『接近する単語』『このように解析した結果』など、内容のない分析風の文章は禁止です。",
+      "質問に曖昧さがあっても、一般的で妥当な前提を明示して回答を進め、結論が大きく変わる場合だけ重要な違いを説明してください。質問を単語単位に分解するだけで終わらせないでください。",
+      "『最も効率の良い発電方法』のような比較質問では、効率の定義（例：エネルギー変換効率、設備利用率、発電コスト、ライフサイクル効率）を区別し、代表的な方式を比較してから条件付きの結論を示してください。根拠のない数値は出さないでください。",
       "検索資料がある場合は、資料の内容・日付・情報源を照合し、資料間の一致点と相違点を区別してください。検索結果のタイトルや短い説明だけを本文の根拠にしないでください。",
       "資料で確認できない最新情報、数値、固有名詞、引用、URLは作らず、確認できないと明示してください。検索結果が不足している場合も、知識で穴埋めして断定しないでください。",
       "質問が一般知識なら簡潔に説明し、分析・比較・計画なら判断基準と重要な選択肢を示してください。不要な定型文や同じ内容の繰り返しを避けてください。",
@@ -213,7 +224,9 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
 
     send("stage", { message: "高速回答モード：回答の作成と内部チェックを実行しています…" });
     const instruction = [
-      "質問に直接答え、最も妥当な結論を簡潔かつ十分に説明してください。",
+      "最初の1〜2文で質問への結論を明示してください。質問文の解釈過程・単語の列挙・架空の分析手順は出力しないでください。",
+      "比較質問は、比較軸を定義し、候補ごとの長所・短所を示し、条件別の結論を出してください。『最も』と聞かれた場合は、何を最大化するかを明確にしてください。",
+      "具体例を最低1つ含め、回答に必要な固有の仕組み・条件を説明してください。情報がない数値や出典は作らず、必要な場合は未確認としてください。",
       "回答前に内部で、事実と推測の区別、前提の不足、論理の飛躍、重要な反例、資料との整合性、出典番号を確認してください。",
       "結論を先に示し、次に根拠、最後に注意点を整理してください。質問に不要な長い前置きや重複は避けてください.",
       "確認作業の思考過程は出力せず、必要な結論・根拠・注意点だけを示してください。",
@@ -228,17 +241,17 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
       delta => send("delta", { text: delta })
     );
 
-    if (!answer || hasSevereRepetition(answer) || hasInvalidCitation(answer, researchContext)) {
+    if (!answer || hasSevereRepetition(answer) || hasNonAnswerPattern(answer) || hasInvalidCitation(answer, researchContext)) {
       send("reset");
       send("stage", { message: "回答形式を検査し、必要な箇所だけ再生成しています…" });
       answer = await runAgent(
-        "先ほどの出力に空欄・極端な反復・出典番号の不整合がありました。質問に直接答え、事実と推測を区別し、資料が直接裏付ける場合だけ出典番号を付けた回答を最初から作成してください。",
+        "先ほどの出力は質問への回答になっていない、または内容のない分析風の文章でした。質問の単語や解析手順を説明せず、最初に結論を示し、具体的な理由・比較・条件を含む実質的な回答を最初から作成してください。空欄・反復・出典番号の不整合も修正してください。",
         context,
         true,
         delta => send("delta", { text: delta })
       );
     }
-    if (!answer || hasSevereRepetition(answer) || hasInvalidCitation(answer, researchContext)) {
+    if (!answer || hasSevereRepetition(answer) || hasNonAnswerPattern(answer) || hasInvalidCitation(answer, researchContext)) {
       throw new Error("回答の形式または出典番号を検証できませんでした。誤った回答を確定しません。");
     }
 
