@@ -175,13 +175,13 @@ For the current image model, image dimensions must be divisible by 4 and trainin
 
 ## Local browser inference (no AI server)
 
-The web application uses WebLLM with the `Llama-3.2-1B-Instruct-q4f16_1-MLC` model. Inference runs in the user's browser on the local device through WebGPU. The application does not send prompts to an AI inference server and has no AI server URL or API-key setting.
+The web application uses WebLLM with the `Qwen2.5-1.5B-Instruct-q4f32_1-MLC` model. Inference runs in the user's browser on the local device through WebGPU. The application does not send prompts to an AI inference server and has no AI server URL or API-key setting.
 
-- The first model setup requires an internet connection to load the WebLLM runtime and download model files.
+- The first model setup requires an internet connection to load the WebLLM runtime and download model files. The app now tries the smaller Qwen2.5 1.5B model first; the 3B model is only a fallback. A preconnect hint reduces connection setup delay to the runtime CDN. Cached model files are reused when the browser storage remains available.
 - Model weights are cached by the browser/runtime where supported. Browser storage may be cleared or evicted; offline availability after a restart is therefore not guaranteed on every device.
 - Once the model is loaded, inference is performed on-device. A supported WebGPU browser and sufficient device memory are required.
 - Devices without WebGPU cannot run this model in the current web app. There is intentionally no remote AI fallback.
-- The model is a compact 1B-parameter model, not a frontier-scale system. Its Japanese reasoning, factual reliability, and speed vary by device and task.
+- The default model is a compact 1.5B-parameter model, not a frontier-scale system. A 3B model is attempted only as a fallback if the lightweight model cannot initialize. Its Japanese reasoning, factual reliability, and speed vary by device and task.
 - The three analysis stages use the same local model with different instructions. They are not independent experts or independent models.
 
 The WebLLM JavaScript runtime is loaded from a public package CDN and model artifacts are obtained on first setup. This is distribution of software/model files, not remote inference: prompts are processed locally after loading. The GitHub Pages host serves static app files only.
@@ -197,9 +197,9 @@ The repository root now includes `index.html`, the GitHub Pages entry point for 
 
 ### Implementation status
 
-The browser UI uses WebLLM and the `Llama-3.2-1B-Instruct-q4f16_1-MLC` model for local inference. The AI request is processed on the user's device through WebGPU; no AI inference endpoint, API key, or remote fallback is configured. The Python/PyTorch model remains a separate research implementation and is not yet connected to the browser UI.
+The browser UI uses WebLLM and the `Qwen2.5-1.5B-Instruct-q4f32_1-MLC` model for local inference. The AI request is processed on the user's device through WebGPU; no AI inference endpoint, API key, or remote fallback is configured. The Python/PyTorch model remains a separate research implementation and is not yet connected to the browser UI.
 
-WebLLM's built-in model catalogue estimates about 879 MB of GPU memory for the `q4f16_1` build and 1.1 GB for `q4f32_1`. Actual total memory use is higher because the browser, runtime, context cache, and other applications also use memory. Device compatibility and performance vary. See the [official WebLLM model catalogue](https://webllm.mlc.ai/models/) and [WebLLM project](https://github.com/mlc-ai/web-llm).
+The app prioritizes the smaller 1.5B Qwen2.5 model to reduce initial download and model initialization time. Intel GPU devices use the q4f32 build for compatibility; other supported devices may use q4f16 when shader-f16 is available. Actual download size and runtime memory depend on the selected build, browser, context, and device. See the [official WebLLM model catalogue](https://webllm.mlc.ai/models/) and [WebLLM project](https://github.com/mlc-ai/web-llm).
 
 ## Cross-device and installable web app
 
@@ -328,3 +328,8 @@ Japanese research discovery links are also provided for the National Diet Librar
 
 OpenAlex API reference: https://help.openalex.org/api/
 National Diet Library API guidance: https://ndlsearch.ndl.go.jp/help/api
+
+
+## Faster local AI startup
+
+The browser worker now tries Qwen2.5 1.5B first instead of downloading and initializing the 3B model first. The 3B model is retained only as a fallback if the smaller model cannot initialize. A connection preconnect hint is provided for the WebLLM runtime CDN, and the service worker cache version is advanced so the updated worker is fetched. Model artifacts remain managed by WebLLM and are reused from browser storage when available. First-time setup still requires downloading the runtime and model files; actual time depends on connection speed, browser cache state, GPU, and device memory. This reduces the default startup workload but cannot guarantee a specific startup time.
