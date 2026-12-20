@@ -201,6 +201,8 @@ function isQuestionEcho(answer, context) {
       break;
     }
   }
+  // Callers may pass either the full context or the raw question.
+  if (!question) question = source.trim();
   const q = normalize(question);
   const a = normalize(answer);
   if (q.length < 8 || a.length < 8) return false;
