@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-speed-metrics-12";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-disposal-recovery-13";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -14,7 +14,7 @@ let busy = false;
 let analysisQueue = Promise.resolve();
 const send = (type, payload = {}) => self.postMessage({ type, ...payload });
 
-async function initialize() {
+async function initialize(silentFailure = false) {
   const initializationStartedAt = performance.now();
   if (engine) {
     send("ready", { model: MODEL_ID, build: WORKER_BUILD, initMs: 0, cachedInWorker: true });
@@ -97,10 +97,12 @@ async function initialize() {
       throw lastError || new Error("利用可能なローカルモデルを読み込めませんでした。");
     } catch (error) {
       engine = null;
-      send("error", {
-        operation: "init",
-        message: error instanceof Error ? error.message : String(error)
-      });
+      if (!silentFailure) {
+        send("error", {
+          operation: "init",
+          message: error instanceof Error ? error.message : String(error)
+        });
+      }
     } finally {
       initPromise = null;
     }
@@ -179,7 +181,7 @@ async function runAgent(instruction, context, retry = false, onToken = null) {
   return generateAnswer(messages, retry, onToken);
 }
 
-async function analyze(question, domain, researchContext = "") {
+async function analyze(question, domain, researchContext = "", recoveryAttempt = false) {
   if (!engine) {
     send("error", { operation: "analyze", message: "AIモデルがまだ準備されていません。" });
     return;
@@ -239,9 +241,24 @@ async function analyze(question, domain, researchContext = "") {
       notice: "高速モードでは同じローカル基盤モデル " + MODEL_ID + " が1回の推論で回答と内部チェックを行います。従来の4段階直列推論より待ち時間を抑える設計ですが、独立検証ではなく、事実の正確性や資料の最新性を保証するものではありません。"
     });
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const disposed = /already been disposed|object.*disposed|device.*lost|GPU.*lost/i.test(message);
+    if (disposed && !recoveryAttempt) {
+      // WebGPU can invalidate model resources after a device/context reset.
+      // Recreate the engine once instead of leaving the chat permanently unusable.
+      busy = false;
+      engine = null;
+      initPromise = null;
+      send("progress", { message: "GPUリソースの状態を検知しました。AIモデルを再初期化しています…" });
+      await initialize(true);
+      if (!engine) throw new Error("GPUリソースの再初期化に失敗しました。ページを再読み込みしてから再試行してください。");
+      return await analyze(question, domain, researchContext, true);
+    }
     send("error", {
       operation: "analyze",
-      message: error instanceof Error ? error.message : String(error)
+      message: disposed
+        ? "GPUリソースが再度無効になりました。ページを再読み込みしてAIモデルを準備し直してください。"
+        : message
     });
   } finally {
     busy = false;
