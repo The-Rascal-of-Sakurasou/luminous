@@ -1077,12 +1077,16 @@ function formatResearchDate(value){
  const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleDateString("ja-JP");
 }
 async function searchWikipedia(q){
- const url="https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(q)+"&srnamespace=0&srlimit=5&srprop=snippet%7Ctimestamp&format=json&formatversion=2&origin=*";
- const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6500)});
+ const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:q,gsrnamespace:"0",gsrlimit:"5",prop:"extracts|info",explaintext:"1",exchars:"1800",inprop:"url",format:"json",formatversion:"2",origin:"*"});
+ const response=await fetch("https://ja.wikipedia.org/w/api.php?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6500)});
  if(!response.ok)throw new Error("Wikipedia HTTP "+response.status);
- const data=await response.json(),hits=data?.query?.search;
- if(!Array.isArray(hits))throw new Error("Wikipediaの応答形式が不正です");
- return hits.map(item=>{const evidenceText=cleanSearchText(item.snippet);return {source:"Wikipedia",title:String(item.title||"タイトル不明"),snippet:evidenceText,evidenceText,url:"https://ja.wikipedia.org/?curid="+encodeURIComponent(item.pageid),date:formatResearchDate(item.timestamp),kind:"百科事典"};});
+ const data=await response.json(),pages=data?.query?.pages;
+ if(!Array.isArray(pages))throw new Error("Wikipediaの応答形式が不正です");
+ return pages.sort((a,b)=>(a.index||0)-(b.index||0)).map(item=>{
+  const evidenceText=cleanSearchText(item.extract||"").slice(0,1800);
+  const url=item.fullurl||("https://ja.wikipedia.org/?curid="+encodeURIComponent(item.pageid));
+  return {source:"Wikipedia",title:String(item.title||"タイトル不明"),snippet:evidenceText.slice(0,900)||"記事本文を取得できませんでした。",evidenceText,url,date:"",kind:"百科事典（記事本文抜粋）"};
+ });
 }
 async function searchCrossref(q){
  const params=new URLSearchParams({"query.bibliographic":q,rows:"8",select:"DOI,title,author,published,created,container-title,URL,type"});
