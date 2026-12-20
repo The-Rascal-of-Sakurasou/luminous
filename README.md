@@ -309,3 +309,6 @@ Provider documentation:
 - Europe PMC REST API: https://dev.europepmc.org/RestfulWebService
 
 Search results are discovery aids, not independent verification. Check the linked source, publication date, corrections/retractions, and primary material before relying on claims.
+
+
+Search queries are sent directly from the user's browser to the selected public data providers. The app does not send prompts to an AI inference server. Do not enter confidential, identifying, or sensitive information into the public search box. Search results are cleared when the question or source selection changes, preventing stale results from being attached to a different question.
