@@ -11,6 +11,19 @@ from luminous.dialogue import format_conversation
 from luminous.training import load_checkpoint
 
 
+def build_prompt(text: str, *, chat: bool = False, system_prompt: str = "正確で分かりやすく回答してください。") -> str:
+    """Build either a continuation prompt or a serialized chat turn."""
+    if not chat:
+        return text
+    return format_conversation(
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": text},
+        ],
+        include_open_assistant=True,
+    )
+
+
 def encode_prompt(text: str, tokenizer: ByteBPETokenizer | None) -> list[int]:
     """Encode a prompt with the tokenizer used for training."""
     return tokenizer.encode(text) if tokenizer is not None else list(text.encode("utf-8"))
@@ -59,15 +72,9 @@ def main() -> None:
             f"checkpoint vocabulary ({model.config.vocab_size})."
         )
 
-    prompt_text = args.prompt
-    if args.chat:
-        prompt_text = format_conversation(
-            [
-                {"role": "system", "content": args.system_prompt},
-                {"role": "user", "content": args.prompt},
-            ],
-            include_open_assistant=True,
-        )
+    prompt_text = build_prompt(
+        args.prompt, chat=args.chat, system_prompt=args.system_prompt
+    )
     prompt_ids = encode_prompt(prompt_text, tokenizer)
     if not prompt_ids:
         parser.error("The prompt must contain at least one token")
