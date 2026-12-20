@@ -370,7 +370,7 @@ body{background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans JP",ui-
  .chat-turn{display:flex;flex-direction:column;gap:5px;max-width:100%}
  .chat-turn.user{align-items:flex-end}
  .chat-turn.assistant{align-items:flex-start}
- .chat-role{font-size:10px;font-weight:700;letter-spacing:.04em;color:#8b93a3;padding:0 4px}
+ .chat-role{font-size:10px;font-weight:700;letter-spacing:.04em;color:#8b93a3;padding:0 4px}.chat-message-tools{display:flex;gap:7px;padding:0 4px}.chat-action{padding:4px 7px;border:1px solid #e7eaf0;border-radius:6px;background:transparent;color:#7c879a;font-size:10px}.chat-action:hover{background:#f3f5f9;color:#40527a}
  .chat-bubble{max-width:min(850px,94%);padding:13px 16px;border:1px solid #e8ebf1;border-radius:14px;background:#fff;color:#30394b;font-size:13px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
  .chat-turn.user .chat-bubble{background:#eef1f8;border-color:#e4e8f2;border-bottom-right-radius:5px}
  .chat-turn.assistant .chat-bubble{border-bottom-left-radius:5px}
@@ -645,12 +645,21 @@ function renderConversation(item){
  root.replaceChildren();
  let turns=Array.isArray(item?.turns)?item.turns:[];
  if(!turns.length&&item?.question)turns=[{role:"user",content:item.question},{role:"assistant",content:item.synthesis||item.report||""}];
- turns.slice(-40).forEach(turn=>{
+ const visibleTurns=turns.slice(-40);
+ visibleTurns.forEach((turn,visibleIndex)=>{
   if(!turn||!["user","assistant"].includes(turn.role)||typeof turn.content!=="string")return;
+  const turnIndex=turns.length-visibleTurns.length+visibleIndex;
   const row=document.createElement("article");row.className="chat-turn "+turn.role;
   const role=document.createElement("div");role.className="chat-role";role.textContent=turn.role==="user"?"あなた":"Luminous";
   const bubble=document.createElement("div");bubble.className="chat-bubble";bubble.textContent=turn.content;
-  row.append(role,bubble);root.append(row);
+  row.append(role,bubble);
+  if(turn.role==="assistant"&&turnIndex===turns.length-1){
+   const tools=document.createElement("div");tools.className="chat-message-tools";
+   const copy=document.createElement("button");copy.type="button";copy.className="chat-action";copy.dataset.copyTurnIndex=String(turnIndex);copy.textContent="コピー";
+   const retry=document.createElement("button");retry.type="button";retry.className="chat-action";retry.dataset.regenerateTurnIndex=String(turnIndex);retry.textContent="再生成";
+   tools.append(copy,retry);row.append(tools);
+  }
+  root.append(row);
  });
 }
 function restoreHistory(item){
@@ -948,6 +957,19 @@ document.addEventListener("click",event=>{
   if(button.id==="searchWeb"){searchPublicInformation().catch(showAppError);return}
   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
   if(button.id==="newSession"||button.id==="reset"){reset();return}
+  if(button.dataset.copyTurnIndex!==undefined){
+   const item=readHistory().find(entry=>entry.id===currentConversationId),turn=item?.turns?.[Number(button.dataset.copyTurnIndex)];if(!turn)return;
+   const text=turn.content||"";
+   const fallback=()=>{const area=document.createElement("textarea");area.value=text;area.setAttribute("readonly","");area.style.cssText="position:fixed;left:-9999px;top:0";document.body.append(area);area.select();let ok=false;try{ok=document.execCommand("copy")}catch{}area.remove();button.textContent=ok?"コピー済み":"コピー不可"};
+   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>button.textContent="コピー済み").catch(fallback);else fallback();return;
+  }
+  if(button.dataset.regenerateTurnIndex!==undefined){
+   const item=readHistory().find(entry=>entry.id===currentConversationId),index=Number(button.dataset.regenerateTurnIndex);
+   const assistant=item?.turns?.[index],user=item?.turns?.[index-1];
+   if(!item||assistant?.role!=="assistant"||user?.role!=="user")return;
+   const question=user.content;item.turns=item.turns.slice(0,index-1);item.updatedAt=Date.now();saveHistory(item);
+   $("#question").value=question;render().catch(showAppError);return;
+  }
   if(button.id==="editAnswer"){
    const item=readHistory().find(x=>x.id===currentConversationId);if(!item)return;
    const latest=[...(item.turns||[])].reverse().find(turn=>turn.role==="assistant");
