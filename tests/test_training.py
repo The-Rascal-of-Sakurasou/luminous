@@ -1,0 +1,76 @@
+import torch
+import pytest
+
+from luminous.model import LuminousLanguageModel, ModelConfig
+from luminous.training import (
+    TrainingConfig,
+    encode_text_file,
+    get_batch,
+    load_checkpoint,
+    split_tokens,
+    train_model,
+)
+
+
+def tiny_model():
+    return LuminousLanguageModel(
+        ModelConfig(
+            vocab_size=256,
+            block_size=8,
+            n_layer=1,
+            n_head=2,
+            n_embd=16,
+            dropout=0.0,
+        )
+    )
+
+
+def test_get_batch_targets_are_shifted_by_one():
+    tokens = torch.arange(30)
+    x, y = get_batch(tokens, batch_size=4, block_size=5)
+    assert x.shape == y.shape == (4, 5)
+    assert torch.equal(y[:, :-1], x[:, 1:])
+    assert torch.equal(y[:, -1], x[:, -1] + 1)
+
+
+def test_split_tokens_preserves_order_and_all_tokens():
+    tokens = torch.arange(20)
+    train, validation = split_tokens(tokens, 0.8)
+    assert train.tolist() == list(range(16))
+    assert validation.tolist() == list(range(16, 20))
+
+
+def test_split_tokens_rejects_too_small_input():
+    with pytest.raises(ValueError):
+        split_tokens(torch.arange(3), 0.8)
+
+
+def test_encode_text_file_reads_utf8(tmp_path):
+    path = tmp_path / "sample.txt"
+    path.write_text("日本語 luminous", encoding="utf-8")
+    tokens = encode_text_file(path)
+    assert tokens.tolist() == list("日本語 luminous".encode("utf-8"))
+
+
+def test_training_runs_and_saves_loadable_checkpoint(tmp_path):
+    torch.manual_seed(1)
+    tokens = torch.randint(0, 256, (400,), dtype=torch.long)
+    model = tiny_model()
+    checkpoint = tmp_path / "model.pt"
+    history = train_model(
+        model,
+        tokens,
+        TrainingConfig(
+            max_steps=2,
+            batch_size=2,
+            eval_interval=1,
+            eval_batches=1,
+            train_split=0.8,
+        ),
+        checkpoint_path=checkpoint,
+    )
+    assert len(history) == 2
+    assert checkpoint.exists()
+    restored, metadata = load_checkpoint(checkpoint)
+    assert isinstance(restored, LuminousLanguageModel)
+    assert metadata["step"] in (1, 2)
