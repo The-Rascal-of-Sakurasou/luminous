@@ -197,9 +197,9 @@ The repository root now includes `index.html`, the GitHub Pages entry point for 
 
 ### Implementation status
 
-The browser UI uses WebLLM and the `Qwen2.5-1.5B-Instruct-q4f32_1-MLC` model for local inference. The AI request is processed on the user's device through WebGPU; no AI inference endpoint, API key, or remote fallback is configured. The Python/PyTorch model remains a separate research implementation and is not yet connected to the browser UI.
+The browser UI uses WebLLM and the compact `Qwen2.5-0.5B-Instruct` model for local inference. The AI request is processed on the user's device through WebGPU; no AI inference endpoint, API key, or remote fallback is configured. The Python/PyTorch model remains a separate research implementation and is not yet connected to the browser UI.
 
-The app prioritizes the smaller 1.5B Qwen2.5 model to reduce initial download and model initialization time. Intel GPU devices use the q4f32 build for compatibility; other supported devices may use q4f16 when shader-f16 is available. Actual download size and runtime memory depend on the selected build, browser, context, and device. See the [official WebLLM model catalogue](https://webllm.mlc.ai/models/) and [WebLLM project](https://github.com/mlc-ai/web-llm).
+The app uses the 0.5B Qwen2.5 model to reduce initial download, memory use, and model initialization time. Intel GPU devices use the q4f32 build for compatibility; other supported devices may use q4f16 when shader-f16 is available. Actual download size and runtime memory depend on the selected build, browser, context, and device. See the [official WebLLM model catalogue](https://webllm.mlc.ai/models/) and [WebLLM project](https://github.com/mlc-ai/web-llm).
 
 ## Cross-device and installable web app
 
@@ -337,4 +337,4 @@ The browser worker uses Qwen2.5 0.5B only, without a larger fallback. A connecti
 
 ## Compact browser AI model
 
-The browser worker uses only `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` or its q4f32 variant on Intel GPUs. The previous 1.5B default and 3B fallback are removed to avoid large model downloads and duplicate model storage. Generation is capped at 360 tokens (240 on a repetition-recovery retry), and the research context passed to the model is bounded to reduce response time and runtime memory. This trades some answer depth for lower latency. First-time setup still downloads the WebLLM runtime and selected model; browser storage eviction can require downloading it again.
+The browser worker uses only `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` or its q4f32 variant on Intel GPUs. The previous 1.5B default and 3B fallback are removed to avoid large model downloads and duplicate model storage. Generation is capped at 300 tokens (180 on a repetition-recovery retry), and the research context passed to the model is bounded to 3,500 characters to reduce response time and runtime memory. This trades some answer depth for lower latency. First-time setup still downloads the WebLLM runtime and selected model; browser storage eviction can require downloading it again.
