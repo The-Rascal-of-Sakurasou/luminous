@@ -25,7 +25,7 @@ async function initialize() {
         "。端末内AIエンジンを読み込んでいます…"
     });
     const webllm = await import("https://esm.run/@mlc-ai/web-llm");
-    engine = await webllm.CreateMLCEngine(MODEL_ID, {
+    const engineConfig = {
       initProgressCallback(progress) {
         const percent = typeof progress.progress === "number"
           ? Math.round(progress.progress * 100)
@@ -35,7 +35,11 @@ async function initialize() {
             (percent === null ? "" : " (" + percent + "%)")
         });
       }
-    });
+    };
+    // Use the explicit engine lifecycle: do not publish readiness until reload resolves.
+    const candidate = new webllm.MLCEngine(engineConfig);
+    await candidate.reload(MODEL_ID);
+    engine = candidate;
     send("ready", { model: MODEL_ID });
   } catch (error) {
     engine = null;
