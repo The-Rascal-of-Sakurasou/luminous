@@ -6,7 +6,7 @@ import argparse
 
 import torch
 
-from luminous.bpe_tokenizer import ByteBPETokenizer
+from luminous.bpe_tokenizer import BYTE_TOKENIZER_FINGERPRINT, ByteBPETokenizer
 from luminous.dialogue import format_conversation
 from luminous.training import load_checkpoint
 
@@ -71,6 +71,11 @@ def main() -> None:
             f"Tokenizer vocabulary ({expected_vocab}) does not match "
             f"checkpoint vocabulary ({model.config.vocab_size})."
         )
+    expected_fingerprint = (
+        tokenizer.fingerprint if tokenizer is not None else BYTE_TOKENIZER_FINGERPRINT
+    )
+    if checkpoint.get("tokenizer_fingerprint") != expected_fingerprint:
+        parser.error("Tokenizer fingerprint does not match checkpoint; use the exact tokenizer used during training.")
 
     prompt_text = build_prompt(
         args.prompt, chat=args.chat, system_prompt=args.system_prompt
