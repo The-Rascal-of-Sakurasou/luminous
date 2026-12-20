@@ -465,7 +465,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <div><strong>ブラウザー内でAIを実行</strong><p>AIサーバー・APIキー不要。対応端末ではAIモデルを端末内で動かします。</p></div>
       <button class="primary" id="prepareLocalAI">端末内AIを準備</button>
     </div>
-    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">初回は小型モデルのダウンロードが必要です。モデルを小型化し、起動時の取得量とGPU初期化の負担を抑えています。ダウンロード済みモデルはブラウザー内に保存されます（保存領域が消去された場合は再取得が必要です）。</div>
+    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">省容量の0.5Bモデルを使用します。従来の1.5Bモデルよりモデルデータと実行時メモリを抑えますが、複雑な質問への回答品質は低下する場合があります。ダウンロード済みモデルはブラウザー内に保存されます。</div>
     <div class="ai-connection-help">AI推論はこの端末内だけで実行します。外部AIサーバーへの接続機能はありません。</div>
   </section>
   <section class="input-card">
@@ -967,7 +967,7 @@ function prepareLocalAI(){
  }
  initStarted=true;
  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";}
- localMessage("軽量モデルを優先して準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
+ localMessage("省容量モデルを準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
  // Ask the browser to retain model/cache data when its storage policy permits.
  navigator.storage?.persist?.().catch(()=>false);
  try{
