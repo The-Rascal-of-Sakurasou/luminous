@@ -347,6 +347,16 @@ body{background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans JP",ui-
 .nav button:hover{background:#f1f3f8;color:#303e68}
 .nav button.active{background:#edf0f8;color:#344777;font-weight:680}
 .history{border-top:1px solid #edf0f5;padding-top:12px;min-height:0}
+ .project-switcher{display:flex;flex-direction:column;gap:7px;padding:10px 9px;border:1px solid #e9edf4;border-radius:9px;background:#fafbfe}
+ .project-heading{display:flex;align-items:center;justify-content:space-between;color:#8a92a2;font-size:9px;font-weight:750;letter-spacing:.13em}
+ .project-heading button{width:25px;height:25px;padding:0;border:1px solid #e3e8f1;border-radius:6px;background:#fff;color:#46577e;font-size:17px;line-height:1}
+ .project-switcher select{width:100%;min-height:34px;padding:6px 8px;border:1px solid #e4e8ef;border-radius:6px;background:#fff;color:#424d62;font:inherit;font-size:11px}
+ .project-instructions summary{cursor:pointer;color:#65718a;font-size:10px;padding:3px 0}
+ .project-instructions textarea{width:100%;min-height:65px;margin-top:7px;padding:8px;border:1px solid #e4e8ef;border-radius:6px;background:#fff;color:#3d4659;font:inherit;font-size:10px;line-height:1.5;resize:vertical}
+ .project-instructions button{margin-top:6px;padding:6px 8px;border:1px solid #e3e8f1;border-radius:6px;background:#fff;color:#46577e;font-size:10px}
+ .project-instructions[hidden]{display:none}
+ @media(max-width:900px){.project-switcher{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px 8px;padding:6px 8px}.project-heading{gap:6px}.project-switcher select{min-width:0}.project-instructions{grid-column:1/-1}}
+
  .conversation-thread{display:flex;flex-direction:column;gap:15px;margin:18px 0 22px}
  .artifact-editor{margin:18px 0;padding:15px;border:1px solid #e4e8ef;border-radius:12px;background:#fbfcfe}
  .artifact-editor[hidden]{display:none}
@@ -477,6 +487,15 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 <aside class="sidebar">
   <div class="brand"><img class="logo-image" src="./icon.svg" alt="" aria-hidden="true"><div><strong>Luminous</strong><small>UNIVERSAL INTELLIGENCE</small></div></div>
   <button class="new" id="newSession">＋　新しいチャット</button>
+  <section class="project-switcher" aria-label="プロジェクト">
+    <div class="project-heading"><span>プロジェクト</span><button type="button" id="createProject" aria-label="プロジェクトを作成">＋</button></div>
+    <select id="projectSelect" aria-label="会話を絞り込むプロジェクト"><option value="">すべての会話</option></select>
+    <details class="project-instructions" id="projectInstructionPanel" hidden>
+      <summary>このプロジェクトの共通指示</summary>
+      <textarea id="projectInstructions" rows="3" placeholder="このプロジェクトでLuminousが意識すること…"></textarea>
+      <button type="button" id="saveProjectInstructions">指示を保存</button>
+    </details>
+  </section>
   <div class="history"><div class="nav-label">会話履歴</div><input id="historySearch" class="history-search" type="search" placeholder="履歴を検索…" aria-label="会話履歴を検索"><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
 </aside>
 <main>
@@ -583,7 +602,23 @@ function specialized(d){
  };return map[d]||map.daily
 }
 const HISTORY_KEY="luminous-analysis-history-v1";
+const PROJECTS_KEY="luminous-projects-v1";
 let currentConversationId=null;
+let currentProjectId=null;
+function readProjects(){try{const value=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");return Array.isArray(value)?value.filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"):[]}catch{return []}}
+function writeProjects(items){localStorage.setItem(PROJECTS_KEY,JSON.stringify(items.slice(0,40)))}
+function renderProjects(){
+ const select=$("#projectSelect");if(!select)return;
+ const projects=readProjects();if(currentProjectId&&!projects.some(p=>p.id===currentProjectId))currentProjectId=null;
+ select.replaceChildren();
+ const all=document.createElement("option");all.value="";all.textContent="すべての会話";select.append(all);
+ projects.forEach(project=>{const option=document.createElement("option");option.value=project.id;option.textContent=project.name;select.append(option)});
+ select.value=currentProjectId||"";
+ const panel=$("#projectInstructionPanel"),editor=$("#projectInstructions");
+ const active=projects.find(p=>p.id===currentProjectId);
+ if(panel)panel.hidden=!active;
+ if(editor)editor.value=active?.instructions||"";
+}
 function readHistory(){try{const value=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.question==="string"&&typeof x.report==="string"):[]}catch{return []}}
 function saveHistory(item){
  const items=readHistory();
@@ -600,7 +635,7 @@ function renderHistory(){
  const items=readHistory();root.replaceChildren();
  const query=($("#historySearch")?.value||"").trim().toLocaleLowerCase("ja");
  if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="会話履歴はまだありません。";root.append(empty);return}
- const filtered=items.map((item,index)=>({item,index})).filter(({item})=>!query||[item.title,item.question,item.domain].some(value=>String(value||"").toLocaleLowerCase("ja").includes(query)));
+ const filtered=items.map((item,index)=>({item,index})).filter(({item})=>(!currentProjectId||(item.projectId||"")===currentProjectId)&&(!query||[item.title,item.question,item.domain].some(value=>String(value||"").toLocaleLowerCase("ja").includes(query))));
  if(!filtered.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="一致する履歴はありません。";root.append(empty);return}
  filtered.forEach(({item,index})=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=(item.title||item.question).replace(/\\s+/g," ").slice(0,72);button.setAttribute("aria-label","会話を開く："+item.question);if(item.id===currentConversationId)button.classList.add("active");wrap.append(button);root.append(wrap)})
 }
@@ -618,7 +653,7 @@ function renderConversation(item){
  });
 }
 function restoreHistory(item){
- currentConversationId=item.id||null;
+ currentConversationId=item.id||null;currentProjectId=item.projectId||null;renderProjects();
  $("#question").value="";$("#domain").value=item.domain||"auto";
  $("#empty").style.display="none";$("#result").classList.add("show");
  $("#problem").textContent="保存済みの分析履歴\\n"+new Date(item.createdAt||Date.now()).toLocaleString("ja-JP")+"\\n分析領域："+(names[item.domain]||"日常・その他")+"\\n使用モデル："+(item.model||"記録なし");
@@ -636,7 +671,7 @@ function reset(){
  $("#empty").style.display="block";$("#empty").textContent="メッセージを入力すると、Luminousが回答します。続けて質問することもできます。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
 }
-renderHistory();
+renderProjects();renderHistory();
 $("#historySearch")?.addEventListener("input",renderHistory);
 
 let webResearchItems=[];
@@ -846,9 +881,12 @@ async function render(){
   const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-6):[];
-  const conversationContext=previousTurns.length
-   ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-500)).join("\n")+"\n今回のユーザーの質問："+q
-   :q;
+  const project=readProjects().find(item=>item.id===currentProjectId);
+  const projectContext=project?.instructions?.trim()?"このプロジェクトの共通指示（ユーザーが設定）：\\n"+project.instructions.trim().slice(0,1200):"";
+  const previousContext=previousTurns.length
+   ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-500)).join("\\n")
+   :"";
+  const conversationContext=[projectContext,previousContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n");
   const data=await window.runLocalAIAnalysis(conversationContext,$("#domain").value,(stage)=>{button.textContent=stage},(delta,restart=false)=>{if(restart){$("#empty").textContent="";return;}$("#empty").style.display="block";if($("#empty").textContent==="この端末のAIモデルが回答を生成しています…")$("#empty").textContent="";$("#empty").textContent+=delta},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
@@ -865,7 +903,7 @@ async function render(){
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
    window.lastReport=turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n");
-    saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""});
+    saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""});
    currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
   }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
@@ -886,6 +924,15 @@ document.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button)return;
  try{
+  if(button.id==="createProject"){
+   const name=prompt("プロジェクト名を入力してください。");if(!name||!name.trim())return;
+   const projects=readProjects();const project={id:"project-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:name.trim().slice(0,50),instructions:"",createdAt:Date.now()};
+   projects.unshift(project);writeProjects(projects);currentProjectId=project.id;renderProjects();renderHistory();return;
+  }
+  if(button.id==="saveProjectInstructions"){
+   const projects=readProjects(),project=projects.find(item=>item.id===currentProjectId);if(!project)return;
+   project.instructions=$("#projectInstructions").value.trim().slice(0,1200);writeProjects(projects);button.textContent="保存しました";return;
+  }
   if(button.id==="sendFollowup"){const value=$("#followupQuestion").value.trim();if(!value)return;$("#question").value=value;render().catch(showAppError);return}
   if(button.id==="analyze"){render().catch(showAppError);return}
   if(button.id==="searchWeb"){searchPublicInformation().catch(showAppError);return}
@@ -945,6 +992,11 @@ document.addEventListener("click",event=>{
    restoreHistory(item);return;
   }
  }catch(error){showAppError(error)}
+});
+$("#projectSelect")?.addEventListener("change",()=>{
+ currentProjectId=$("#projectSelect").value||null;
+ if(currentConversationId){const item=readHistory().find(entry=>entry.id===currentConversationId);if(item){item.projectId=currentProjectId;item.updatedAt=Date.now();saveHistory(item)}}
+ renderProjects();renderHistory();
 });
 $("#question")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")render().catch(showAppError)});
 $("#followupQuestion")?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("#sendFollowup")?.click()}});
