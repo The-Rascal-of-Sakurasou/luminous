@@ -11,6 +11,7 @@ from typing import Any
 import torch
 from torch import nn
 
+from luminous.bpe_tokenizer import ByteBPETokenizer
 from luminous.model import LuminousLanguageModel, ModelConfig
 
 
@@ -41,12 +42,16 @@ class TrainingConfig:
             raise ValueError("train_split must be between 0 and 1")
 
 
-def encode_text_file(path: str | Path) -> torch.Tensor:
-    """Read a UTF-8 text file and return its byte-token IDs."""
+def encode_text_file(
+    path: str | Path,
+    tokenizer: ByteBPETokenizer | None = None,
+) -> torch.Tensor:
+    """Read UTF-8 text and encode it as bytes or with a supplied BPE tokenizer."""
     text = Path(path).read_text(encoding="utf-8")
     if not text:
         raise ValueError("training text file is empty")
-    return torch.tensor(list(text.encode("utf-8")), dtype=torch.long)
+    token_ids = tokenizer.encode(text) if tokenizer is not None else list(text.encode("utf-8"))
+    return torch.tensor(token_ids, dtype=torch.long)
 
 
 def split_tokens(
