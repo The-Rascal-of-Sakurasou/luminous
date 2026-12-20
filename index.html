@@ -758,7 +758,7 @@ button:disabled{opacity:.58;cursor:wait;transform:none!important}
       <button type="button" id="saveProjectInstructions">指示を保存</button>
     </details>
   </section>
-  <div class="history"><div class="nav-label">会話履歴</div><input id="historySearch" class="history-search" type="search" placeholder="履歴を検索…" aria-label="会話履歴を検索"><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
+  <div class="history"><div class="nav-label">会話履歴</div><input id="historySearch" class="history-search" type="search" placeholder="履歴を検索…" aria-label="会話履歴を検索"><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="exportBackup">全データをバックアップ</button><button id="importBackup">バックアップを復元</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="clearHistory">履歴を消去</button></div></div>
 </aside>
 <main>
   <header class="topbar">
@@ -1293,6 +1293,12 @@ document.addEventListener("click",event=>{
    const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));
    const a=document.createElement("a");a.href=url;a.download="luminous-analysis-history.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
   }
+  if(button.id==="exportBackup"){
+   const backup={format:"luminous-backup",version:1,exportedAt:new Date().toISOString(),history:readHistory(),projects:readProjects()};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}));
+   const a=document.createElement("a");a.href=url;a.download="luminous-backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
+  }
+  if(button.id==="importBackup"){$("#backupFile")?.click();return}
   if(button.id==="clearHistory"){
    if(confirm("このブラウザーに保存された分析履歴をすべて消去しますか？")){localStorage.removeItem(HISTORY_KEY);renderHistory()}return;
   }
@@ -1302,6 +1308,28 @@ document.addEventListener("click",event=>{
    restoreHistory(item);return;
   }
  }catch(error){showAppError(error)}
+});
+$("#backupFile")?.addEventListener("change",async event=>{
+ const file=event.target.files?.[0];event.target.value="";if(!file)return;
+ if(file.size>8*1024*1024){alert("バックアップが大きすぎます（上限8MB）。");return}
+ try{
+  const data=JSON.parse(await file.text());
+  if(!data||data.format!=="luminous-backup"||data.version!==1||!Array.isArray(data.history)||!Array.isArray(data.projects))throw new Error("Luminous形式のバックアップではありません。");
+  const validHistory=data.history.filter(x=>x&&typeof x.id==="string"&&typeof x.question==="string"&&typeof x.report==="string");
+  const validProjects=data.projects.filter(x=>x&&typeof x.id==="string"&&typeof x.name==="string");
+  if(validHistory.length!==data.history.length||validProjects.length!==data.projects.length)throw new Error("データ形式に不正な項目があります。");
+  if(validHistory.length>50||validProjects.length>40)throw new Error("保存件数が上限を超えています。");
+  const mergedHistory=new Map(readHistory().map(x=>[x.id,x]));
+  validHistory.forEach(x=>mergedHistory.set(x.id,x));
+  const mergedProjects=new Map(readProjects().map(x=>[x.id,x]));
+  validProjects.forEach(x=>mergedProjects.set(x.id,{...x,name:x.name.slice(0,50),instructions:String(x.instructions||"").slice(0,1200)}));
+  const nextHistory=[...mergedHistory.values()].sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)).slice(0,50);
+  const nextProjects=[...mergedProjects.values()].slice(0,40);
+  const previousHistory=localStorage.getItem(HISTORY_KEY),previousProjects=localStorage.getItem(PROJECTS_KEY);
+  try{localStorage.setItem(HISTORY_KEY,JSON.stringify(nextHistory));localStorage.setItem(PROJECTS_KEY,JSON.stringify(nextProjects))}
+  catch(error){if(previousHistory===null)localStorage.removeItem(HISTORY_KEY);else localStorage.setItem(HISTORY_KEY,previousHistory);if(previousProjects===null)localStorage.removeItem(PROJECTS_KEY);else localStorage.setItem(PROJECTS_KEY,previousProjects);throw error}
+  renderProjects();renderHistory();alert("バックアップを復元しました。既存データと統合しています。");
+ }catch(error){alert("復元できませんでした："+(error?.message||"ファイルを確認してください。"))}
 });
 $("#projectSelect")?.addEventListener("change",()=>{
  currentProjectId=$("#projectSelect").value||null;
