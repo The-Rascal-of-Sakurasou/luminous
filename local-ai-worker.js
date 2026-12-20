@@ -29,7 +29,7 @@ async function initialize() {
       const info = await adapter.requestAdapterInfo?.().catch(() => ({})) || {};
       const vendor = String(info.vendor || "").toLowerCase();
       // Some Intel integrated GPUs may be unstable with f16 kernels.
-      // Use the f32 build on Intel; both builds use the same compact 0.5B model.
+      // Use the f32 build on Intel; the selected model ID stays the same.
       const useF16 = adapter.features?.has("shader-f16") && !vendor.includes("intel");
       const webllm = await import("https://esm.run/@mlc-ai/web-llm");
       if (typeof webllm.CreateMLCEngine !== "function") {
