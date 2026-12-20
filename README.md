@@ -315,3 +315,13 @@ Search queries are sent directly from the user's browser to the selected public 
 
 
 Each displayed search record has an inclusion checkbox. Only selected records are handed to the local model and included in the report's source list; unchecking a result excludes it from the analysis context.
+
+
+## OpenAlex and Japanese research portals
+
+OpenAlex has been added as a direct browser-side research provider for scholarly works. The app requests a small set of records and reconstructs an abstract from OpenAlex's inverted-index representation when available. Results can include title, authors, publication date, DOI, venue, open-access status, and citation count. Citation count is a discovery metric, not a quality score. OpenAlex text is untrusted external data and is displayed as text, not HTML.
+
+Japanese research discovery links are also provided for the National Diet Library Search, e-Stat government statistics, J-STAGE, and CiNii Research. These links open the providers' own search pages; the app does not claim to import their results automatically. The NDL Search offers SRU/OpenSearch APIs, but this static browser app does not call those APIs until browser CORS and metadata-use requirements are verified.
+
+OpenAlex API reference: https://help.openalex.org/api/
+National Diet Library API guidance: https://ndlsearch.ndl.go.jp/help/api
