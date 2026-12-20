@@ -1,4 +1,4 @@
-const CACHE_NAME = "luminous-shell-v17";
+const CACHE_NAME = "luminous-shell-v18";
 const RUNTIME_CACHE = "luminous-runtime-v1";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./local-ai-worker.js"];
 
