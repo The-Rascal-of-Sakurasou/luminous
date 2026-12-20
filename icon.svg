@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="LUMINOUS">
   <defs>
-    <linearGradient id="luminous-gradient" x1="18" y1="104" x2="108" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#4C8DFF"/>
-      <stop offset="0.52" stop-color="#6575F5"/>
-      <stop offset="1" stop-color="#9A68E8"/>
+    <linearGradient id="luminous-mark" x1="18" y1="110" x2="108" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8fa8ef"/>
+      <stop offset=".55" stop-color="#c2c9f4"/>
+      <stop offset="1" stop-color="#f1e9ff"/>
     </linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="#F7F8FC"/>
-  <path d="M43 25v52.5c0 9.1 5.4 14.5 14.5 14.5H91" fill="none" stroke="url(#luminous-gradient)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M43 25c0 13.2 6.3 22.8 17.7 28.4" fill="none" stroke="url(#luminous-gradient)" stroke-width="7" stroke-linecap="round"/>
+  <rect width="128" height="128" rx="30" fill="#303e68"/>
+  <path d="M39 25v55c0 12 7 19 19 19h34" fill="none" stroke="url(#luminous-mark)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M39 25l17 0M91 99l0-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".95"/>
+  <path d="M83 27l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff" opacity=".95"/>
 </svg>
