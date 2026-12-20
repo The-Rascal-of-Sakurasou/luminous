@@ -1189,7 +1189,8 @@ async function searchPublicInformation(options={}){
  const button=$("#searchWeb"),status=$("#researchStatus"),root=$("#researchResults");
  webResearchItems=[];
  root?.replaceChildren();
- if(!navigator.onLine){status.textContent="オフラインのため公開情報を取得できません。検索なしでローカルAIが回答します。";return}
+ // navigator.onLine can be false in embedded browsers even when requests are possible.
+ // Attempt the public-source requests and report individual failures instead of blocking research.
  button.disabled=true;button.textContent=automatic?"自動検索中…":"検索中…";status.textContent=automatic?"質問に合わせて公開データベースを自動検索しています…":"複数の公開データベースを並行検索しています…";root.replaceChildren();webResearchItems=[];
  updateSearchLinks();
  const thisSearch=++researchSearchVersion;
@@ -1198,9 +1199,10 @@ async function searchPublicInformation(options={}){
  // Automatic mode prioritizes evidence-bearing sources; catalog searches remain available in manual encyclopedia mode.
  const addWiki=mode==="auto"||mode==="encyclopedia";
  const addNews=mode==="auto";
- const addWikidata=mode==="encyclopedia";
- const addArchive=mode==="encyclopedia";
- const addBooks=mode==="encyclopedia";
+ // Expand automatic research across knowledge graphs and public catalogs as well as papers/news.
+ const addWikidata=mode==="auto"||mode==="encyclopedia";
+ const addArchive=mode==="auto"||mode==="encyclopedia";
+ const addBooks=mode==="auto"||mode==="encyclopedia";
  const addCrossref=mode==="auto"||mode==="academic"||mode==="biomedical";
  const addOpenAlex=mode==="auto"||mode==="academic"||mode==="biomedical";
  const addEpmc=mode==="biomedical"||(mode==="auto"&&bioTerms.some(term=>q.includes(term)));
@@ -1228,8 +1230,8 @@ async function searchPublicInformation(options={}){
   settled.forEach((result,index)=>{if(result.status==="fulfilled")webResearchItems.push(...result.value);else failures.push(tasks[index][0]+": "+(result.reason?.message||"取得失敗"))});
   const seen=new Set();
   webResearchItems=webResearchItems.filter(item=>{const key=(item.doi||item.url||item.title).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,30).map(item=>({...item,selected:true}));
-  if(!webResearchItems.length){status.textContent="検索結果を取得できませんでした。"+(failures.length?" "+failures.join(" / "):"")+" Google・Bingで追加検索できます。";return}
-  status.textContent=webResearchItems.length+"件を自動取得しました（最大30件表示）。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":" 検索した公開ソースを確認しました。")+" 選択中の資料をローカルAIの分析材料に含めます。";
+  if(!webResearchItems.length){status.textContent="自動取得できる資料はありませんでした。"+(failures.length?" 取得失敗："+failures.join(" / "):"")+" ローカルAIの回答は続行できます。Google・Bing・DuckDuckGo・Yahoo! JAPANは下のリンクから検索できます。";return}
+  status.textContent=webResearchItems.length+"件を自動取得しました（最大30件表示）。対象：百科事典・知識グラフ・ニュース・学術論文・書籍・公開アーカイブ。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":"")+" 選択中の資料をローカルAIの分析材料に含めます。";
   for(const item of webResearchItems){
    const card=document.createElement("article");card.className="research-result";
    const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title;
