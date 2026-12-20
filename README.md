@@ -149,6 +149,47 @@ print(format_report(report))
 The report contains seven role-based reviews (logic, quantitative checks, evidence, red-team critique, risk, synthesis, and a domain review), shared requirements, unresolved questions, and next verification steps. `CouncilReport.to_dict()` provides a JSON-serializable structure.
 
 **Important:** these are deterministic checklists, not independent AI agents or model-generated findings. No web research, live data, or expert validation is performed. The engine is an orchestration and reporting foundation; model adapters and evidence retrieval must be added and evaluated separately.
+## Evidence provenance and claim review
+
+`src/luminous/evidence.py` provides a reusable evidence ledger for recording source metadata and checking whether claims are traceable:
+
+- Claims are classified as fact, inference, forecast, opinion, or unknown.
+- Each source records its title, publisher, HTTPS URL, access time, optional publication time, and whether it is a primary source.
+- Missing source IDs and missing assumptions are surfaced as warnings.
+- Publication dates can be checked against a configurable freshness window.
+- The report explicitly distinguishes traceability from truth: a registered source does not prove a claim.
+
+Example:
+
+```python
+from datetime import datetime, timezone
+from luminous.evidence import ClaimRecord, SourceRecord, review_claims
+
+now = datetime.now(timezone.utc)
+sources = [
+    SourceRecord(
+        id="official-1",
+        title="Official report",
+        url="https://example.gov/report",
+        publisher="Example agency",
+        accessed_at=now,
+        is_primary=True,
+    )
+]
+claims = [
+    ClaimRecord(
+        id="claim-1",
+        statement="A statement that needs checking",
+        kind="fact",
+        source_ids=("official-1",),
+    )
+]
+report = review_claims(claims, sources, as_of=now)
+print(report.to_dict())
+```
+
+This module is a Python foundation and is not yet connected to the GitHub Pages browser interface or an automatic web-retrieval service. Source quality, context, independence, and the exact cited passage still need human or dedicated review.
+
 ## Offline/PWA behavior
 
 The static web app shell is precached by the service worker. After a successful first load while online, the app can reopen from the cached shell when the network is unavailable. Navigation requests use the network first and fall back to the cached index.html; same-origin static assets use cache-first behavior. The UI displays the browser's online/offline state.
