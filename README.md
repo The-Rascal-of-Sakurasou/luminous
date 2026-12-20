@@ -333,3 +333,8 @@ National Diet Library API guidance: https://ndlsearch.ndl.go.jp/help/api
 ## Faster local AI startup
 
 The browser worker now tries Qwen2.5 1.5B first instead of downloading and initializing the 3B model first. The 3B model is retained only as a fallback if the smaller model cannot initialize. A connection preconnect hint is provided for the WebLLM runtime CDN, and the service worker cache version is advanced so the updated worker is fetched. Model artifacts remain managed by WebLLM and are reused from browser storage when available. First-time setup still requires downloading the runtime and model files; actual time depends on connection speed, browser cache state, GPU, and device memory. This reduces the default startup workload but cannot guarantee a specific startup time.
+
+
+## Compact browser AI model
+
+The browser worker now uses only `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` or its q4f32 variant on Intel GPUs. The previous 1.5B default and 3B fallback are removed to avoid large model downloads and duplicate model storage. This reduces the model footprint and inference memory, with a trade-off in Japanese reasoning quality and complex task performance. Generation length and research-context input limits are also reduced to constrain runtime memory. First-time setup still downloads the WebLLM runtime and the selected model; browser storage eviction can require downloading it again.
