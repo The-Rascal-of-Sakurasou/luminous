@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-fast-stream-11";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-speed-metrics-12";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -15,8 +15,9 @@ let analysisQueue = Promise.resolve();
 const send = (type, payload = {}) => self.postMessage({ type, ...payload });
 
 async function initialize() {
+  const initializationStartedAt = performance.now();
   if (engine) {
-    send("ready", { model: MODEL_ID, build: WORKER_BUILD });
+    send("ready", { model: MODEL_ID, build: WORKER_BUILD, initMs: 0, cachedInWorker: true });
     return;
   }
   if (initPromise) {
@@ -33,7 +34,9 @@ async function initialize() {
       // Some Intel integrated GPUs may be unstable with f16 kernels.
       // Use the f32 build on Intel; the selected model ID stays the same.
       const useF16 = adapter.features?.has("shader-f16") && !vendor.includes("intel");
+      const runtimeImportStartedAt = performance.now();
       const webllm = await import("https://esm.run/@mlc-ai/web-llm");
+      const runtimeImportMs = Math.round(performance.now() - runtimeImportStartedAt);
       if (typeof webllm.CreateMLCEngine !== "function") {
         throw new Error("WebLLMの初期化APIを読み込めません。ページを再読み込みしてください。");
       }
@@ -59,6 +62,7 @@ async function initialize() {
             : "軽量モデルを利用できなかったため、上位モデルを試しています…"
         });
         try {
+          const modelLoadStartedAt = performance.now();
           const candidate = await webllm.CreateMLCEngine(candidateId, {
             initProgressCallback(progress) {
               const percent = typeof progress.progress === "number"
@@ -74,7 +78,14 @@ async function initialize() {
           }
           engine = candidate;
           MODEL_ID = candidateId;
-          send("ready", { model: MODEL_ID, build: WORKER_BUILD });
+          send("ready", {
+            model: MODEL_ID,
+            build: WORKER_BUILD,
+            initMs: Math.round(performance.now() - initializationStartedAt),
+            runtimeImportMs,
+            modelLoadMs: Math.round(performance.now() - modelLoadStartedAt),
+            cachedInWorker: false
+          });
           return;
         } catch (error) {
           lastError = error;
@@ -127,6 +138,9 @@ function hasInvalidCitation(answer, researchContext) {
 }
 
 async function generateAnswer(messages, retry = false, onToken = null) {
+  const generationStartedAt = performance.now();
+  let firstTokenMs = null;
+  let streamedCharacters = 0;
   const stream = await engine.chat.completions.create({
     messages,
     temperature: retry ? 0.35 : 0.45,
@@ -140,10 +154,14 @@ async function generateAnswer(messages, retry = false, onToken = null) {
   for await (const chunk of stream) {
     const delta = chunk.choices?.[0]?.delta?.content;
     if (typeof delta === "string" && delta) {
+      if (firstTokenMs === null) firstTokenMs = Math.round(performance.now() - generationStartedAt);
+      streamedCharacters += delta.length;
       answer += delta;
       if (onToken) onToken(delta);
     }
   }
+  const generationMs = Math.round(performance.now() - generationStartedAt);
+  send("generationMetrics", { firstTokenMs, generationMs, streamedCharacters });
   return answer.trim();
 }
 
