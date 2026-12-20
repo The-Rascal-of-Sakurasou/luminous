@@ -1515,6 +1515,35 @@ function handleWorkerMessage(event){
   }
   return;
  }
+ if(data.type==="recover"){
+  if(!pendingAnalysis||pendingAnalysis.recoveryCount>=1){
+   const message="GPUリソースの再構築に失敗しました。ページを再読み込みしてAIモデルを準備し直してください。";
+   localMessage(message);
+   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+   stageCallback=null;deltaCallback=null;initStarted=false;
+   localWorker?.terminate();localWorker=null;setLocalReady(false);
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+   return;
+  }
+  pendingAnalysis.recoveryCount++;
+  pendingAnalysis.started=false;
+  initStarted=true;
+  setLocalReady(false);
+  localMessage(data.message||"GPUリソースを再構築しています…");
+  localWorker?.terminate();
+  localWorker=null;
+  try{
+   startLocalWorker().postMessage({type:"init"});
+  }catch(error){
+   initStarted=false;localWorker?.terminate();localWorker=null;
+   const message="AI処理環境を再構築できませんでした: "+(error?.message||String(error));
+   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+   stageCallback=null;deltaCallback=null;setLocalReady(false);
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+   localMessage(message);
+  }
+  return;
+ }
  if(data.type==="result"){
   stageCallback=null;
   deltaCallback=null;
@@ -1596,7 +1625,8 @@ if(prepareButton)prepareButton.disabled=false;
  pendingAnalysis={
   resolve,reject,question,domain,
   researchContext,
-  started:false
+  started:false,
+  recoveryCount:0
  };
  stageCallback=onStage;
  deltaCallback=onDelta;
