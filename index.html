@@ -490,7 +490,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
     <textarea id="question" placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。&#10;例：月面基地の電力システムを設計する際、検討すべき要素は？"></textarea>
     <div class="input-bottom">
       <div class="select-wrap"><span>分析領域</span><select id="domain"><option value="auto">自動判定</option><option value="business">仕事・経営</option><option value="study">勉強・教育</option><option value="finance">投資・金融</option><option value="science">科学・研究</option><option value="space">宇宙開発</option><option value="creative">創作・趣味</option><option value="daily">日常・その他</option></select></div>
-      <button class="primary" id="analyze">分析を開始　→</button>
+      <button class="primary" id="analyze">送信　↑</button>
     </div>
   </section>
   <section class="research-panel" id="webResearch" aria-label="Web情報検索">
@@ -515,7 +515,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <div class="hint">ローカルAIでは質問を端末内で処理します。初回のモデル取得にはインターネット接続が必要です。</div>
 
   <section class="workspace">
-    <div class="empty" id="empty">課題を入力すると、4つのAI担当役割が回答・反証・根拠確認・統合を順番に実行します。</div>
+    <div class="empty" id="empty">メッセージを入力すると、Luminousが回答します。続けて質問することもできます。</div>
     <div class="result" id="result">
       <div class="result-head"><h2>分析レポート</h2><span class="pill">AI-GENERATED REPORT</span></div>
       <div class="conversation-thread" id="conversationThread" aria-live="polite"></div>
@@ -619,7 +619,7 @@ function restoreHistory(item){
 function reset(){
  currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;$("#followupQuestion").value="";
  $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
- $("#empty").style.display="block";$("#empty").textContent="課題を入力すると、4つのAI担当役割が回答・反証・根拠確認・統合を順番に実行します。";
+ $("#empty").style.display="block";$("#empty").textContent="メッセージを入力すると、Luminousが回答します。続けて質問することもできます。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
 }
 renderHistory();
