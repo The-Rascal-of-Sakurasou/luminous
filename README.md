@@ -283,3 +283,11 @@ For reliable offline use, open the site once while online and allow service-work
 The browser interface includes a user-selectable TradingView Symbol Overview widget. Japanese equities use the TSE exchange prefix and four-digit issue code; NASDAQ and NYSE symbols can also be entered. This widget is served by TradingView and requires an internet connection. TradingView states that TSE widget data is delayed by 20 minutes; it is not a real-time quote API and does not provide an exportable data feed. The widget is unavailable offline.
 
 Do not treat the displayed quote as a live execution price. Verify the timestamp, instrument, exchange, and TradingView market-data terms before relying on a figure. The J-Quants Free plan is not a substitute for public live prices: JPX states that Free data is delayed by 12 weeks, and its data redistribution/display rules restrict sharing the retrieved data.
+
+## Web research and source handoff
+
+The browser workspace includes a no-key public-information search panel. It currently queries the Japanese Wikipedia MediaWiki API directly from the browser (CORS-enabled public API), displays article titles, snippets, source links, and available update timestamps, and can pass the retrieved snippets and URLs to the on-device model as clearly labeled unverified reference material. The model prompt treats retrieved page text as data rather than instructions. The research context is limited to 12,000 characters per analysis.
+
+Google and Bing buttons open their search pages in a new tab. They do not scrape or import those search results: ordinary browser pages cannot be read cross-origin by this static app. Broad web-engine search integration would require a browser-compatible public API with suitable CORS and terms, or a server-side proxy; this project intentionally has no AI or search proxy server. The Wikipedia integration is therefore a useful first source connector, not a comprehensive web search engine.
+
+Search requires an internet connection. It does not run offline. Search results and snippets are not proof of correctness or freshness; verify important claims against the linked original pages and primary sources. The local AI receives the selected research snippets and their URLs but does not independently verify that the pages support every generated claim.
