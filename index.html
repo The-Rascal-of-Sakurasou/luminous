@@ -23,7 +23,7 @@ main{min-width:0;max-width:1500px;width:100%;margin:auto;padding:30px clamp(18px
 @media(max-width:560px){main{padding:16px 13px calc(36px + env(safe-area-inset-bottom))}.sidebar{padding:8px 10px}.brand strong{font-size:13px}.brand small{font-size:8px}.logo{width:32px;height:32px}.new{font-size:12px;padding:8px}.topbar{margin-bottom:25px}.hero{margin-bottom:22px}.hero h1{font-size:clamp(29px,8vw,38px)}.hero p{font-size:13px}.agents{grid-template-columns:1fr 1fr;gap:7px}.agent{padding:9px;min-height:118px}.agent strong{font-size:11px}.agent p{font-size:10px}.input-card{padding:12px;border-radius:15px}.input-card textarea{min-height:105px;font-size:16px}.input-bottom{align-items:stretch}.select-wrap{justify-content:space-between;width:100%}.select-wrap select{max-width:60%}.primary{width:100%;min-height:46px}.section-head{align-items:start;flex-direction:column}.expert-grid{grid-template-columns:1fr}.phase summary{padding:13px 11px}.phase-content{padding:0 11px 13px}.final-card{padding:14px}.actions button{flex:1;min-height:44px}}
 @media(hover:none){button:hover{filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
-@supports(padding:max(0px)){main{padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}}\n</style>
+@supports(padding:max(0px)){main{padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}}</style>
 </head>
 <body>
 <div class="app">
@@ -36,7 +36,7 @@ main{min-width:0;max-width:1500px;width:100%;margin:auto;padding:30px clamp(18px
   <div class="side-note"><b>開発ステータス：初期プロトタイプ</b>現在は専門家の観点を組み合わせる画面と分析フローを実装しています。外部AIモデル・最新データソースは未接続です。</div>
 </aside>
 <main>
-  <div class="topbar"><div class="eyebrow">THINK BEYOND THE OBVIOUS</div><div class="status">● EXPERIMENTAL BUILD</div></div>
+  <div class="topbar"><div class="eyebrow">THINK BEYOND THE OBVIOUS</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div><div class="status">EXPERIMENTAL BUILD</div></div></div>
   <section class="hero">
     <div class="eyebrow">ONE QUESTION. MANY MINDS.</div>
     <h1><span>考える力を、統合する。</span></h1>
@@ -49,7 +49,7 @@ main{min-width:0;max-width:1500px;width:100%;margin:auto;padding:30px clamp(18px
       <button class="primary" id="analyze">専門AI評議会で分析　→</button>
     </div>
   </section>
-  <div class="hint">入力内容はこのブラウザー内で処理されます。現段階では外部AIへの送信・実AIモデルによる回答生成は行いません。</div>
+  <div class="hint">入力内容はこのブラウザー内で処理されます。現段階では外部AIへの送信・実AIモデルによる回答生成は行いません。初回アクセス後は、保存済みの画面をオフラインでも開けます。</div>
   <section id="council">
     <div class="section-head"><div><h2>THE INTELLIGENCE COUNCIL</h2><p>異なる役割の専門エージェントが、別々の観点から検討します。</p></div><span class="pill">8 SPECIALISTS</span></div>
     <div class="agents">
@@ -146,6 +146,9 @@ function renderHistory(){const list=$("#historyList");if(!list)return;const item
 $("#exportHistory")?.addEventListener("click",()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="luminous-analysis-history.json";a.click();URL.revokeObjectURL(url)});
 $("#clearHistory")?.addEventListener("click",()=>{if(confirm("このブラウザーに保存された分析履歴をすべて消去しますか？")){localStorage.removeItem(HISTORY_KEY);renderHistory()}});
 renderHistory();
+
+function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり":"保存済みの画面とローカル機能を利用できます。Web検索やクラウドAIは利用できません。"}
+window.addEventListener("online",updateConnectionStatus);window.addEventListener("offline",updateConnectionStatus);updateConnectionStatus();
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>\n</body>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body>
 </html>
