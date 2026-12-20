@@ -149,3 +149,10 @@ print(format_report(report))
 The report contains seven role-based reviews (logic, quantitative checks, evidence, red-team critique, risk, synthesis, and a domain review), shared requirements, unresolved questions, and next verification steps. `CouncilReport.to_dict()` provides a JSON-serializable structure.
 
 **Important:** these are deterministic checklists, not independent AI agents or model-generated findings. No web research, live data, or expert validation is performed. The engine is an orchestration and reporting foundation; model adapters and evidence retrieval must be added and evaluated separately.
+## Offline/PWA behavior
+
+The static web app shell is precached by the service worker. After a successful first load while online, the app can reopen from the cached shell when the network is unavailable. Navigation requests use the network first and fall back to the cached index.html; same-origin static assets use cache-first behavior. The UI displays the browser's online/offline state.
+
+The current offline-capable functions include the cached interface, the deterministic in-browser review prototype, and analysis history stored in that browser profile. Web search, live market data, cloud AI models, and synchronization across devices require a network connection. The Python council package is not automatically executed by the GitHub Pages site.
+
+For reliable offline use, open the site once while online and allow service-worker installation and site data storage. PWA installation availability depends on the browser and operating system. Clearing browser/site data can remove cached files and local history.
