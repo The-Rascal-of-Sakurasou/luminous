@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-mobile-compact-18";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-mobile-compact-19";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -27,8 +27,24 @@ async function initialize(silentFailure = false, forceCompact = false) {
   initPromise = (async () => {
     try {
       send("progress", { message: "WebGPUの対応状況を確認しています…" });
-      const adapter = await navigator.gpu?.requestAdapter();
-      if (!adapter) throw new Error("WebGPUアダプターを利用できません。");
+      let adapter = null;
+      let adapterError = null;
+      // GPU recovery can be transient on mobile browsers. Retry from this worker,
+      // because this is the context that will create the WebLLM device.
+      for (let attempt = 0; attempt < 3 && !adapter; attempt++) {
+        try {
+          adapter = await navigator.gpu?.requestAdapter();
+        } catch (error) {
+          adapterError = error;
+        }
+        if (!adapter && attempt < 2) {
+          send("progress", { message: "GPUの再取得を再試行しています… (" + (attempt + 2) + "/3)" });
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+        }
+      }
+      if (!adapter) {
+        throw new Error(adapterError?.message || "WebGPUアダプターを利用できません。GPUが一時的に利用不能になっている可能性があります。");
+      }
       const info = await adapter.requestAdapterInfo?.().catch(() => ({})) || {};
       const vendor = String(info.vendor || "").toLowerCase();
       // Some Intel integrated GPUs may be unstable with f16 kernels.
