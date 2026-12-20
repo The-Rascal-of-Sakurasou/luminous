@@ -34,9 +34,21 @@ def test_forward_without_targets_has_no_loss():
 def test_generation_adds_requested_number_of_tokens():
     model = tiny_model()
     prompt = torch.tensor([[1, 2, 3]])
-    generated = model.generate(prompt, max_new_tokens=4, top_k=5)
+    generated = model.generate(
+        prompt, max_new_tokens=4, top_k=5, top_p=0.9,
+        repetition_penalty=1.1,
+    )
     assert generated.shape == (1, 7)
     assert torch.equal(generated[:, :3], prompt)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"top_p": 0.0}, {"top_p": 1.1}, {"repetition_penalty": 0.9},
+    {"temperature": 0.0}, {"top_k": 0},
+])
+def test_generation_rejects_invalid_sampling_settings(kwargs):
+    with pytest.raises(ValueError):
+        tiny_model().generate(torch.tensor([[1, 2]]), 1, **kwargs)
 
 
 def test_rejects_sequence_longer_than_context():
