@@ -329,7 +329,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <div class="phase"><details open><summary>03　相互レビュー・反論</summary><div class="phase-content" id="critique"></div></details></div>
       <div class="phase"><details open><summary>04　統合評価・次の検証</summary><div class="phase-content" id="synthesis"></div></details></div>
       <div class="final-card"><h3>統合レポート — 次に進むための整理</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
-      <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="reset">新しい分析</button></div>
+      <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="downloadReport">レポートを保存</button><button class="secondary" id="reset">新しい分析</button></div>
     </div>
   </section>
 
@@ -468,15 +468,29 @@ document.addEventListener("click",event=>{
   if(button.id==="copyReport"){
    if(!window.lastReport)return;
    const text=window.lastReport;
-   if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>button.textContent="コピーしました").catch(()=>button.textContent="コピーできませんでした")}
-   else button.textContent="この環境ではコピーできません";
+   const fallbackCopy=()=>{
+    const area=document.createElement("textarea");area.value=text;area.setAttribute("readonly","");area.style.cssText="position:fixed;left:-9999px;top:0";
+    document.body.append(area);area.select();let copied=false;
+    try{copied=document.execCommand("copy")}catch{}
+    area.remove();button.textContent=copied?"コピーしました":"コピーできませんでした";
+   };
+   if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>button.textContent="コピーしました").catch(fallbackCopy)}
+   else fallbackCopy();
    return;
+  }
+  if(button.id==="downloadReport"){
+   if(!window.lastReport)return;
+   const blob=new Blob([window.lastReport],{type:"text/plain;charset=utf-8"});
+   const url=URL.createObjectURL(blob);const link=document.createElement("a");
+   link.href=url;link.download="luminous-report-"+new Date().toISOString().slice(0,10)+".txt";
+   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   button.textContent="保存しました";return;
   }
   if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
   if(button.id==="showPrinciples"){alert("LUMINOUSの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 反対意見と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
   if(button.id==="exportHistory"){
    const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));
-   const a=document.createElement("a");a.href=url;a.download="luminous-analysis-history.json";a.click();URL.revokeObjectURL(url);return;
+   const a=document.createElement("a");a.href=url;a.download="luminous-analysis-history.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
   }
   if(button.id==="clearHistory"){
    if(confirm("このブラウザーに保存された分析履歴をすべて消去しますか？")){localStorage.removeItem(HISTORY_KEY);renderHistory()}return;
