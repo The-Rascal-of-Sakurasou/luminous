@@ -23,7 +23,18 @@ main{min-width:0;max-width:1500px;width:100%;margin:auto;padding:30px clamp(18px
 @media(max-width:560px){main{padding:16px 13px calc(36px + env(safe-area-inset-bottom))}.sidebar{padding:8px 10px}.brand strong{font-size:13px}.brand small{font-size:8px}.logo{width:32px;height:32px}.new{font-size:12px;padding:8px}.topbar{margin-bottom:25px}.hero{margin-bottom:22px}.hero h1{font-size:clamp(29px,8vw,38px)}.hero p{font-size:13px}.agents{grid-template-columns:1fr 1fr;gap:7px}.agent{padding:9px;min-height:118px}.agent strong{font-size:11px}.agent p{font-size:10px}.input-card{padding:12px;border-radius:15px}.input-card textarea{min-height:105px;font-size:16px}.input-bottom{align-items:stretch}.select-wrap{justify-content:space-between;width:100%}.select-wrap select{max-width:60%}.primary{width:100%;min-height:46px}.section-head{align-items:start;flex-direction:column}.expert-grid{grid-template-columns:1fr}.phase summary{padding:13px 11px}.phase-content{padding:0 11px 13px}.final-card{padding:14px}.actions button{flex:1;min-height:44px}}
 @media(hover:none){button:hover{filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
-@supports(padding:max(0px)){main{padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}}</style>
+@supports(padding:max(0px)){main{padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}}
+.market-panel{max-width:1050px;margin:38px auto 0;border:1px solid var(--line);border-radius:16px;background:#101a29;padding:18px}
+.market-controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.market-controls input,.market-controls select{background:#172438;border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:var(--text);min-height:42px}
+.market-controls input{width:150px}
+.market-frame{width:100%;min-height:430px;border-radius:12px;overflow:hidden;background:#0b1220}
+.market-frame .tradingview-widget-container{height:430px;width:100%}
+.market-note{font-size:11px;color:var(--muted);margin-top:10px}
+.market-actions{display:flex;gap:8px;flex-wrap:wrap}
+.market-actions a{color:var(--cyan);font-size:12px}
+@media(max-width:560px){.market-panel{padding:12px}.market-frame,.market-frame .tradingview-widget-container{min-height:390px;height:390px}.market-controls input{flex:1;width:100%}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -74,6 +85,20 @@ main{min-width:0;max-width:1500px;width:100%;margin:auto;padding:30px clamp(18px
       <div class="final-card"><h3>統合レポート — 次に進むための整理</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
       <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="reset">新しい分析</button></div>
     </div>
+  </section>
+
+  <section class="market-panel" id="market">
+    <div class="section-head"><div><h2>LIVE MARKET INTELLIGENCE</h2><p>外部データをオンラインで表示。銘柄を指定して株価・チャートを確認できます。</p></div><span class="pill">EXTERNAL DATA</span></div>
+    <div class="market-controls">
+      <label for="marketRegion" class="select-wrap">市場</label>
+      <select id="marketRegion" aria-label="市場"><option value="TSE">日本（東証）</option><option value="NASDAQ">米国（NASDAQ）</option><option value="NYSE">米国（NYSE）</option></select>
+      <label for="marketSymbol" class="select-wrap">銘柄コード</label>
+      <input id="marketSymbol" value="7203" maxlength="12" autocomplete="off" aria-label="銘柄コード" placeholder="例：7203">
+      <button class="secondary" id="loadMarket">株価を表示</button>
+    </div>
+    <div class="market-frame" id="marketWidget" aria-live="polite"><div style="padding:22px;color:#91a0b8">オンライン接続時に市場データを読み込みます。</div></div>
+    <div class="market-note" id="marketStatus">データ提供：TradingView。東証株式のウィジェット表示は20分遅延です。リアルタイム価格ではありません。銘柄によっては表示対象外の場合があります。</div>
+    <div class="market-actions"><a href="https://www.tradingview.com/markets/stocks-japan/" target="_blank" rel="noopener noreferrer">TradingView 日本株市場を開く</a><a href="https://www.jpx.co.jp/markets/" target="_blank" rel="noopener noreferrer">JPX公式市場情報</a></div>
   </section>
   <footer class="footer"><span>LUMINOUS · UNIVERSAL INTELLIGENCE</span><span>Evidence first. Uncertainty visible. Human judgment respected.</span></footer>
 </main>
