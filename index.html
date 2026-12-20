@@ -295,15 +295,38 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 @media(max-width:560px){.research-panel{padding:13px}.research-heading{align-items:start}.research-controls>*{flex:1;justify-content:center;min-height:40px}}
 </style>
 <style>.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}</style>
-</head>
+<style>
+/* Conversation sidebar: persistent, spacious history like a chat workspace */
+@media(min-width:901px){
+ :root{--sidebar-width:292px}
+ .sidebar{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:19px;padding:23px 15px 16px}
+ .history{display:flex;flex:1 1 auto;flex-direction:column;min-height:120px;overflow:hidden;gap:8px;padding-top:3px;border-top:1px solid #e9ece7}
+ .history .nav-label{margin:10px 8px 2px}
+ .history-list{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 5px;gap:3px}
+ .history-item{min-width:0}
+ .history-item button{display:block;width:100%;min-height:36px;padding:8px 10px;border-radius:7px;text-align:left;font-size:11px;line-height:1.5;color:#4f594f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .history-item button:hover{background:#edf2ec;border-color:#e4eae2}
+ .history-tools{padding-top:7px;border-top:1px solid #edf0eb}
+ .history-tools button{padding:7px 8px}
+ .side-note{margin-top:0}
+}
+@media(max-width:900px){
+ .sidebar .history{display:flex;flex-direction:column;gap:3px;min-width:0;width:100%;padding-top:3px;border-top:1px solid #e9ece7}
+ .sidebar .history .nav-label{display:block;margin:1px 0 2px;font-size:9px}
+ .sidebar .history-list{display:flex;max-height:none;overflow-x:auto;overflow-y:hidden;gap:5px;padding:0 0 2px;scrollbar-width:thin}
+ .sidebar .history-item{flex:0 0 190px;min-width:0}
+ .sidebar .history-item button{width:100%;min-height:32px;padding:5px 8px;background:#f1f4ef;border:1px solid #e5eae3;border-radius:6px;font-size:10px;color:#4f594f}
+ .sidebar .history-tools{display:none}
+}
+</style></head>
 <body>
 <div class="app">
 <aside class="sidebar">
   <div class="brand"><img class="logo-image" src="./icon.svg" alt="" aria-hidden="true"><div><strong>Luminous</strong><small>UNIVERSAL INTELLIGENCE</small></div></div>
-  <button class="new" id="newSession">＋　新しい分析を開始</button>
+  <button class="new" id="newSession">＋　新しいチャット</button>
   <div><div class="nav-label">WORKSPACE</div><nav class="nav"><button class="active">◈　統合インテリジェンス</button><button id="showCouncil">◎　専門分野評議会</button><button id="showPrinciples">◇　検証原則</button></nav></div>
   <div><div class="nav-label">DOMAINS</div><nav class="nav"><button data-domain="business">▦　仕事・経営</button><button data-domain="study">▤　勉強・教育</button><button data-domain="finance">↗　投資・金融</button><button data-domain="science">⚛　科学・研究</button><button data-domain="space">✦　宇宙開発</button><button data-domain="creative">✧　創作・趣味</button></nav></div>
-  <div class="history"><div class="nav-label">RECENT ANALYSES</div><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
+  <div class="history"><div class="nav-label">会話履歴</div><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
   <div class="side-note"><b>開発ステータス：ローカルAI対応</b>対応端末ではブラウザー内でAIを実行します。質問は外部AIサーバーへ送信されません。Web検索・最新データ連携は今後の開発項目です。</div>
 </aside>
 <main>
@@ -411,12 +434,12 @@ function specialized(d){
 }
 const HISTORY_KEY="luminous-analysis-history-v1";
 function readHistory(){try{const value=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.question==="string"&&typeof x.report==="string"):[]}catch{return []}}
-function saveHistory(item){let items=[item,...readHistory()].slice(0,12);let saved=false;while(items.length&&!saved){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(items));saved=true}catch(error){items.pop()}}if(saved)renderHistory();else throw new Error("履歴を保存できません。ブラウザーの保存容量を確認してください。")}
+function saveHistory(item){let items=[item,...readHistory()].slice(0,50);let saved=false;while(items.length&&!saved){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(items));saved=true}catch(error){items.pop()}}if(saved)renderHistory();else throw new Error("履歴を保存できません。ブラウザーの保存容量を確認してください。")}
 function renderHistory(){
  const root=$("#historyList");if(!root)return;
  const items=readHistory();root.replaceChildren();
  if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="分析履歴はまだありません。";root.append(empty);return}
- items.forEach((item,index)=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=item.question.replace(/\\s+/g," ").slice(0,72);wrap.append(button);root.append(wrap)})
+ items.forEach((item,index)=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=item.question.replace(/\\s+/g," ").slice(0,72);button.setAttribute("aria-label","会話を開く："+item.question);wrap.append(button);root.append(wrap)})
 }
 function restoreHistory(item){
  $("#question").value=item.question;$("#domain").value=item.domain||"auto";
