@@ -36,9 +36,12 @@ async function initialize() {
       if (typeof webllm.CreateMLCEngine !== "function") {
         throw new Error("WebLLMの初期化APIを読み込めません。ページを再読み込みしてください。");
       }
+      // deviceMemory is only a rough signal. Prefer the compact model on constrained or unknown devices; keep the larger model available on higher-memory devices.
+      const preferCompact = typeof navigator.deviceMemory !== "number" || navigator.deviceMemory <= 4;
+      const candidates = preferCompact ? [...MODEL_CANDIDATES].reverse() : MODEL_CANDIDATES;
       let lastError = null;
-      for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
-        const choice = MODEL_CANDIDATES[i];
+      for (let i = 0; i < candidates.length; i++) {
+        const choice = candidates[i];
         const candidateId = useF16 ? choice.f16 : choice.f32;
         send("progress", {
           message: i === 0
