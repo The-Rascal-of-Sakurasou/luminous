@@ -1,0 +1,80 @@
+"""Generate text from a trained LUMINOUS language-model checkpoint."""
+
+from __future__ import annotations
+
+import argparse
+
+import torch
+
+from luminous.bpe_tokenizer import ByteBPETokenizer
+from luminous.training import load_checkpoint
+
+
+def encode_prompt(text: str, tokenizer: ByteBPETokenizer | None) -> list[int]:
+    """Encode a prompt with the tokenizer used for training."""
+    return tokenizer.encode(text) if tokenizer is not None else list(text.encode("utf-8"))
+
+
+def decode_tokens(token_ids: list[int], tokenizer: ByteBPETokenizer | None) -> str:
+    """Decode generated token IDs."""
+    return (
+        tokenizer.decode(token_ids)
+        if tokenizer is not None
+        else bytes(token_ids).decode("utf-8", errors="replace")
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate text with a trained LUMINOUS model.")
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--prompt", required=True)
+    parser.add_argument("--tokenizer", help="BPE tokenizer JSON used during training")
+    parser.add_argument("--max-new-tokens", type=int, default=100)
+    parser.add_argument("--temperature", type=float, default=0.8)
+    parser.add_argument("--top-k", type=int, default=40)
+    parser.add_argument("--top-p", type=float, default=0.95)
+    parser.add_argument("--repetition-penalty", type=float, default=1.1)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", default="cpu", choices=("cpu", "cuda", "mps"))
+    args = parser.parse_args()
+
+    if args.max_new_tokens < 0:
+        parser.error("--max-new-tokens must not be negative")
+    if args.device == "cuda" and not torch.cuda.is_available():
+        parser.error("CUDA was requested but is not available")
+    if args.device == "mps" and not (
+        hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
+    ):
+        parser.error("MPS was requested but is not available")
+
+    tokenizer = ByteBPETokenizer.load(args.tokenizer) if args.tokenizer else None
+    model, checkpoint = load_checkpoint(args.checkpoint, device=args.device)
+    expected_vocab = tokenizer.vocab_size if tokenizer is not None else 256
+    if model.config.vocab_size != expected_vocab:
+        parser.error(
+            f"Tokenizer vocabulary ({expected_vocab}) does not match "
+            f"checkpoint vocabulary ({model.config.vocab_size})."
+        )
+
+    prompt_ids = encode_prompt(args.prompt, tokenizer)
+    if not prompt_ids:
+        parser.error("The prompt must contain at least one token")
+    input_ids = torch.tensor([prompt_ids], dtype=torch.long, device=args.device)
+    torch.manual_seed(args.seed)
+    generated = model.generate(
+        input_ids,
+        max_new_tokens=args.max_new_tokens,
+        temperature=args.temperature,
+        top_k=args.top_k,
+        top_p=args.top_p,
+        repetition_penalty=args.repetition_penalty,
+    )
+    print(decode_tokens(generated[0].tolist(), tokenizer))
+    print(
+        f"\n[checkpoint step={checkpoint.get('step', 'unknown')}; "
+        f"device={args.device}; vocab={model.config.vocab_size}]"
+    )
+
+
+if __name__ == "__main__":
+    main()
