@@ -30,16 +30,22 @@ class TrainingConfig:
     seed: int = 42
 
     def __post_init__(self) -> None:
-        if self.max_steps < 1 or self.batch_size < 1:
-            raise ValueError("max_steps and batch_size must be positive")
-        if self.learning_rate <= 0 or self.weight_decay < 0:
-            raise ValueError("learning_rate must be positive and weight_decay non-negative")
-        if self.eval_interval < 1 or self.eval_batches < 1:
-            raise ValueError("evaluation intervals and batch counts must be positive")
-        if self.gradient_clip <= 0:
-            raise ValueError("gradient_clip must be positive")
-        if not 0.0 < self.train_split < 1.0:
-            raise ValueError("train_split must be between 0 and 1")
+        if type(self.max_steps) is not int or self.max_steps < 1:
+            raise ValueError("max_steps must be a positive integer")
+        if type(self.batch_size) is not int or self.batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
+        if not math.isfinite(self.learning_rate) or self.learning_rate <= 0:
+            raise ValueError("learning_rate must be finite and positive")
+        if not math.isfinite(self.weight_decay) or self.weight_decay < 0:
+            raise ValueError("weight_decay must be finite and non-negative")
+        if type(self.eval_interval) is not int or self.eval_interval < 1:
+            raise ValueError("eval_interval must be a positive integer")
+        if type(self.eval_batches) is not int or self.eval_batches < 1:
+            raise ValueError("eval_batches must be a positive integer")
+        if not math.isfinite(self.gradient_clip) or self.gradient_clip <= 0:
+            raise ValueError("gradient_clip must be finite and positive")
+        if not math.isfinite(self.train_split) or not 0.0 < self.train_split < 1.0:
+            raise ValueError("train_split must be finite and between 0 and 1")
 
 
 def encode_text_file(
@@ -186,7 +192,7 @@ def train_model(
             torch.set_rng_state(rng_state.cpu())
         cuda_rng_state = checkpoint.get("cuda_rng_state")
         if cuda_rng_state is not None and torch.cuda.is_available():
-            torch.cuda.set_rng_state_all(cuda_rng_state)
+            torch.cuda.set_rng_state_all([state.cpu() for state in cuda_rng_state])
         if start_step >= config.max_steps:
             raise ValueError("checkpoint step must be lower than max_steps to resume")
 
