@@ -788,7 +788,7 @@ async function render(){
   const conversationContext=previousTurns.length
    ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+turn.content).join("\\n")+"\\n今回のユーザーの質問："+q
    :q;
-  const data=await window.runLocalAIAnalysis(conversationContext,$("#domain").value,(stage)=>{button.textContent=stage},(delta)=>{$("#empty").style.display="block";$("#empty").textContent+=$("#empty").textContent==="この端末のAIモデルが回答を生成しています…"?delta:delta},research);
+  const data=await window.runLocalAIAnalysis(conversationContext,$("#domain").value,(stage)=>{button.textContent=stage},(delta,restart=false)=>{if(restart){$("#empty").textContent="";return;}$("#empty").style.display="block";if($("#empty").textContent==="この端末のAIモデルが回答を生成しています…")$("#empty").textContent="";$("#empty").textContent+=delta},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
@@ -884,6 +884,7 @@ let localWorker=null;
 let localReady=false;
 let pendingAnalysis=null;
 let stageCallback=null;
+let deltaCallback=null;
 
 function localMessage(message){
  if(localStatus)localStatus.textContent=message;
@@ -906,7 +907,11 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="delta"){
-  stageCallback?.(data.text||"",true);
+  deltaCallback?.(data.text||"");
+  return;
+ }
+ if(data.type==="reset"){
+  deltaCallback?.("",true);
   return;
  }
  if(data.type==="ready"){
@@ -917,6 +922,7 @@ function handleWorkerMessage(event){
  }
  if(data.type==="result"){
   stageCallback=null;
+  deltaCallback=null;
   if(pendingAnalysis){pendingAnalysis.resolve(data);pendingAnalysis=null;}
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
   return;
@@ -932,6 +938,7 @@ function handleWorkerMessage(event){
    if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
   }
   stageCallback=null;
+  deltaCallback=null;
   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent=localReady?"端末内AI準備済み":"もう一度準備する";}
  }
@@ -996,6 +1003,7 @@ window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>
  if(pendingAnalysis){reject(new Error("別の分析が実行中です。"));return;}
  pendingAnalysis={resolve,reject};
  stageCallback=onStage;
+ deltaCallback=onDelta;
  prepareButton&&(prepareButton.disabled=true);
  localWorker.postMessage({type:"analyze",question,domain,researchContext});
 });
