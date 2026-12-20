@@ -127,6 +127,10 @@ class LuminousLanguageModel(nn.Module):
             raise ValueError("input sequence must not be empty")
         if input_ids.size(1) > self.config.block_size:
             raise ValueError("input sequence exceeds configured block_size")
+        if input_ids.dtype not in (torch.int32, torch.int64):
+            raise ValueError("input_ids must contain integer token IDs")
+        if input_ids.min().item() < 0 or input_ids.max().item() >= self.config.vocab_size:
+            raise ValueError("input_ids contain token IDs outside the model vocabulary")
 
         _, length = input_ids.shape
         positions = torch.arange(length, device=input_ids.device)
@@ -139,6 +143,10 @@ class LuminousLanguageModel(nn.Module):
         if targets is not None:
             if targets.shape != input_ids.shape:
                 raise ValueError("targets must have the same shape as input_ids")
+            if targets.dtype not in (torch.int32, torch.int64):
+                raise ValueError("targets must contain integer token IDs")
+            if targets.min().item() < 0 or targets.max().item() >= self.config.vocab_size:
+                raise ValueError("targets contain token IDs outside the model vocabulary")
             loss = F.cross_entropy(
                 logits.reshape(-1, self.config.vocab_size),
                 targets.reshape(-1),
