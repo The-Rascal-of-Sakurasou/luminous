@@ -11,7 +11,6 @@ self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(APP_FILES))
-      .then(() => self.skipWaiting())
   );
 });
 
@@ -23,7 +22,6 @@ self.addEventListener("activate", event => {
           .filter(key => key.startsWith("luminous-shell-") && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
-      .then(() => self.clients.claim())
   );
 });
 
