@@ -11,8 +11,8 @@
 - 次トークン予測用の損失計算と文章生成
 - 学習・検証データの分割
 - AdamWによる学習、勾配クリッピング、損失評価
-- 学習済みチェックポイントの保存・読み込み
-- pytestによる自動テスト
+- Optimizerと乱数状態を含む再開可能なチェックポイント（原子的保存）
+- pytestによる自動テスト（GitHub Actionsで実行）
 
 ## セットアップ
 
@@ -42,6 +42,10 @@ python -m luminous.train --text data.txt --steps 1000
 - `--layers`: Transformer層数
 - `--heads`: Attentionヘッド数
 - `--embedding-size`: 埋め込み次元
+- `--learning-rate` / `--weight-decay`: AdamWの学習率と重み減衰
+- `--gradient-clip`: 勾配ノルムの上限
+- `--eval-interval` / `--eval-batches`: 評価頻度と評価バッチ数
+- `--seed`: 再現性確認用の乱数シード
 - `--device`: `cpu`、`cuda`、`mps`
 
 BPEトークナイザーをコーパスから学習して使う場合:
