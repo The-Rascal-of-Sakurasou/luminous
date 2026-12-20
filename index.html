@@ -659,22 +659,34 @@ function startLocalWorker(){
  return localWorker;
 }
 
-prepareButton?.addEventListener("click",()=>{
- if(localReady){localMessage("AIモデルは準備済みです。この端末内で推論します。");return;}
+let initStarted=false;
+function prepareLocalAI(){
+ if(localReady){localMessage("AIモデルは準備済みです。このページを開いている間はそのまま利用できます。");return;}
+ if(initStarted){localMessage("端末内AIを準備中です。完了までお待ちください。");return;}
  if(!window.isSecureContext){
   localMessage("安全なHTTPS接続が必要です。GitHub PagesのURLから開いてください。");
   return;
  }
  if(!navigator.gpu){
-  localMessage("このブラウザーまたは端末ではWebGPUを利用できません。AIサーバーへの切り替えはできません。WebGPU対応端末で利用してください。");
+  localMessage("このブラウザーまたは端末ではWebGPUを利用できません。WebGPU対応端末で利用してください。");
   return;
  }
- prepareButton.disabled=true;
- prepareButton.textContent="モデルを準備中…";
- localMessage("端末内AIワーカーを起動しています…");
+ initStarted=true;
+ if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";}
+ localMessage("端末内AIを自動準備しています。モデルが保存済みなら再ダウンロードせず読み込みます…");
+ // Ask the browser to retain model/cache data when its storage policy permits.
+ navigator.storage?.persist?.().catch(()=>false);
  startLocalWorker().postMessage({type:"init"});
-});
+}
+prepareButton?.addEventListener("click",prepareLocalAI);
 if(prepareButton)prepareButton.disabled=false;
+// Automatically initialize once per page visit. The worker remains alive while
+// this document stays open, so UI/service-worker asset updates do not unload it.
+if(document.readyState==="complete"||document.readyState==="interactive"){
+ queueMicrotask(prepareLocalAI);
+}else{
+ window.addEventListener("DOMContentLoaded",prepareLocalAI,{once:true});
+}
 
 window.runLocalAIAnalysis=(question,domain,onStage,researchContext="")=>new Promise((resolve,reject)=>{
  if(!localReady||!localWorker){reject(new Error("端末内AIが準備されていません。"));return;}
