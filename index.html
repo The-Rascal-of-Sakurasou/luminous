@@ -514,7 +514,7 @@ async function render(){
   $("#final").textContent=data.synthesis;
   $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
-  window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+"\\n\\n注意："+(data.notice||"AI生成結果です。");
+  window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+(research?"\\n\\n【分析に渡した参照資料】\\n"+webResearchItems.map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n"+item.url).join("\\n"):"")+"\\n\\n注意："+(data.notice||"AI生成結果です。");
   try{saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""})}catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){$("#empty").textContent="AI分析を完了できませんでした。端末内AIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
