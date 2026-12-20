@@ -296,7 +296,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <div><strong>ブラウザー内でAIを実行</strong><p>AIサーバー・APIキー不要。対応端末ではAIモデルを端末内で動かします。</p></div>
       <button class="primary" id="prepareLocalAI">端末内AIを準備</button>
     </div>
-    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">初回は大きなAIモデルデータのダウンロードが必要です。取得サイズ・速度は環境によって異なります。</div>
+    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">初回はモデルデータの取得が必要です。GPUメモリ目安は約0.9～1.1GBですが、ブラウザーなどの使用分も必要です。</div>
     <div class="ai-connection-help">AI推論はこの端末内だけで実行します。外部AIサーバーへの接続機能はありません。</div>
   </section>
   <section class="input-card">
@@ -566,6 +566,7 @@ function handleWorkerMessage(event){
   }
   stageCallback=null;
   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent=localReady?"端末内AI準備済み":"もう一度準備する";}
  }
 }
 function startLocalWorker(){
