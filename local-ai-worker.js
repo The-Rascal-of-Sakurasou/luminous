@@ -6,6 +6,7 @@ const MODEL_F16 = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
 const MODEL_F32 = "Llama-3.2-1B-Instruct-q4f32_1-MLC";
 let MODEL_ID = MODEL_F32;
 let engine = null;
+let initPromise = null;
 let busy = false;
 
 const send = (type, payload = {}) => self.postMessage({ type, ...payload });
@@ -15,6 +16,11 @@ async function initialize() {
     send("ready", { model: MODEL_ID });
     return;
   }
+  if (initPromise) {
+    await initPromise;
+    return;
+  }
+  initPromise = (async () => {
   try {
     send("progress", { message: "端末内GPUの対応機能を確認しています…" });
     const adapter = await navigator.gpu?.requestAdapter();
@@ -36,9 +42,15 @@ async function initialize() {
         });
       }
     };
-    // Use the explicit engine lifecycle: do not publish readiness until reload resolves.
-    const candidate = new webllm.MLCEngine(engineConfig);
-    await candidate.reload(MODEL_ID);
+    // The factory resolves only after the requested model has finished loading.
+    // This prevents chat completion from racing an incompletely initialized engine.
+    if (typeof webllm.CreateMLCEngine !== "function") {
+      throw new Error("WebLLMの初期化APIを読み込めませんでした。ページを再読み込みしてください。");
+    }
+    const candidate = await webllm.CreateMLCEngine(MODEL_ID, engineConfig);
+    if (!candidate?.chat?.completions?.create) {
+      throw new Error("AIモデルの読み込みは完了しましたが、推論APIを利用できません。再準備してください。");
+    }
     engine = candidate;
     send("ready", { model: MODEL_ID });
   } catch (error) {
@@ -47,7 +59,11 @@ async function initialize() {
       operation: "init",
       message: error instanceof Error ? error.message : String(error)
     });
+  } finally {
+    initPromise = null;
   }
+  })();
+  await initPromise;
 }
 
 async function analyze(question, domain) {
