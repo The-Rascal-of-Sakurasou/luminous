@@ -1375,10 +1375,34 @@ function prepareLocalAI(){
 }
 prepareButton?.addEventListener("click",prepareLocalAI);
 if(prepareButton)prepareButton.disabled=false;
-// Keep the workspace responsive: do not initialize WebGPU or download model
-// assets just because the page was opened. Prepare only on explicit user action
-// or when the first AI request is submitted.
-localMessage("準備は必要になった時点で開始します。AIを使うと初回のみモデルを取得します。");
+// Warm up the local model during idle time so the first question does not
+// have to wait for initialization. Respect data-saving and constrained networks.
+localMessage("画面を利用できる状態にしました。AIはバックグラウンドで準備します。");
+function scheduleLocalWarmup(){
+  if(localReady || initStarted || !navigator.gpu || !window.isSecureContext) return;
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if(connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || "")){
+    localMessage("通信量を抑える設定または低速回線を検出しました。AIの準備は質問時に開始します。");
+    return;
+  }
+  const run = () => {
+    if(document.visibilityState !== "visible" || localReady || initStarted) return;
+    localMessage("バックグラウンドでAIモデルを準備しています。画面の操作は続けられます。");
+    prepareLocalAI();
+  };
+  if("requestIdleCallback" in window) window.requestIdleCallback(run, {timeout: 3500});
+  else window.setTimeout(run, 1800);
+}
+if(document.readyState === "complete"){
+  scheduleLocalWarmup();
+}else{
+  window.addEventListener("load", scheduleLocalWarmup, {once:true});
+}
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible" && !localReady && !initStarted){
+    scheduleLocalWarmup();
+  }
+});
 
 window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
  if(pendingAnalysis){reject(new Error("別の分析を実行中です。"));return;}
