@@ -635,9 +635,9 @@ function renderHistory(){
  const root=$("#historyList");if(!root)return;
  const items=readHistory();root.replaceChildren();
  const query=($("#historySearch")?.value||"").trim().toLocaleLowerCase("ja");
- if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="会話履歴はまだありません。";root.append(empty);return}
+ if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent=currentProjectId?"このプロジェクトにはまだ会話がありません。":"会話履歴はまだありません。";root.append(empty);return}
  const filtered=items.map((item,index)=>({item,index})).filter(({item})=>(!currentProjectId||(item.projectId||"")===currentProjectId)&&(!query||[item.title,item.question,item.domain].some(value=>String(value||"").toLocaleLowerCase("ja").includes(query))));
- if(!filtered.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="一致する履歴はありません。";root.append(empty);return}
+ if(!filtered.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent=query?"一致する履歴はありません。":"このプロジェクトにはまだ会話がありません。";root.append(empty);return}
  filtered.forEach(({item,index})=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=(item.title||item.question).replace(/\\s+/g," ").slice(0,72);button.setAttribute("aria-label","会話を開く："+item.question);if(item.id===currentConversationId)button.classList.add("active");wrap.append(button);root.append(wrap)})
 }
 function renderConversation(item){
@@ -936,7 +936,7 @@ document.addEventListener("click",event=>{
   if(button.id==="createProject"){
    const name=prompt("プロジェクト名を入力してください。");if(!name||!name.trim())return;
    const projects=readProjects();const project={id:"project-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:name.trim().slice(0,50),instructions:"",createdAt:Date.now()};
-   projects.unshift(project);writeProjects(projects);currentProjectId=project.id;renderProjects();renderHistory();return;
+   projects.unshift(project);writeProjects(projects);currentProjectId=project.id;reset();renderProjects();renderHistory();return;
   }
   if(button.id==="saveProjectInstructions"){
    const projects=readProjects(),project=projects.find(item=>item.id===currentProjectId);if(!project)return;
