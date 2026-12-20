@@ -1,4 +1,4 @@
-const CACHE_NAME = "luminous-shell-v43";
+const CACHE_NAME = "luminous-shell-v44";
 const RUNTIME_CACHE = "luminous-runtime-v1";
 
 // Start navigation network work while the service worker is activating.
@@ -49,19 +49,22 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
+    // Serve the cached app shell immediately, then refresh it in the background.
+    // The versioned shell cache is refreshed on each service-worker deployment.
+    const networkPromise = (async () => {
+      const preloaded = await event.preloadResponse;
+      return preloaded || fetch(request);
+    })();
+    event.waitUntil(
+      networkPromise.then(response => {
+        if (!response.ok) return;
+        return caches.open(CACHE_NAME).then(cache => cache.put("./index.html", response.clone()));
+      }).catch(() => undefined)
+    );
     event.respondWith(
-      (async () => {
-        const preloaded = await event.preloadResponse;
-        return preloaded || fetch(request);
-      })()
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match("./index.html")) || (await caches.match("./")))
+      caches.match("./index.html")
+        .then(cached => cached || networkPromise)
+        .catch(() => caches.match("./"))
     );
     return;
   }
