@@ -776,7 +776,7 @@ function handleWorkerMessage(event){
  }
  if(data.type==="ready"){
   setLocalReady(true);
-  localMessage("準備完了。質問はこの端末内で処理され、外部AIサーバーには送信されません。");
+  localMessage("準備完了："+(data.model||"モデル名を取得できません")+(data.build?" ・ "+data.build:"")+"。質問はこの端末内で処理され、外部AIサーバーには送信されません。");
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
   return;
  }
