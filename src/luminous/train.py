@@ -10,7 +10,7 @@ import torch
 from luminous.bpe_tokenizer import BYTE_TOKENIZER_FINGERPRINT, ByteBPETokenizer
 
 from luminous.model import LuminousLanguageModel, ModelConfig
-from luminous.training import TrainingConfig, encode_text_file, train_model
+from luminous.training import TrainingConfig, train_model
 
 
 def main() -> None:
