@@ -288,13 +288,12 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   </section>
   <section class="ai-config" aria-label="AI接続設定">
     <div class="ai-config-title"><strong>LUMINOUS AI ENGINE</strong><span id="aiStatus" class="pill">AI未接続</span></div>
-    <p>推論バックエンドのURLを設定します。Cloudflare Workerのデプロイ後に表示されるURLを入力してください。</p>
+    <p>初回のみAIサーバーのURLを設定します。設定後はこのブラウザーに保存され、次回から入力不要です。</p>
     <div class="ai-config-row">
-      <input id="aiEndpoint" type="url" inputmode="url" autocomplete="url" placeholder="https://luminous-ai.あなたのアカウント.workers.dev" aria-label="AI接続先URL">
-      <button class="secondary" id="saveAIEndpoint">接続先を保存</button>
-      <button class="secondary" id="testAIConnection">接続を確認</button>
+      <input id="aiEndpoint" type="url" inputmode="url" autocomplete="url" placeholder="https://....workers.dev" aria-label="AIサーバーURL">
+      <button class="primary" id="connectAI">保存して接続テスト</button>
     </div>
-    <div id="aiConnectionHelp" class="ai-connection-help">未接続の間はAI分析を実行できません。接続先はこのブラウザー内に保存されます。</div>
+    <div id="aiConnectionHelp" class="ai-connection-help">まだAIサーバーを用意していない場合は、<a href="https://github.com/The-Rascal-of-Sakurasou/luminous/blob/main/api/README.md" target="_blank" rel="noopener">初回セットアップ手順</a>を確認してください。接続済みならURLは自動で復元されます。</div>
   </section>
   <section class="input-card">
     <textarea id="question" placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。&#10;例：月面基地の電力システムを設計する際、検討すべき要素は？"></textarea>
@@ -416,8 +415,9 @@ function saveAIEndpoint(){
   if(url.pathname!=="/"&&url.pathname!=="")throw new Error("WorkerのベースURLを入力してください。末尾にパスは不要です。");
   localStorage.setItem("luminous-ai-endpoint",url.origin);
   $("#aiEndpoint").value=url.origin;updateAIStatus("saved");
-  $("#aiConnectionHelp").textContent="接続先を保存しました。次に「接続を確認」を押してください。";
- }catch(error){showAppError(error)}
+  $("#aiConnectionHelp").textContent="URLを保存しました。接続を確認しています…";
+  return true;
+ }catch(error){showAppError(error);return false}
 }
 async function testAIConnection(){
  const endpoint=currentAIEndpoint();
@@ -428,10 +428,20 @@ async function testAIConnection(){
   const data=await response.json();
   if(!response.ok||data.status!=="ok")throw new Error("AI Workerから正常な応答がありません。");
   updateAIStatus("connected");
-  $("#aiConnectionHelp").textContent="接続成功： "+data.model+" ／ "+data.pipeline;
- }catch(error){updateAIStatus("error");showAppError(error);$("#aiConnectionHelp").textContent="接続できません。Workerのデプロイ状態とURLを確認してください。"}
+  $("#aiConnectionHelp").textContent="接続済み： "+data.model+" ／ "+data.pipeline+"。次回から自動でこの接続先を使用します。";
+  return true;
+ }catch(error){updateAIStatus("error");showAppError(error);$("#aiConnectionHelp").textContent="接続できません。URLとAIサーバーの公開状態を確認してください。";return false}
  finally{button.disabled=false;button.textContent="接続を確認"}
 }
+async function connectAI(){
+ const button=$("#connectAI");
+ if(!saveAIEndpoint())return;
+ button.disabled=true;button.textContent="接続確認中…";
+ const ok=await testAIConnection();
+ button.disabled=false;button.textContent=ok?"接続済み":"もう一度接続";
+}
+const savedEndpoint=currentAIEndpoint();
+if(savedEndpoint){$("#aiEndpoint").value=savedEndpoint;updateAIStatus("saved");$("#aiConnectionHelp").textContent="前回の接続先を復元しました。「保存して接続テスト」で状態を確認できます。";}
 function updateAIStatus(state){
  const el=$("#aiStatus");if(!el)return;
  const states={connected:["AI接続済み","#e9f0e9","#426b59"],saved:["URL保存済み","#f2f3ef","#666"],error:["接続エラー","#f8e9e4","#a34c35"],offline:["オフライン","#f5efe4","#92764b"],idle:["AI未接続","#f1f2ef","#747872"]};
@@ -454,6 +464,7 @@ document.addEventListener("click",event=>{
    else button.textContent="この環境ではコピーできません";
    return;
   }
+  if(button.id==="connectAI"){connectAI();return}
   if(button.id==="saveAIEndpoint"){saveAIEndpoint();return}
   if(button.id==="testAIConnection"){testAIConnection();return}
   if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
