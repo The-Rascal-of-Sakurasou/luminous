@@ -1,11 +1,11 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-fast-stream-10";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-fast-stream-11";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
-  { f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 0.5B（互換性優先）" }
+  { f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 0.5B（高速優先）" }
 ];
 let MODEL_ID = "";
 let engine = null;
@@ -43,9 +43,11 @@ async function initialize() {
         typeof reportedMemory !== "number" ||
         reportedMemory <= 4 ||
         (typeof reportedCores === "number" && reportedCores <= 4);
+      // Start with the smaller model on every device for faster first-use and token generation.
+      // Only higher-memory devices may fall back to the larger model if the compact model cannot initialize.
       const candidates = preferCompact
         ? [MODEL_CANDIDATES[1]]
-        : MODEL_CANDIDATES;
+        : [MODEL_CANDIDATES[1], MODEL_CANDIDATES[0]];
       let lastError = null;
       for (let i = 0; i < candidates.length; i++) {
         const choice = candidates[i];
@@ -53,7 +55,7 @@ async function initialize() {
         send("progress", {
           message: i === 0
             ? choice.label + "を準備しています。初回はモデルデータをダウンロードします…"
-            : "大きいモデルを利用できなかったため、軽量モデルに切り替えています…"
+            : "軽量モデルを利用できなかったため、上位モデルを試しています…"
         });
         try {
           const candidate = await webllm.CreateMLCEngine(candidateId, {
