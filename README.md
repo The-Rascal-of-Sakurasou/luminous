@@ -119,3 +119,14 @@ The repository root now includes `index.html`, the GitHub Pages entry point for 
 The current page is a **local interaction and workflow prototype**. Its specialist cards and review steps are generated from deterministic browser-side templates. It does **not** currently connect to independent AI models, web search, live financial data, or a server-side inference backend. It must not be represented as a real multi-model debate or as verified factual advice. Connecting actual specialist models requires a backend, model/runtime choices, and a safe way to manage credentials; secrets must never be placed in browser JavaScript or a public GitHub repository.
 
 GitHub Pages can host the static interface, but it cannot run a persistent Python/PyTorch inference service. The existing Python model remains a separate research implementation and is not yet connected to this page.
+
+## Cross-device and installable web app
+
+The GitHub Pages interface is responsive for desktop, tablet, and mobile layouts. The mobile layout keeps the main navigation available as a horizontally scrollable touch-friendly strip. The page also includes safe-area spacing, visible keyboard focus, and reduced-motion support.
+
+The repository includes:
+- `manifest.webmanifest` for installable PWA metadata
+- `sw.js` for caching the static app shell for repeat/offline visits
+- `icon.svg` for the app icon
+
+PWA installation prompts and offline behavior depend on the browser and operating system. This does not provide native-app features on every device. The current app remains a static client-side prototype; independent AI models and live data services are not connected.
