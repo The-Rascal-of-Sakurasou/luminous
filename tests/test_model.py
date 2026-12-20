@@ -101,5 +101,7 @@ def test_forward_rejects_non_integer_input_ids():
 ])
 def test_generation_rejects_invalid_sampling_parameters(kwargs):
     model = tiny_model()
+    parameters = {"max_new_tokens": 1}
+    parameters.update(kwargs)
     with pytest.raises(ValueError):
-        model.generate(torch.tensor([[1, 2]]), max_new_tokens=1, **kwargs)
+        model.generate(torch.tensor([[1, 2]]), **parameters)
