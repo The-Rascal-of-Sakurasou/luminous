@@ -125,3 +125,28 @@ def test_resume_rejects_incompatible_model_config(tmp_path):
             TrainingConfig(max_steps=2, batch_size=2, eval_batches=1, train_split=0.8),
             resume_from=checkpoint,
         )
+
+
+def test_split_tokens_accepts_exact_split_index():
+    tokens = torch.arange(20)
+    train, validation = split_tokens(tokens, 0.5, split_index=13)
+    assert train.tolist() == list(range(13))
+    assert validation.tolist() == list(range(13, 20))
+
+
+def test_resume_rejects_tokenizer_fingerprint_mismatch(tmp_path):
+    tokens = torch.randint(0, 256, (500,), dtype=torch.long)
+    checkpoint = tmp_path / "tokenizer-resume.pt"
+    train_model(
+        tiny_model(), tokens,
+        TrainingConfig(max_steps=1, batch_size=2, eval_batches=1, train_split=0.8),
+        checkpoint_path=checkpoint,
+        tokenizer_fingerprint="tokenizer-A",
+    )
+    with pytest.raises(ValueError, match="tokenizer"):
+        train_model(
+            tiny_model(), tokens,
+            TrainingConfig(max_steps=2, batch_size=2, eval_batches=1, train_split=0.8),
+            resume_from=checkpoint,
+            tokenizer_fingerprint="tokenizer-B",
+        )
