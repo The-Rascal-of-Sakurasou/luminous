@@ -1,9 +1,9 @@
 /* LUMINOUS local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-evidence-first-8";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-evidence-first-9";
 const MODEL_CANDIDATES = [
-  // Accuracy-first default; use the smaller model only when the stronger model cannot load.
+  // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
   { f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 0.5B（互換性優先）" }
 ];
