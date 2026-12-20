@@ -251,7 +251,7 @@ async function render(){
  button.disabled=true;button.textContent="AIが3段階で分析中…";
  $("#empty").style.display="block";$("#empty").textContent="AIモデルが多角的な初期分析、批判的レビュー、統合回答を順番に実行しています。";
  try{
-  const response=await fetch(endpoint.replace(/\\/+$/,"")+"/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,domain:$("#domain").value})});
+  const response=await fetch(endpoint.replace(/\/+$/,"")+"/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,domain:$("#domain").value})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||("AIサーバーエラー: "+response.status));
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("AIサーバーから必要な分析結果が返されませんでした。");
@@ -269,7 +269,7 @@ async function render(){
  }catch(error){$("#empty").textContent="AI分析を完了できませんでした。接続先URL、Workerの状態、利用上限を確認してください。";showAppError(error)}
  finally{button.disabled=false;button.textContent=original}
 }
-function currentAIEndpoint(){return (localStorage.getItem("luminous-ai-endpoint")||"").replace(/\\/+$/,"")}
+function currentAIEndpoint(){return (localStorage.getItem("luminous-ai-endpoint")||"").replace(/\/+$/,"")}
 function saveAIEndpoint(){
  const raw=$("#aiEndpoint").value.trim();
  try{
