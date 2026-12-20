@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 
-from luminous.bpe_tokenizer import ByteBPETokenizer
+from luminous.bpe_tokenizer import BYTE_TOKENIZER_FINGERPRINT, ByteBPETokenizer
 
 from luminous.model import LuminousLanguageModel, ModelConfig
 from luminous.training import TrainingConfig, encode_text_file, train_model
@@ -85,6 +85,9 @@ def main() -> None:
         checkpoint_path=args.output,
         resume_from=args.output if args.resume else None,
         split_index=split_index,
+        tokenizer_fingerprint=(
+            tokenizer.fingerprint if tokenizer is not None else BYTE_TOKENIZER_FINGERPRINT
+        ),
     )
     for metrics in history:
         print(
