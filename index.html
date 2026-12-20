@@ -366,7 +366,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <a class="secondary research-link" id="jstageSearch" href="https://www.jstage.jst.go.jp/result/global/-char/ja?globalSearchKey=" target="_blank" rel="noopener noreferrer">J-STAGE</a>
       <a class="secondary research-link" id="ciniiSearch" href="https://cir.nii.ac.jp/all?q=" target="_blank" rel="noopener noreferrer">CiNii</a>
     </div>
-    <label class="research-toggle"><input type="checkbox" id="includeResearch" checked> 取得した公開情報をAI分析に含める（自動）</label>
+    <div class="research-toggle"><span>自動取得した公開情報をAI分析に含めます（オンライン時）。個別の選択操作は不要です。</span></div>
     <div id="researchStatus" class="research-status" role="status" aria-live="polite">質問を送信すると、オンライン時は公開データベースを自動検索します。</div>
     <div id="researchResults" class="research-results"></div>
     <div class="research-disclaimer">自動検索ではWikipedia・Wikidata・Internet Archive・OpenAlex・Crossrefを横断し、質問に応じてEurope PMCも検索します。各ソースから複数件を取得し、重複を整理して一覧表示します。Google・Bing・DuckDuckGo・Yahoo! JAPANは各検索エンジンの検索ページを開きます。国立国会図書館・政府統計・J-STAGE・CiNiiも専用検索ページを開けます。外部公開APIには検索語が送信されますが、AI推論自体は端末内で実行されます。検索APIの利用制限・通信状況・公開範囲により取得件数は変わり、全文取得や網羅性は保証されません。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
