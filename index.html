@@ -319,7 +319,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <section class="workspace">
     <div class="empty" id="empty">課題を入力すると、分析計画・専門家ごとの観点・相互批判・統合結果がここに表示されます。</div>
     <div class="result" id="result">
-      <div class="result-head"><h2>評議会レポート</h2><span class="pill">LOCAL PROTOTYPE</span></div>
+      <div class="result-head"><h2>評議会レポート</h2><span class="pill">AI-GENERATED REPORT</span></div>
       <div class="phase" open><details open><summary>01　問題の定義</summary><div class="phase-content" id="problem"></div></details></div>
       <div class="phase"><details open><summary>02　専門エージェントの個別分析</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
       <div class="phase"><details open><summary>03　相互レビュー・反論</summary><div class="phase-content" id="critique"></div></details></div>
@@ -492,7 +492,7 @@ function showAppError(error){
  if(notice)notice.textContent="処理中にエラーが発生しました。ページを再読み込みしてください。"+(error?.message?"（"+error.message+"）":"");
 }
 window.addEventListener("error",event=>showAppError(event.error||new Error(event.message||"Unknown error")));
-function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり":"保存済みの画面とローカル機能を利用できます。Web検索やクラウドAIは利用できません。"}
+function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり":"保存済みの画面とローカル機能を利用できます。Web検索やクラウドAIは利用できません。";if(!online){updateAIStatus("offline")}else if(currentAIEndpoint()&&$("#aiStatus")?.textContent==="オフライン"){updateAIStatus("saved")}}
 window.addEventListener("online",updateConnectionStatus);window.addEventListener("offline",updateConnectionStatus);updateConnectionStatus();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body>
