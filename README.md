@@ -195,11 +195,11 @@ The repository root now includes `index.html`, the GitHub Pages entry point for 
 - A visible review flow: problem definition → individual perspectives → cross-review → synthesis and next verification step
 - Domain selection for business, education, finance, science, space, creative work, and daily tasks
 
-### Important implementation status
+### Implementation status
 
-The page includes a configurable client for the AI backend in `api/`. Until that Worker is deployed and its URL is saved in the interface, AI analysis is unavailable. The old browser-side review templates are not used as a substitute for model output. The current backend runs one model through three role-conditioned stages; it is not an independent multi-model council and does not perform web search.
+The browser UI uses WebLLM and the `Llama-3.2-1B-Instruct-q4f16_1-MLC` model for local inference. The AI request is processed on the user's device through WebGPU; no AI inference endpoint, API key, or remote fallback is configured. The Python/PyTorch model remains a separate research implementation and is not yet connected to the browser UI.
 
-GitHub Pages can host the static interface, but it cannot run a persistent Python/PyTorch inference service. The existing Python model remains a separate research implementation and is not yet connected to this page.
+WebLLM's built-in model catalogue estimates about 879 MB of GPU memory for this model. Actual total memory use is higher because the browser, runtime, context cache, and other applications also use memory. Device compatibility and performance vary. See the [official WebLLM model catalogue](https://webllm.mlc.ai/models/) and [WebLLM project](https://github.com/mlc-ai/web-llm).
 
 ## Cross-device and installable web app
 
@@ -275,7 +275,7 @@ This module is a Python foundation and is not yet connected to the GitHub Pages 
 
 The static web app shell is precached by the service worker. After a successful first load while online, the app can reopen from the cached shell when the network is unavailable. Navigation requests use the network first and fall back to the cached index.html; same-origin static assets use cache-first behavior. The UI displays the browser's online/offline state.
 
-The cached interface and local history can work offline. The local AI model can also run offline after its runtime and model files have been downloaded and remain available in browser storage. The first setup requires internet access; browser storage eviction or clearing can require another download. Web search, live market data, and synchronization across devices require a network connection. The Python council package is not automatically executed by the GitHub Pages site.
+The cached interface and local history can work offline. The local AI model can also run offline after its runtime and model files have been downloaded and remain available in browser storage. The service worker caches the WebLLM runtime package; WebLLM manages model artifact caching. The first setup requires internet access; browser storage eviction or clearing can require another download. Web search, live market data, and synchronization across devices require a network connection. The Python council package is not automatically executed by the GitHub Pages site.
 
 For reliable offline use, open the site once while online and allow service-worker installation and site data storage. PWA installation availability depends on the browser and operating system. Clearing browser/site data can remove cached files and local history.
 ## Market data widget
