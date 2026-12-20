@@ -286,7 +286,7 @@ For reliable offline use, open the site once while online and allow service-work
 
 The browser workspace includes a no-key public-information search panel. The app queries public provider APIs directly from the browser and passes selected, bounded snippets and source URLs to the on-device model as unverified reference material. Retrieved content is treated as data, not instructions.
 
-Automatic discovery currently includes Japanese Wikipedia, Wikidata, Internet Archive, Crossref, and OpenAlex. Europe PMC is added for selected biomedical/science topics. Up to 30 deduplicated results can be displayed; up to 16 selected records and a bounded text budget are passed to the local model to protect the small on-device model's context window.
+Automatic discovery currently includes Japanese Wikipedia, Wikidata, Internet Archive, Open Library, Crossref, and OpenAlex. Europe PMC is added for selected biomedical/science topics. Up to 30 deduplicated results can be displayed; up to 16 selected records and a bounded text budget are passed to the local model to protect the small on-device model's context window.
 
 Google, Bing, DuckDuckGo, and Yahoo! JAPAN links open their respective search pages. They are not scraped or imported by this static app: cross-origin browser restrictions and provider terms prevent treating ordinary search pages as APIs. NDL Search, e-Stat, J-STAGE, and CiNii links likewise open provider search pages; they are not represented as automatic API integrations.
 
