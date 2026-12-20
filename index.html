@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="preconnect" href="https://esm.run" crossorigin>
-<link rel="dns-prefetch" href="//esm.run">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1483,36 +1481,11 @@ function prepareLocalAI(){
 }
 prepareButton?.addEventListener("click",prepareLocalAI);
 if(prepareButton)prepareButton.disabled=false;
-// Warm up the local model during idle time so the first question does not
-// have to wait for initialization. Respect data-saving and constrained networks.
-localMessage("画面を利用できる状態にしました。AIはバックグラウンドで準備します。");
-function scheduleLocalWarmup(){
-  if(localReady || initStarted || !navigator.gpu || !window.isSecureContext) return;
-  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  if(connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || "")){
-    localMessage("通信量を抑える設定または低速回線を検出しました。AIの準備は質問時に開始します。");
-    return;
-  }
-  const run = () => {
-    if(document.visibilityState !== "visible" || localReady || initStarted) return;
-    localMessage("バックグラウンドでAIモデルを準備しています。画面の操作は続けられます。");
-    prepareLocalAI();
-  };
-  if("requestIdleCallback" in window) window.requestIdleCallback(run, {timeout: 3500});
-  else window.setTimeout(run, 1800);
-}
-if(document.readyState === "complete"){
-  scheduleLocalWarmup();
-}else{
-  window.addEventListener("load", scheduleLocalWarmup, {once:true});
-}
-document.addEventListener("visibilitychange", () => {
-  if(document.visibilityState === "visible" && !localReady && !initStarted){
-    scheduleLocalWarmup();
-  }
-});
+// Keep model downloads and GPU initialization off the page startup path.
+ // The model is loaded only when the user explicitly prepares it or submits a question.
+ localMessage("ページ表示を優先しています。AIモデルは「端末内AIを準備」または最初の質問時に読み込みます。");
 
-window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
+ window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
  if(pendingAnalysis){reject(new Error("別の分析を実行中です。"));return;}
  if(!window.isSecureContext){reject(new Error("安全なHTTPS接続が必要です。"));return;}
  if(!navigator.gpu){reject(new Error("このブラウザーまたは端末ではWebGPUを利用できません。"));return;}
