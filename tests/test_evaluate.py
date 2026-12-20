@@ -63,12 +63,13 @@ class RecordingModel(torch.nn.Module):
         return logits, None
 
 
-def test_evaluation_uses_previous_context_across_chunks():
+def test_evaluation_uses_full_available_context_for_each_target():
     model = RecordingModel()
     tokens = torch.arange(11, dtype=torch.long)
     metrics = evaluate_tokens(model, tokens)
     assert metrics["tokens"] == 10
-    assert len(model.sequences) == 3
-    assert model.sequences[0].tolist() == [[0, 1, 2, 3]]
-    assert model.sequences[1].tolist() == [[1, 2, 3, 4]]
-    assert model.sequences[2].tolist() == [[5, 6, 7, 8]]
+    assert len(model.sequences) == 10
+    assert model.sequences[0].tolist() == [[0]]
+    assert model.sequences[3].tolist() == [[0, 1, 2, 3]]
+    assert model.sequences[4].tolist() == [[1, 2, 3, 4]]
+    assert model.sequences[-1].tolist() == [[6, 7, 8, 9]]
