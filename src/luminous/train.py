@@ -45,19 +45,25 @@ def main() -> None:
     if args.steps < 1:
         parser.error("--steps must be positive")
 
+    corpus = Path(args.text).read_text(encoding="utf-8")
+    char_split = int(len(corpus) * args.train_split)
+    training_text, validation_text = corpus[:char_split], corpus[char_split:]
+    if not training_text.strip() or not validation_text.strip():
+        parser.error("corpus is too small for the requested training/validation split")
+
     tokenizer = None
     if args.tokenizer:
         tokenizer = ByteBPETokenizer.load(args.tokenizer)
     elif args.train_bpe:
-        corpus = Path(args.text).read_text(encoding="utf-8")
-        split_at = int(len(corpus) * args.train_split)
-        training_text = corpus[:split_at]
-        if not training_text.strip():
-            parser.error("training portion is empty; increase corpus size or train split")
         tokenizer = ByteBPETokenizer.train(training_text, vocab_size=args.vocab_size)
         tokenizer.save(args.tokenizer_output)
-        print(f"BPE tokenizer (trained on training split only) saved to: {args.tokenizer_output}")
-    tokens = encode_text_file(args.text, tokenizer)
+        print(f"BPE tokenizer (fit only on training text) saved to: {args.tokenizer_output}")
+
+    encode = tokenizer.encode if tokenizer is not None else lambda text: list(text.encode("utf-8"))
+    train_ids = encode(training_text)
+    validation_ids = encode(validation_text)
+    split_index = len(train_ids)
+    tokens = torch.tensor(train_ids + validation_ids, dtype=torch.long)
     model_config = ModelConfig(
         vocab_size=tokenizer.vocab_size if tokenizer is not None else 256,
         block_size=args.block_size,
@@ -78,6 +84,7 @@ def main() -> None:
         device=args.device,
         checkpoint_path=args.output,
         resume_from=args.output if args.resume else None,
+        split_index=split_index,
     )
     for metrics in history:
         print(
