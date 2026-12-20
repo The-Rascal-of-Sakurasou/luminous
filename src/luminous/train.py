@@ -22,7 +22,9 @@ def main() -> None:
     parser.add_argument("--tokenizer-output", default="tokenizers/luminous-bpe.json")
     parser.add_argument("--vocab-size", type=int, default=512, help="BPE vocabulary size when --train-bpe is used")
     parser.add_argument("--output", default="checkpoints/luminous.pt")
-    parser.add_argument("--steps", type=int, default=1000)
+    parser.add_argument("--steps", type=int, default=1000, help="Total target steps, including steps already completed")
+    parser.add_argument("--resume", action="store_true", help="Resume optimizer/model state from --output")
+    parser.add_argument("--train-split", type=float, default=0.9, help="Fraction of corpus used for training")
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--block-size", type=int, default=128)
     parser.add_argument("--layers", type=int, default=2)
@@ -38,14 +40,23 @@ def main() -> None:
     ):
         parser.error("MPS was requested but is not available")
 
+    if not 0.0 < args.train_split < 1.0:
+        parser.error("--train-split must be between 0 and 1")
+    if args.steps < 1:
+        parser.error("--steps must be positive")
+
     tokenizer = None
     if args.tokenizer:
         tokenizer = ByteBPETokenizer.load(args.tokenizer)
     elif args.train_bpe:
         corpus = Path(args.text).read_text(encoding="utf-8")
-        tokenizer = ByteBPETokenizer.train(corpus, vocab_size=args.vocab_size)
+        split_at = int(len(corpus) * args.train_split)
+        training_text = corpus[:split_at]
+        if not training_text.strip():
+            parser.error("training portion is empty; increase corpus size or train split")
+        tokenizer = ByteBPETokenizer.train(training_text, vocab_size=args.vocab_size)
         tokenizer.save(args.tokenizer_output)
-        print(f"BPE tokenizer saved to: {args.tokenizer_output}")
+        print(f"BPE tokenizer (trained on training split only) saved to: {args.tokenizer_output}")
     tokens = encode_text_file(args.text, tokenizer)
     model_config = ModelConfig(
         vocab_size=tokenizer.vocab_size if tokenizer is not None else 256,
@@ -58,6 +69,7 @@ def main() -> None:
     training_config = TrainingConfig(
         max_steps=args.steps,
         batch_size=args.batch_size,
+        train_split=args.train_split,
     )
     history = train_model(
         model,
@@ -65,6 +77,7 @@ def main() -> None:
         training_config,
         device=args.device,
         checkpoint_path=args.output,
+        resume_from=args.output if args.resume else None,
     )
     for metrics in history:
         print(
@@ -72,7 +85,7 @@ def main() -> None:
             f"train_loss={metrics['train']:.4f} "
             f"validation_loss={metrics['validation']:.4f}"
         )
-    print(f"Best checkpoint saved to: {args.output}")
+    print(f"Latest resumable checkpoint saved to: {args.output}")
     if tokenizer is not None:
         print("Keep the matching tokenizer JSON with this checkpoint for later encoding/decoding.")
 
