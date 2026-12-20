@@ -1580,6 +1580,31 @@ function handleWorkerMessage(event){
  }
  if(data.type==="error"){
   const message=data.message||"ローカルAIでエラーが発生しました。";
+  if(data.operation==="init" && initRecoveryCount<1){
+   initRecoveryCount++;
+   initStarted=true;
+   setLocalReady(false);
+   const previousWorker=localWorker;
+   localWorker=null;
+   previousWorker?.terminate();
+   if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="GPUを再接続中…";}
+   localMessage("GPUアダプターを取得できませんでした。古いAIワーカーを終了し、少し待ってから新しい処理環境で1回だけ再試行します…");
+   setTimeout(()=>{
+    if(!initStarted)return;
+    try{startLocalWorker().postMessage({type:"init"});}
+    catch(error){
+     initStarted=false;
+     localWorker?.terminate();localWorker=null;
+     setLocalReady(false);
+     const retryMessage="GPUの再接続に失敗しました: "+(error?.message||String(error));
+     stageCallback=null;deltaCallback=null;
+     if(pendingAnalysis){pendingAnalysis.reject(new Error(retryMessage));pendingAnalysis=null;}
+     if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+     localMessage(retryMessage);
+    }
+   },1200);
+   return;
+  }
   localMessage("処理に失敗しました: "+message);
   if(data.operation==="init"){
    initStarted=false;
@@ -1616,7 +1641,7 @@ function startLocalWorker(){
  return worker;
 }
 
-let initStarted=false;
+let initStarted=false;\nlet initRecoveryCount=0;
 function prepareLocalAI(){
  if(localReady){localMessage("AIモデルは準備済みです。このページを開いている間はそのまま利用できます。");return;}
  if(initStarted){localMessage("端末内AIを準備中です。完了までお待ちください。");return;}
