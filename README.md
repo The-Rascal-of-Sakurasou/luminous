@@ -104,3 +104,18 @@ The repository now also contains an independent, unconditional image-generation 
 This is **not yet prompt-to-image generation**. It does not understand text prompts and will not produce useful images until trained on a suitable, permitted image dataset. The first stage is intentionally unconditional so that the diffusion mechanics can be tested separately. Text conditioning and a shared multimodal interface are later milestones.
 
 For the current image model, image dimensions must be divisible by 4 and training images should be normalized to the range [-1, 1].
+
+## Web application prototype
+
+The repository root now includes `index.html`, the GitHub Pages entry point for the Japanese Luminous workspace.
+
+- Responsive workspace UI for general problem-solving
+- Eight specialist perspectives: logic, mathematics/statistics, evidence review, domain expertise, red-team critique, risk, creative exploration, and synthesis
+- A visible review flow: problem definition → individual perspectives → cross-review → synthesis and next verification step
+- Domain selection for business, education, finance, science, space, creative work, and daily tasks
+
+### Important implementation status
+
+The current page is a **local interaction and workflow prototype**. Its specialist cards and review steps are generated from deterministic browser-side templates. It does **not** currently connect to independent AI models, web search, live financial data, or a server-side inference backend. It must not be represented as a real multi-model debate or as verified factual advice. Connecting actual specialist models requires a backend, model/runtime choices, and a safe way to manage credentials; secrets must never be placed in browser JavaScript or a public GitHub repository.
+
+GitHub Pages can host the static interface, but it cannot run a persistent Python/PyTorch inference service. The existing Python model remains a separate research implementation and is not yet connected to this page.
