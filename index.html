@@ -435,16 +435,27 @@ function specialized(d){
  };return map[d]||map.daily
 }
 const HISTORY_KEY="luminous-analysis-history-v1";
+let currentConversationId=null;
 function readHistory(){try{const value=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.question==="string"&&typeof x.report==="string"):[]}catch{return []}}
-function saveHistory(item){let items=[item,...readHistory()].slice(0,50);let saved=false;while(items.length&&!saved){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(items));saved=true}catch(error){items.pop()}}if(saved)renderHistory();else throw new Error("履歴を保存できません。ブラウザーの保存容量を確認してください。")}
+function saveHistory(item){
+ const items=readHistory();
+ const index=items.findIndex(x=>x.id&&x.id===item.id);
+ if(index>=0)items[index]={...items[index],...item};
+ else items.unshift(item);
+ items.sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+ let saved=false,trimmed=items.slice(0,50);
+ while(trimmed.length&&!saved){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(trimmed));saved=true}catch(error){trimmed.pop()}}
+ if(saved)renderHistory();else throw new Error("履歴を保存できません。ブラウザーの保存容量を確認してください。")
+}
 function renderHistory(){
  const root=$("#historyList");if(!root)return;
  const items=readHistory();root.replaceChildren();
- if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="分析履歴はまだありません。";root.append(empty);return}
- items.forEach((item,index)=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=item.question.replace(/\\s+/g," ").slice(0,72);button.setAttribute("aria-label","会話を開く："+item.question);wrap.append(button);root.append(wrap)})
+ if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="会話履歴はまだありません。";root.append(empty);return}
+ items.forEach((item,index)=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=(item.title||item.question).replace(/\\s+/g," ").slice(0,72);button.setAttribute("aria-label","会話を開く："+item.question);if(item.id===currentConversationId)button.classList.add("active");wrap.append(button);root.append(wrap)})
 }
 function restoreHistory(item){
- $("#question").value=item.question;$("#domain").value=item.domain||"auto";
+ currentConversationId=item.id||null;
+ $("#question").value="";$("#domain").value=item.domain||"auto";
  $("#empty").style.display="none";$("#result").classList.add("show");
  $("#problem").textContent="保存済みの分析履歴\\n"+new Date(item.createdAt||Date.now()).toLocaleString("ja-JP")+"\\n分析領域："+(names[item.domain]||"日常・その他")+"\\n使用モデル："+(item.model||"記録なし");
  $("#expertViews").textContent=item.analysis||"この履歴には初期分析が保存されていません。";
@@ -453,9 +464,10 @@ function restoreHistory(item){
  $("#final").textContent=item.synthesis||item.report;
  $("#final").style.whiteSpace="pre-wrap";
  $("#limits").textContent=item.notice||"これは過去の分析結果です。最新情報を反映するには再分析してください。";
- window.lastReport=item.report;$("#result").scrollIntoView({behavior:"smooth",block:"start"});
+ window.lastReport=item.report;renderHistory();$("#result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function reset(){
+ currentConversationId=null;renderHistory();
  $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
  $("#empty").style.display="block";$("#empty").textContent="課題を入力すると、端末内AIが分析・批判的レビュー・統合を実行します。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
@@ -626,7 +638,12 @@ async function render(){
  try{
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
   const research=($("#includeResearch")?.checked&&selectedResearch.length)?selectedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+String(item.snippet||"").slice(0,650)+"\n出典URL: "+item.url).join("\n\n").slice(0,10500):"";
-  const data=await window.runLocalAIAnalysis(q,$("#domain").value,(stage)=>{button.textContent=stage},(delta)=>{$("#empty").style.display="block";$("#empty").textContent+=$("#empty").textContent==="この端末のAIモデルが回答を生成しています…"?delta:delta},research);
+  const existing=readHistory().find(item=>item.id===currentConversationId);
+  const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-8):[];
+  const conversationContext=previousTurns.length
+   ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+turn.content).join("\\n")+"\\n今回のユーザーの質問："+q
+   :q;
+  const data=await window.runLocalAIAnalysis(conversationContext,$("#domain").value,(stage)=>{button.textContent=stage},(delta)=>{$("#empty").style.display="block";$("#empty").textContent+=$("#empty").textContent==="この端末のAIモデルが回答を生成しています…"?delta:delta},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
@@ -638,7 +655,12 @@ async function render(){
   $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
   window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+(research?"\\n\\n【分析に渡した参照資料】\\n"+webResearchItems.filter(item=>item.selected!==false).map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n"+item.url).join("\\n"):"")+"\\n\\n注意："+(data.notice||"AI生成結果です。");
-  try{saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""})}catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
+  try{
+   const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
+   const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
+   saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""});
+   currentConversationId=id;renderHistory();
+  }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){$("#empty").textContent="AI分析を完了できませんでした。端末内AIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
  finally{button.disabled=false;button.textContent=original}
