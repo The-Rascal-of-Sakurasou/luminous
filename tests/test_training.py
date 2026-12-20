@@ -1,6 +1,7 @@
 import torch
 import pytest
 
+from luminous.bpe_tokenizer import ByteBPETokenizer
 from luminous.model import LuminousLanguageModel, ModelConfig
 from luminous.training import (
     TrainingConfig,
@@ -50,6 +51,16 @@ def test_encode_text_file_reads_utf8(tmp_path):
     path.write_text("日本語 luminous", encoding="utf-8")
     tokens = encode_text_file(path)
     assert tokens.tolist() == list("日本語 luminous".encode("utf-8"))
+
+
+def test_encode_text_file_with_bpe_tokenizer(tmp_path):
+    path = tmp_path / "sample-bpe.txt"
+    text = "日本語の文章。日本語の文章。"
+    path.write_text(text, encoding="utf-8")
+    tokenizer = ByteBPETokenizer.train(text, vocab_size=280)
+    tokens = encode_text_file(path, tokenizer)
+    assert tokenizer.decode(tokens.tolist()) == text
+    assert tokens.dtype == torch.long
 
 
 def test_training_runs_and_saves_loadable_checkpoint(tmp_path):
