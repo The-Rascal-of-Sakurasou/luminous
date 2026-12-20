@@ -71,3 +71,16 @@ ChatGPT・Claude・Gemini級の性能を、個人の無料環境だけで一か�
 5. 再現可能な日本語ベンチマークの整備
 6. 学習データの品質・利用許諾・安全性の検証
 7. モデルの拡張と性能改善
+
+
+## Experimental image-generation branch
+
+The repository now also contains an independent, unconditional image-generation research baseline:
+
+- `src/luminous/image_model.py`: timestep-conditioned convolutional U-Net that predicts noise
+- `src/luminous/diffusion.py`: DDPM forward noising, denoising loss, and sampling loop
+- `tests/test_image_generation.py`: shape, loss, and sampling tests
+
+This is **not yet prompt-to-image generation**. It does not understand text prompts and will not produce useful images until trained on a suitable, permitted image dataset. The first stage is intentionally unconditional so that the diffusion mechanics can be tested separately. Text conditioning and a shared multimodal interface are later milestones.
+
+For the current image model, image dimensions must be divisible by 4 and training images should be normalized to the range [-1, 1].
