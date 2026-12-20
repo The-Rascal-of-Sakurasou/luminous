@@ -604,6 +604,7 @@ function specialized(d){
 const HISTORY_KEY="luminous-analysis-history-v1";
 const PROJECTS_KEY="luminous-projects-v1";
 let currentConversationId=null;
+let analysisInProgress=false;
 let currentProjectId=null;
 function readProjects(){try{const value=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");return Array.isArray(value)?value.filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"):[]}catch{return []}}
 function writeProjects(items){localStorage.setItem(PROJECTS_KEY,JSON.stringify(items.slice(0,40)))}
@@ -849,12 +850,16 @@ $("#question")?.addEventListener("input",()=>{invalidateResearchResults();update
 $("#researchSource")?.addEventListener("change",invalidateResearchResults);
 
 async function render(){
+ if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}
  $("#question").setCustomValidity("");
  if(!window.localAIEngine){showAppError(new Error("端末内AIを準備してください。モデルが未取得の場合は、初回の取得にインターネット接続と空き容量が必要です。"));return}
+ analysisInProgress=true;
  const button=$("#analyze"), original=button.textContent;
+ const followupButton=$("#sendFollowup"), followupOriginal=followupButton?.textContent||"送信　↑";
  button.disabled=true;button.textContent="端末内AIが分析中…";
+ if(followupButton){followupButton.disabled=true;followupButton.textContent="回答を生成中…";}
  $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが回答を生成しています…";
  try{
   // Automatically retrieve public sources for every analysis; no manual search action is required.
@@ -908,7 +913,11 @@ async function render(){
   }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){$("#empty").textContent="AI分析を完了できませんでした。端末内AIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
- finally{button.disabled=false;button.textContent=original}
+ finally{
+  analysisInProgress=false;
+  button.disabled=false;button.textContent=original;
+  if(followupButton){followupButton.disabled=false;followupButton.textContent=followupOriginal}
+ }
 }
 function updateAIStatus(state){
  const el=$("#aiStatus");if(!el)return;
@@ -933,7 +942,7 @@ document.addEventListener("click",event=>{
    const projects=readProjects(),project=projects.find(item=>item.id===currentProjectId);if(!project)return;
    project.instructions=$("#projectInstructions").value.trim().slice(0,1200);writeProjects(projects);button.textContent="保存しました";return;
   }
-  if(button.id==="sendFollowup"){const value=$("#followupQuestion").value.trim();if(!value)return;$("#question").value=value;render().catch(showAppError);return}
+  if(button.id==="sendFollowup"){if(analysisInProgress)return;const value=$("#followupQuestion").value.trim();if(!value)return;$("#question").value=value;render().catch(showAppError);return}
   if(button.id==="analyze"){render().catch(showAppError);return}
   if(button.id==="searchWeb"){searchPublicInformation().catch(showAppError);return}
   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
