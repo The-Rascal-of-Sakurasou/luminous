@@ -175,13 +175,13 @@ For the current image model, image dimensions must be divisible by 4 and trainin
 
 ## Local browser inference (no AI server)
 
-The web application uses WebLLM with the `Qwen2.5-1.5B-Instruct-q4f32_1-MLC` model. Inference runs in the user's browser on the local device through WebGPU. The application does not send prompts to an AI inference server and has no AI server URL or API-key setting.
+The web application uses WebLLM with the compact `Qwen2.5-0.5B-Instruct` model (q4f32 on Intel GPUs and q4f16 on supported non-Intel GPUs). Inference runs in the user's browser on the local device through WebGPU. The application does not send prompts to an AI inference server and has no AI server URL or API-key setting.
 
-- The first model setup requires an internet connection to load the WebLLM runtime and download model files. The app now tries the smaller Qwen2.5 1.5B model first; the 3B model is only a fallback. A preconnect hint reduces connection setup delay to the runtime CDN. Cached model files are reused when the browser storage remains available.
+- The first model setup requires an internet connection to load the WebLLM runtime and download the Qwen2.5 0.5B model files. There is no larger-model fallback, avoiding extra model downloads. A preconnect hint reduces connection setup delay to the runtime CDN. Cached model files are reused when the browser storage remains available.
 - Model weights are cached by the browser/runtime where supported. Browser storage may be cleared or evicted; offline availability after a restart is therefore not guaranteed on every device.
 - Once the model is loaded, inference is performed on-device. A supported WebGPU browser and sufficient device memory are required.
 - Devices without WebGPU cannot run this model in the current web app. There is intentionally no remote AI fallback.
-- The default model is a compact 1.5B-parameter model, not a frontier-scale system. A 3B model is attempted only as a fallback if the lightweight model cannot initialize. Its Japanese reasoning, factual reliability, and speed vary by device and task.
+- The default model is a compact 0.5B-parameter model, not a frontier-scale system. Smaller size reduces download and memory requirements but also limits Japanese reasoning and complex-task performance. Its Japanese reasoning, factual reliability, and speed vary by device and task.
 - The three analysis stages use the same local model with different instructions. They are not independent experts or independent models.
 
 The WebLLM JavaScript runtime is loaded from a public package CDN and model artifacts are obtained on first setup. This is distribution of software/model files, not remote inference: prompts are processed locally after loading. The GitHub Pages host serves static app files only.
@@ -332,9 +332,9 @@ National Diet Library API guidance: https://ndlsearch.ndl.go.jp/help/api
 
 ## Faster local AI startup
 
-The browser worker now tries Qwen2.5 1.5B first instead of downloading and initializing the 3B model first. The 3B model is retained only as a fallback if the smaller model cannot initialize. A connection preconnect hint is provided for the WebLLM runtime CDN, and the service worker cache version is advanced so the updated worker is fetched. Model artifacts remain managed by WebLLM and are reused from browser storage when available. First-time setup still requires downloading the runtime and model files; actual time depends on connection speed, browser cache state, GPU, and device memory. This reduces the default startup workload but cannot guarantee a specific startup time.
+The browser worker uses Qwen2.5 0.5B only, without a larger fallback. A connection preconnect hint is provided for the WebLLM runtime CDN, and the service worker cache version is advanced so the updated worker is fetched. Model artifacts remain managed by WebLLM and are reused from browser storage when available. First-time setup still requires downloading the runtime and model files; actual time depends on connection speed, browser cache state, GPU, and device memory. The app does not initialize the model or download model data merely because the page opens; preparation begins when the user requests AI or presses the preparation button.
 
 
 ## Compact browser AI model
 
-The browser worker now uses only `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` or its q4f32 variant on Intel GPUs. The previous 1.5B default and 3B fallback are removed to avoid large model downloads and duplicate model storage. This reduces the model footprint and inference memory, with a trade-off in Japanese reasoning quality and complex task performance. Generation length and research-context input limits are also reduced to constrain runtime memory. First-time setup still downloads the WebLLM runtime and the selected model; browser storage eviction can require downloading it again.
+The browser worker uses only `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` or its q4f32 variant on Intel GPUs. The previous 1.5B default and 3B fallback are removed to avoid large model downloads and duplicate model storage. Generation is capped at 360 tokens (240 on a repetition-recovery retry), and the research context passed to the model is bounded to reduce response time and runtime memory. This trades some answer depth for lower latency. First-time setup still downloads the WebLLM runtime and selected model; browser storage eviction can require downloading it again.
