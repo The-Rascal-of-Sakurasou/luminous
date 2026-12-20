@@ -291,3 +291,21 @@ The browser workspace includes a no-key public-information search panel. It curr
 Google and Bing buttons open their search pages in a new tab. They do not scrape or import those search results: ordinary browser pages cannot be read cross-origin by this static app. Broad web-engine search integration would require a browser-compatible public API with suitable CORS and terms, or a server-side proxy; this project intentionally has no AI or search proxy server. The Wikipedia integration is therefore a useful first source connector, not a comprehensive web search engine.
 
 Search requires an internet connection. It does not run offline. Search results and snippets are not proof of correctness or freshness; verify important claims against the linked original pages and primary sources. The local AI receives the selected research snippets and their URLs but does not independently verify that the pages support every generated claim.
+
+
+## Multi-source research
+
+The static browser app searches public metadata services directly, without an application server or API key:
+- Japanese Wikipedia MediaWiki search API for encyclopedia articles.
+- Crossref REST API for scholarly publication metadata (titles, authors, journal, publication date, DOI).
+- Europe PMC REST API for biomedical and life-science literature metadata and available abstracts.
+- Automatic mode searches Wikipedia and Crossref, and adds Europe PMC when the query contains selected science/biomedical terms. Users can also select encyclopedia, academic, or biomedical search explicitly.
+
+Search requests require internet access. The browser sends the search query to selected public providers; user prompts are not sent to an AI inference server. Retrieved records are displayed with provider labels and links, and a bounded selection of metadata/snippets is passed to the on-device model as unverified reference material. Abstract availability and content depend on provider records; metadata is not equivalent to full-text access. Google and Bing links open their search pages and are not scraped by this app.
+
+Provider documentation:
+- Wikipedia MediaWiki API: https://www.mediawiki.org/wiki/API:Search
+- Crossref REST API: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+- Europe PMC REST API: https://dev.europepmc.org/RestfulWebService
+
+Search results are discovery aids, not independent verification. Check the linked source, publication date, corrections/retractions, and primary material before relying on claims.
