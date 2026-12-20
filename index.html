@@ -316,7 +316,9 @@ document.addEventListener("click",event=>{
    else button.textContent="この環境ではコピーできません";
    return;
   }
-  if(button.id==="saveAIEndpoint"){saveAIEndpoint();return}\n  if(button.id==="testAIConnection"){testAIConnection();return}\n  if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
+  if(button.id==="saveAIEndpoint"){saveAIEndpoint();return}
+  if(button.id==="testAIConnection"){testAIConnection();return}
+  if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
   if(button.id==="showPrinciples"){alert("LUMINOUSの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 反対意見と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
   if(button.id==="exportHistory"){
    const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));
