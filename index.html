@@ -627,7 +627,7 @@ async function searchWikipedia(q){
  if(!response.ok)throw new Error("Wikipedia HTTP "+response.status);
  const data=await response.json(),hits=data?.query?.search;
  if(!Array.isArray(hits))throw new Error("Wikipediaの応答形式が不正です");
- return hits.map(item=>({source:"Wikipedia",title:String(item.title||"タイトル不明"),snippet:cleanSearchText(item.snippet),url:"https://ja.wikipedia.org/?curid="+encodeURIComponent(item.pageid),date:formatResearchDate(item.timestamp),kind:"百科事典"}));
+ return hits.map(item=>{const evidenceText=cleanSearchText(item.snippet);return {source:"Wikipedia",title:String(item.title||"タイトル不明"),snippet:evidenceText,evidenceText,url:"https://ja.wikipedia.org/?curid="+encodeURIComponent(item.pageid),date:formatResearchDate(item.timestamp),kind:"百科事典"};});
 }
 async function searchCrossref(q){
  const params=new URLSearchParams({"query.bibliographic":q,rows:"8",select:"DOI,title,author,published,created,container-title,URL,type"});
@@ -665,7 +665,7 @@ async function searchOpenAlex(q){
   const abstract=openAlexAbstract(item.abstract_inverted_index);
   const access=item.open_access?.is_oa?"オープンアクセス":"公開状態は要確認";
   const url=doi||item.id||"https://openalex.org/";
-  return {source:"OpenAlex",title:String(item.title),snippet:[abstract,authors,journal,access,(typeof item.cited_by_count==="number"?"被引用数："+item.cited_by_count:"")].filter(Boolean).join(" ・ ").slice(0,1800),url,date:item.publication_date||String(item.publication_year||""),kind:"学術論文・研究情報",doi:doi.replace(/^https?:\/\/doi.org\//,"")};
+  return {source:"OpenAlex",title:String(item.title),snippet:[abstract,authors,journal,access,(typeof item.cited_by_count==="number"?"被引用数："+item.cited_by_count:"")].filter(Boolean).join(" ・ ").slice(0,1800),evidenceText:abstract,url,date:item.publication_date||String(item.publication_year||""),kind:"学術論文・研究情報",doi:doi.replace(/^https?:\/\/doi.org\//,"")};
  });
 }
 async function searchEuropePmc(q){
@@ -676,7 +676,7 @@ async function searchEuropePmc(q){
  if(!Array.isArray(items))throw new Error("Europe PMCの応答形式が不正です");
  return items.filter(x=>x.title).map(item=>{
   const url=item.pmcid?"https://europepmc.org/articles/"+encodeURIComponent(item.pmcid):item.doi?"https://doi.org/"+item.doi:item.pmid?"https://pubmed.ncbi.nlm.nih.gov/"+item.pmid+"/":"https://europepmc.org/";
-  return {source:"Europe PMC",title:String(item.title),snippet:[item.abstractText||"",item.authorString||"",item.journalTitle||""].filter(Boolean).join(" ・ ").slice(0,1300),url,date:item.firstPublicationDate||"",kind:"医学・生命科学論文",doi:item.doi||""};
+  return {source:"Europe PMC",title:String(item.title),snippet:[item.abstractText||"",item.authorString||"",item.journalTitle||""].filter(Boolean).join(" ・ ").slice(0,1300),evidenceText:String(item.abstractText||"").slice(0,1100),url,date:item.firstPublicationDate||"",kind:"医学・生命科学論文",doi:item.doi||""};
  });
 }
 async function searchWikidata(q){
@@ -685,7 +685,7 @@ async function searchWikidata(q){
  if(!response.ok)throw new Error("Wikidata HTTP "+response.status);
  const data=await response.json(),items=data?.search;
  if(!Array.isArray(items))throw new Error("Wikidataの応答形式が不正です");
- return items.map(item=>({source:"Wikidata",title:String(item.label||item.id||"名称不明"),snippet:String(item.description||"説明なし"),url:"https://www.wikidata.org/wiki/"+encodeURIComponent(item.id),date:"",kind:"構造化知識データ"}));
+ return items.map(item=>({source:"Wikidata",title:String(item.label||item.id||"名称不明"),snippet:String(item.description||"説明なし"),evidenceText:String(item.description||"").slice(0,350),url:"https://www.wikidata.org/wiki/"+encodeURIComponent(item.id),date:"",kind:"構造化知識データ"}));
 }
 async function searchOpenLibrary(q){
  const params=new URLSearchParams({q,limit:"8",fields:"key,title,author_name,first_publish_year,first_sentence,edition_count"});
@@ -693,7 +693,7 @@ async function searchOpenLibrary(q){
  if(!response.ok)throw new Error("Open Library HTTP "+response.status);
  const data=await response.json(),items=data?.docs;
  if(!Array.isArray(items))throw new Error("Open Libraryの応答形式が不正です");
- return items.filter(x=>x.key&&x.title).map(item=>({source:"Open Library",title:String(item.title),snippet:[(item.author_name||[]).slice(0,3).join(", "),item.first_publish_year,item.edition_count?"版数："+item.edition_count:"",Array.isArray(item.first_sentence)?item.first_sentence[0]:item.first_sentence].filter(Boolean).join(" ・ ").slice(0,900),url:"https://openlibrary.org"+item.key,date:item.first_publish_year||"",kind:"書籍カタログ"}));
+ return items.filter(x=>x.key&&x.title).map(item=>{const firstSentence=Array.isArray(item.first_sentence)?item.first_sentence[0]:item.first_sentence;return {source:"Open Library",title:String(item.title),snippet:[(item.author_name||[]).slice(0,3).join(", "),item.first_publish_year,item.edition_count?"版数："+item.edition_count:"",firstSentence].filter(Boolean).join(" ・ ").slice(0,900),evidenceText:String(firstSentence||"").slice(0,700),url:"https://openlibrary.org"+item.key,date:item.first_publish_year||"",kind:"書籍カタログ"};});
 }
 async function searchInternetArchive(q){
  const params=new URLSearchParams({q:"("+q+") AND mediatype:(texts OR movies OR audio)",fl:"identifier,title,description,year,creator,mediatype",rows:"8",page:"1",output:"json"});
@@ -701,7 +701,7 @@ async function searchInternetArchive(q){
  if(!response.ok)throw new Error("Internet Archive HTTP "+response.status);
  const data=await response.json(),items=data?.response?.docs;
  if(!Array.isArray(items))throw new Error("Internet Archiveの応答形式が不正です");
- return items.filter(x=>x.identifier&&x.title).map(item=>({source:"Internet Archive",title:String(item.title),snippet:[item.creator,item.year,item.mediatype,typeof item.description==="string"?item.description:Array.isArray(item.description)?item.description[0]:""].filter(Boolean).join(" ・ ").slice(0,1000),url:"https://archive.org/details/"+encodeURIComponent(item.identifier),date:item.year||"",kind:"公開アーカイブ"}));
+ return items.filter(x=>x.identifier&&x.title).map(item=>{const description=typeof item.description==="string"?item.description:Array.isArray(item.description)?item.description[0]:"";return {source:"Internet Archive",title:String(item.title),snippet:[item.creator,item.year,item.mediatype,description].filter(Boolean).join(" ・ ").slice(0,1000),evidenceText:String(description||"").slice(0,700),url:"https://archive.org/details/"+encodeURIComponent(item.identifier),date:item.year||"",kind:"公開アーカイブ"};});
 }
 async function searchPublicInformation(options={}){
  const q=String(options.question||$("#question")?.value.trim()||"").trim();
@@ -785,17 +785,18 @@ async function render(){
    const limit=source==="OpenAlex"||source==="Crossref"?4:source==="Wikipedia"?3:2;
    balancedResearch.push(...matches.slice(0,limit));
   }
-  // Keep complete source records within the worker's context budget so citation numbers never point to truncated records.
+  // Only pass sources with actual descriptive text or an abstract. Bibliographic-only metadata is not evidence.
+  const evidenceResearch=balancedResearch.filter(item=>typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=50);
   const researchForAI=[];
   let researchLength=0;
-  for(const item of balancedResearch.slice(0,16)){
-   const record={...item};
-   const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n概要: "+String(record.snippet||"概要なし").slice(0,480)+"\n出典URL: "+record.url;
-   if(researchLength+block.length+2>5400)continue;
+  for(const item of evidenceResearch.slice(0,16)){
+   const record={...item,evidenceText:item.evidenceText.trim().slice(0,650)};
+   const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n本文抜粋: "+record.evidenceText+"\n出典URL: "+record.url;
+   if(researchLength+block.length+2>4200)continue;
    researchForAI.push(record);
    researchLength+=block.length+2;
   }
-  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n概要: "+String(item.snippet||"概要なし").slice(0,480)+"\n出典URL: "+item.url).join("\n\n");
+  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-8):[];
   const conversationContext=previousTurns.length
@@ -812,7 +813,7 @@ async function render(){
   $("#final").textContent=data.synthesis;
   $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
-  window.lastReport="課題："+q+"\n領域："+names[d]+"\nモデル："+data.model+"\n\n【多角的な初期分析】\n"+data.analysis+"\n\n【批判的レビュー】\n"+data.critique+"\n\n【統合回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+balancedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
+  window.lastReport="課題："+q+"\n領域："+names[d]+"\nモデル："+data.model+"\n\n【多角的な初期分析】\n"+data.analysis+"\n\n【批判的レビュー】\n"+data.critique+"\n\n【統合回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
   try{
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
