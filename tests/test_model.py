@@ -60,3 +60,15 @@ def test_rejects_sequence_longer_than_context():
 def test_config_requires_divisible_embedding_size():
     with pytest.raises(ValueError):
         ModelConfig(n_embd=15, n_head=2)
+
+
+def test_generation_rejects_token_ids_outside_vocabulary():
+    model = tiny_model()
+    with pytest.raises(ValueError):
+        model.generate(torch.tensor([[1, 32]]), max_new_tokens=1)
+
+
+def test_generation_rejects_non_integer_token_tensor():
+    model = tiny_model()
+    with pytest.raises(ValueError):
+        model.generate(torch.tensor([[1.0, 2.0]]), max_new_tokens=1)
