@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<title>LUMINOUS — Universal Intelligence</title>
+<meta name="description" content="専門分野の視点を統合し、根拠と不確実性を確認しながら問題解決を支援する知能ワークスペース。">
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101827;--panel2:#141f31;--line:#253249;--muted:#91a0b8;--text:#edf3ff;--cyan:#80d8e8;--violet:#a99aff;--green:#8fe0bd;--amber:#f0ca85}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 55% -20%,#1d3150 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.65 Inter,"Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif}
+button,textarea{font:inherit}button{cursor:pointer;color:inherit}.app{min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}
+.sidebar{border-right:1px solid var(--line);background:#0b1220cc;padding:22px 16px;display:flex;flex-direction:column;gap:22px}.brand{display:flex;align-items:center;gap:11px;padding:3px 7px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#8ce4e9,#8e83ff);display:grid;place-items:center;color:#08101c;font-weight:900;box-shadow:0 0 28px #7dd9e744}.brand strong{letter-spacing:.22em;font-size:15px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.15em}.new{border:1px solid #456078;background:#16263a;border-radius:12px;padding:11px;text-align:left}.new:hover,.nav button:hover{background:#1b2a40}.nav-label{color:#71819b;font-size:10px;letter-spacing:.16em;padding:0 9px;margin:8px 0}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;text-align:left;border-radius:9px;padding:9px 10px;color:#b9c6d9}.nav button.active{background:#1c2c42;color:#fff}.side-note{margin-top:auto;border:1px solid var(--line);background:#101a2a;border-radius:12px;padding:12px;color:var(--muted);font-size:12px}.side-note b{color:var(--green);display:block;margin-bottom:4px}
+main{min-width:0;max-width:1500px;width:100%;margin:auto;padding:30px clamp(18px,4vw,58px) 60px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:40px}.eyebrow{font-size:11px;letter-spacing:.2em;color:var(--cyan);font-weight:700}.status{font-size:11px;color:var(--amber);border:1px solid #655338;background:#292317;border-radius:30px;padding:5px 10px}.hero{max-width:850px;margin:0 auto 30px;text-align:center}.hero h1{font-size:clamp(34px,6vw,62px);letter-spacing:.07em;line-height:1.12;margin:10px 0 15px;font-weight:650}.hero h1 span{background:linear-gradient(90deg,#d8faff,#9db7ff,#c5adff);color:transparent;background-clip:text}.hero p{color:#a8b6ca;margin:0 auto;max-width:680px}.input-card{max-width:900px;margin:0 auto;border:1px solid #34445d;background:linear-gradient(145deg,#131f31,#0e1726);border-radius:19px;padding:16px;box-shadow:0 22px 80px #0005}.input-card:focus-within{border-color:#6baabd;box-shadow:0 0 0 3px #6baabd20,0 22px 80px #0005}.input-card textarea{width:100%;min-height:112px;resize:vertical;background:transparent;border:0;outline:0;color:var(--text);font-size:16px;padding:7px}.input-card textarea::placeholder{color:#71819a}.input-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.select-wrap{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}.select-wrap select{background:#172438;border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--text)}.primary{border:0;border-radius:10px;padding:10px 18px;background:linear-gradient(100deg,#8bdde7,#9c9aff);color:#08101c;font-weight:800}.primary:hover{filter:brightness(1.08)}.hint{text-align:center;color:#75849b;font-size:11px;margin:11px 0 34px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:30px 0 13px}.section-head h2{font-size:15px;margin:0;letter-spacing:.04em}.section-head p{font-size:11px;color:var(--muted);margin:0}.agents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.agent{border:1px solid var(--line);border-radius:13px;background:#101a29;padding:13px;min-height:105px}.agent-top{display:flex;align-items:center;gap:9px;margin-bottom:8px}.agent-icon{width:29px;height:29px;border-radius:9px;background:#1e3045;display:grid;place-items:center;color:var(--cyan);font-size:14px}.agent strong{font-size:12px}.agent small{display:block;color:var(--muted);font-size:10px}.agent p{font-size:11px;color:#9eacc0;margin:0}
+.workspace{max-width:1050px;margin:42px auto 0}.empty{border:1px dashed #34445d;border-radius:16px;padding:25px;text-align:center;color:var(--muted);font-size:13px}.result{display:none}.result.show{display:block}.result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.result-head h2{font-size:18px;margin:0}.pill{border:1px solid var(--line);border-radius:30px;padding:4px 9px;color:var(--muted);font-size:10px}.phase{border:1px solid var(--line);background:#101a29;border-radius:14px;margin:10px 0;overflow:hidden}.phase summary{cursor:pointer;padding:13px 15px;font-weight:700;font-size:13px;list-style:none;display:flex;justify-content:space-between}.phase summary:after{content:"＋";color:var(--cyan)}.phase[open] summary:after{content:"−"}.phase-content{padding:0 15px 15px;color:#b4c0d2;font-size:13px}.expert-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.expert-card{border:1px solid #2a3a51;background:#111d2d;border-radius:11px;padding:12px}.expert-card b{font-size:12px;color:#c8d9f1}.expert-card p{margin:7px 0 0;font-size:12px;color:#aab8ca}.final-card{border:1px solid #496276;background:linear-gradient(145deg,#14263a,#111a2b);border-radius:16px;padding:18px;margin-top:13px}.final-card h3{margin:0 0 10px;color:#d6f8fa;font-size:16px}.final-card p{margin:7px 0;color:#c1ccdc;font-size:13px}.disclaimer{color:#8191a8;font-size:11px;margin-top:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.secondary{border:1px solid var(--line);background:#172337;border-radius:9px;padding:8px 12px;font-size:12px}.secondary:hover{background:#21324a}.footer{border-top:1px solid var(--line);margin-top:55px;padding-top:17px;color:#71819a;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{display:none}main{padding-top:20px}.agents{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.hero{margin-bottom:22px}.hero h1{font-size:36px}.agents{grid-template-columns:1fr 1fr}.agent{padding:10px}.expert-grid{grid-template-columns:1fr}.input-card textarea{min-height:95px}.topbar{margin-bottom:28px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="logo">L</div><div><strong>LUMINOUS</strong><small>UNIVERSAL INTELLIGENCE</small></div></div>
+  <button class="new" id="newSession">＋　新しい分析を開始</button>
+  <div><div class="nav-label">WORKSPACE</div><nav class="nav"><button class="active">◈　統合インテリジェンス</button><button id="showCouncil">◎　専門AI評議会</button><button id="showPrinciples">◇　検証原則</button></nav></div>
+  <div><div class="nav-label">DOMAINS</div><nav class="nav"><button data-domain="business">▦　仕事・経営</button><button data-domain="study">▤　勉強・教育</button><button data-domain="finance">↗　投資・金融</button><button data-domain="science">⚛　科学・研究</button><button data-domain="space">✦　宇宙開発</button><button data-domain="creative">✧　創作・趣味</button></nav></div>
+  <div class="side-note"><b>開発ステータス：初期プロトタイプ</b>現在は専門家の観点を組み合わせる画面と分析フローを実装しています。外部AIモデル・最新データソースは未接続です。</div>
+</aside>
+<main>
+  <div class="topbar"><div class="eyebrow">THINK BEYOND THE OBVIOUS</div><div class="status">● EXPERIMENTAL BUILD</div></div>
+  <section class="hero">
+    <div class="eyebrow">ONE QUESTION. MANY MINDS.</div>
+    <h1><span>考える力を、統合する。</span></h1>
+    <p>一つの答えを急がず、異なる専門分野の視点から検討する。<br>根拠・反論・不確実性を整理し、次の一歩を明確にします。</p>
+  </section>
+  <section class="input-card">
+    <textarea id="question" placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。&#10;例：月面基地の電力システムを設計する際、検討すべき要素は？"></textarea>
+    <div class="input-bottom">
+      <div class="select-wrap"><span>分析領域</span><select id="domain"><option value="auto">自動判定</option><option value="business">仕事・経営</option><option value="study">勉強・教育</option><option value="finance">投資・金融</option><option value="science">科学・研究</option><option value="space">宇宙開発</option><option value="creative">創作・趣味</option><option value="daily">日常・その他</option></select></div>
+      <button class="primary" id="analyze">専門AI評議会で分析　→</button>
+    </div>
+  </section>
+  <div class="hint">入力内容はこのブラウザー内で処理されます。現段階では外部AIへの送信・実AIモデルによる回答生成は行いません。</div>
+  <section id="council">
+    <div class="section-head"><div><h2>THE INTELLIGENCE COUNCIL</h2><p>異なる役割の専門エージェントが、別々の観点から検討します。</p></div><span class="pill">8 SPECIALISTS</span></div>
+    <div class="agents">
+      <div class="agent"><div class="agent-top"><div class="agent-icon">⌘</div><div><strong>論理・推論AI</strong><small>LOGIC & REASONING</small></div></div><p>前提、論理構造、結論の整合性を点検。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">∑</div><div><strong>数学・統計AI</strong><small>MATH & STATISTICS</small></div></div><p>数値、計算、確率、モデルの妥当性を確認。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">⌕</div><div><strong>情報検証AI</strong><small>EVIDENCE REVIEW</small></div></div><p>根拠の有無、情報の鮮度、確認事項を整理。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">⚙</div><div><strong>専門領域AI</strong><small>DOMAIN EXPERT</small></div></div><p>質問に応じた専門分野の論点を抽出。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">⌁</div><div><strong>反対意見AI</strong><small>RED TEAM</small></div></div><p>見落とし、反例、失敗条件を探す。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">◉</div><div><strong>リスク評価AI</strong><small>RISK ANALYSIS</small></div></div><p>不確実性、損失、実行上の危険を確認。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">✧</div><div><strong>創造・探索AI</strong><small>IDEA EXPLORER</small></div></div><p>別解、新しい組み合わせ、代替案を探索。</p></div>
+      <div class="agent"><div class="agent-top"><div class="agent-icon">◎</div><div><strong>統合・審査AI</strong><small>CHAIR & SYNTHESIS</small></div></div><p>意見の相違を整理し、結論の限界を明示。</p></div>
+    </div>
+  </section>
+  <section class="workspace">
+    <div class="empty" id="empty">課題を入力すると、分析計画・専門家ごとの観点・相互批判・統合結果がここに表示されます。</div>
+    <div class="result" id="result">
+      <div class="result-head"><h2>評議会レポート</h2><span class="pill">LOCAL PROTOTYPE</span></div>
+      <div class="phase" open><details open><summary>01　問題の定義</summary><div class="phase-content" id="problem"></div></details></div>
+      <div class="phase"><details open><summary>02　専門エージェントの個別分析</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
+      <div class="phase"><details open><summary>03　相互レビュー・反論</summary><div class="phase-content" id="critique"></div></details></div>
+      <div class="phase"><details open><summary>04　統合評価・次の検証</summary><div class="phase-content" id="synthesis"></div></details></div>
+      <div class="final-card"><h3>統合レポート — 次に進むための整理</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
+      <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="reset">新しい分析</button></div>
+    </div>
+  </section>
+  <footer class="footer"><span>LUMINOUS · UNIVERSAL INTELLIGENCE</span><span>Evidence first. Uncertainty visible. Human judgment respected.</span></footer>
+</main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const names={business:"仕事・経営",study:"勉強・教育",finance:"投資・金融",science:"科学・研究",space:"宇宙開発",creative:"創作・趣味",daily:"日常・その他"};
+const domainTerms={
+ finance:["投資","株","株価","企業","銘柄","金融","資産","ポートフォリオ","為替","金利","配当"],
+ space:["宇宙","月面","火星","ロケット","衛星","軌道","宇宙船","探査"],
+ science:["研究","科学","実験","仮説","物理","化学","生物","量子","半導体","エネルギー"],
+ business:["会社","経営","事業","仕事","市場","製品","売上","顧客","起業"],
+ study:["勉強","学習","試験","数学","英語","宿題","理解","教育"],
+ creative:["アニメ","映画","小説","音楽","デザイン","創作","ゲーム","趣味"]
+};
+function detectDomain(q,chosen){if(chosen!=="auto")return chosen;let best="daily",score=0;for(const [d,terms] of Object.entries(domainTerms)){const n=terms.reduce((s,t)=>s+(q.includes(t)?1:0),0);if(n>score){score=n;best=d}}return best}
+const profiles={
+ logic:["目的・前提・制約を分離し、結論までの論理の飛躍を点検する。","定義が曖昧なままでは、異なる条件の案を同じ基準で比較してしまう。"],
+ math:["定量化できる指標、必要なデータ、計算方法を先に決める。","入力値の出典・単位・期間が揃わない数値比較は誤った結論につながる。"],
+ evidence:["主張ごとに一次資料・公的統計・査読研究などの根拠を対応させる。","現時点では外部資料を取得していないため、事実認定や最新性の確認は未実施。"],
+ domain:["分野固有の標準、専門用語、実務上の制約を洗い出す。","専門家による確認が必要な規格・法令・安全要件を特定する。"],
+ red:["最も強い反対仮説と、提案が失敗する条件を先に考える。","成功例だけを集める確証バイアスと、見落とされた代替案に注意する。"],
+ risk:["発生可能性だけでなく、影響度・可逆性・早期警戒指標を評価する。","重大な影響がある場合は、小規模な検証と停止条件を設ける。"],
+ idea:["既存案の改善だけでなく、異なる分野の方法を組み合わせた代替案を探索する。","新規性は実現可能性や検証可能性と分けて評価する。"],
+ chair:["各専門家の合意点・不一致点・未検証事項を分けて統合する。","現段階で確定的な最適解を宣言せず、次に集めるべき証拠を明示する。"]
+};
+function specialized(d){
+ const map={
+ finance:["財務諸表・キャッシュフロー・企業価値評価・競争環境・市場価格の前提を分けて調べる。","将来リターンは不確実で、分析結果だけで売買判断を確定できない。"],
+ space:["ミッション要求、軌道・環境条件、質量・電力・熱・通信・冗長性を整理する。","シミュレーションだけでは飛行・運用安全を証明できず、専門家レビューと試験が必要。"],
+ science:["先行研究、仮説、測定可能な予測、再現性、対照条件を整理する。","相関と因果を混同せず、反証可能な実験に落とし込む。"],
+ business:["顧客課題、市場規模、競争優位、費用構造、実行能力を確認する。","市場規模の推計と実際に獲得できる需要は区別する。"],
+ study:["既有知識、つまずきの原因、学習目標、練習とフィードバックを設計する。","理解したつもりを避け、説明・応用・再現で理解度を確かめる。"],
+ creative:["対象者、表現意図、制約、独自性、試作とフィードバックを検討する。","好みは一つの正解に集約できないため、複数案を比較する。"],
+ daily:["目的、使える時間・予算、優先順位、負担や継続性を整理する。","個人の条件が不明な場合、一般論を最適解と断定しない。"]
+ };return map[d]||map.daily
+}
+function render(){
+ const q=$("#question").value.trim();if(!q){$("#question").focus();return}
+ const d=detectDomain(q,$("#domain").value),spec=specialized(d);
+ const order=["logic","math","evidence","domain","red","risk","idea","chair"];
+ const labels=["論理・推論AI","数学・統計AI","情報検証AI",names[d]+" 専門AI","反対意見AI","リスク評価AI","創造・探索AI","統合・審査AI"];
+ $("#empty").style.display="none";$("#result").classList.add("show");
+ $("#problem").innerHTML="<b>入力された課題：</b> "+escapeHTML(q)+"<br><br><b>分析領域：</b> "+names[d]+"<br><b>最初に確定すべきこと：</b> 目的、成功条件、制約、判断に必要な証拠。";
+ $("#expertViews").innerHTML=order.map((k,i)=>{let a=profiles[k];let first=k==="domain"?spec[0]:a[0],second=k==="domain"?spec[1]:a[1];return '<article class="expert-card"><b>'+labels[i]+'</b><p>'+first+'</p><p>確認事項：'+second+'</p></article>'}).join("");
+ $("#critique").innerHTML="<p><b>情報検証AI → 全エージェント：</b> 根拠資料が提示されていないため、専門的な主張を事実として確定しないこと。</p><p><b>反対意見AI → 専門領域AI：</b> 理論上可能な案と、実際に実行可能な案を分け、失敗条件を明記すること。</p><p><b>数学・統計AI → 論理・推論AI：</b> 比較基準を数値化する場合、測定方法・単位・データ期間を統一すること。</p><p><b>リスク評価AI → 統合AI：</b> 不可逆な判断を急がず、低コストで検証できる順に進めること。</p><p class="disclaimer">※このレビューは役割別チェック項目を用いたローカル試作です。独立したAIモデル同士の実際の会話ではありません。</p>";
+ $("#synthesis").innerHTML="<p><b>合意点：</b> 目的と制約を明文化し、根拠を集め、複数案を同じ評価基準で比較する。</p><p><b>意見が分かれうる点：</b> 何を最優先するか（費用・時間・性能・安全性・公平性）は、利用者の価値判断や条件によって変わる。</p><p><b>最適化の進め方：</b> 必須条件を制約として定義し、その条件を満たす候補の中から複数の評価軸で比較する。単一の点数にまとめる場合は重み付けの根拠も公開する。</p>";
+ let next=d==="finance"?"財務データの基準日・一次資料・投資期間・損失許容度を確認する。売買を促す結論ではなく、リスクと選択肢の比較から始める。":d==="space"?"ミッション要求と環境条件を数値化し、質量・電力・熱・通信などの制約表を作成する。":d==="science"?"先行研究を調査し、反証可能な仮説と再現可能な実験計画を定義する。":d==="study"?"到達目標を小さな単位に分解し、説明・演習・応用で理解度を測定する。":d==="business"?"対象顧客への聞き取りや小規模な試作品で、課題と需要を検証する。":"目的・制約・評価指標を明確にし、少数の代替案を作って比較する。";
+ $("#final").innerHTML="<p><b>現時点の結論：</b> 与えられた情報だけでは、唯一の最適解を確定できません。まず目的・制約・評価基準・根拠データを揃える必要があります。</p><p><b>次に行うべき検証：</b> "+next+"</p><p><b>回答の状態：</b> 分析フレームワークを提示。外部根拠の照合・実データ計算・専門家による承認は未実施。</p>";
+ $("#limits").textContent="重要：この画面は専門エージェント協調の初期プロトタイプです。外部AIモデル・ウェブ検索・最新データ・実行環境には接続していません。したがって、ここに表示される内容は検討項目の整理であり、調査済みの専門的結論ではありません。";
+ $("#result").scrollIntoView({behavior:"smooth",block:"start"});
+ window.lastReport="課題："+q+"\n領域："+names[d]+"\n\n合意点：目的・制約・根拠を明確化し複数案を比較する。\n次の検証："+next+"\n\n注意：ローカル試作の分析フレームワーク。外部AI・最新データ未接続。";
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("#analyze").addEventListener("click",render);
+$("#question").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")render()});
+function reset(){ $("#question").value="";$("#result").classList.remove("show");$("#empty").style.display="block";window.scrollTo({top:0,behavior:"smooth"})}
+$("#newSession").addEventListener("click",reset);$("#reset").addEventListener("click",reset);
+$("#copyReport").addEventListener("click",async()=>{if(!window.lastReport)return;try{await navigator.clipboard.writeText(window.lastReport);$("#copyReport").textContent="コピーしました"}catch(e){$("#copyReport").textContent="コピーできませんでした"}});
+document.querySelectorAll("[data-domain]").forEach(b=>b.addEventListener("click",()=>{$("#domain").value=b.dataset.domain;$("#question").focus()}));
+$("#showCouncil").addEventListener("click",()=>$("#council").scrollIntoView({behavior:"smooth"}));
+$("#showPrinciples").addEventListener("click",()=>alert("LUMINOUSの検証原則\n\n1. 事実・推論・予測・意見を分離する\n2. 主張と根拠資料を対応させる\n3. 反対意見と失敗条件を探す\n4. 数値・単位・前提を再確認する\n5. 不明な点は不明と表示する\n6. 重大な判断は人間の確認を必要とする"));
+</script>
+</body>
+</html>
