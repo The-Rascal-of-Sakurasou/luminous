@@ -1,4 +1,4 @@
-const CACHE_NAME = "luminous-shell-v63";
+const CACHE_NAME = "luminous-shell-v64";
 const RUNTIME_CACHE = "luminous-runtime-v1";
 
 // Start navigation network work while the service worker is activating.
