@@ -275,6 +275,8 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 .research-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}
 .research-heading h2{font-size:13px;letter-spacing:.12em;margin:0;color:#315f49}
 .research-heading p{font-size:12px;color:#737b73;margin:4px 0 0}
+.research-source{min-width:220px;max-width:100%;padding:9px 12px;border:1px solid #34445d;border-radius:7px;background:#111b2b;color:var(--text);font:inherit;font-size:12px}
+@media(max-width:560px){.research-source{width:100%;min-height:40px}}
 .research-controls{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 8px}
 .research-link{display:inline-flex;align-items:center;text-decoration:none}
 .research-toggle{display:flex;align-items:center;gap:7px;font-size:12px;color:#50584f;margin:8px 0}
@@ -327,14 +329,15 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <section class="research-panel" id="webResearch" aria-label="Web情報検索">
     <div class="research-heading"><div><h2>WEB INTELLIGENCE</h2><p>公開情報を検索し、出典を確認してローカルAIの分析材料に追加します。</p></div><span class="pill">APIキー不要</span></div>
     <div class="research-controls">
-      <button class="secondary" id="searchWeb">質問を検索</button>
+      <select id="researchSource" aria-label="検索対象" class="research-source"><option value="auto">自動検索（百科事典＋学術情報）</option><option value="encyclopedia">百科事典</option><option value="academic">学術論文</option><option value="biomedical">医学・生命科学</option></select>
+      <button class="secondary" id="searchWeb">複数ソースを検索</button>
       <a class="secondary research-link" id="googleSearch" href="https://www.google.com/search?q=" target="_blank" rel="noopener noreferrer">Googleで検索</a>
       <a class="secondary research-link" id="bingSearch" href="https://www.bing.com/search?q=" target="_blank" rel="noopener noreferrer">Bingで検索</a>
     </div>
     <label class="research-toggle"><input type="checkbox" id="includeResearch" checked> 取得した公開情報をAI分析に含める</label>
-    <div id="researchStatus" class="research-status" role="status" aria-live="polite">検索はオンライン時のみ利用できます。現在はWikipediaの公開検索APIに対応しています。</div>
+    <div id="researchStatus" class="research-status" role="status" aria-live="polite">オンライン時に複数の公開データベースを検索します。</div>
     <div id="researchResults" class="research-results"></div>
-    <div class="research-disclaimer">検索対象は現在Wikipediaの公開記事です。Google・Bingは検索ページを開く機能であり、検索結果の自動取得は行いません。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
+    <div class="research-disclaimer">自動検索ではWikipedia・Crossrefを検索し、科学・医学系の質問ではEurope PMCも追加します。学術APIは論文メタデータや抄録を返すもので、全文取得を保証しません。Google・Bingは検索ページを開く機能です。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
   </section>
   <div class="hint">ローカルAIでは質問を端末内で処理します。初回のモデル取得にはインターネット接続が必要です。</div>
   <section id="council">
@@ -460,36 +463,80 @@ function updateSearchLinks(){
  $("#googleSearch")?.setAttribute("href","https://www.google.com/search?q="+encoded);
  $("#bingSearch")?.setAttribute("href","https://www.bing.com/search?q="+encoded);
 }
+function cleanSearchText(value){
+ const node=document.createElement("div");node.innerHTML=String(value||"");
+ return (node.textContent||"").replace(/\\s+/g," ").trim();
+}
+function formatResearchDate(value){
+ if(!value)return "";
+ const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleDateString("ja-JP");
+}
+async function searchWikipedia(q){
+ const url="https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(q)+"&srnamespace=0&srlimit=5&srprop=snippet%7Ctimestamp&format=json&formatversion=2&origin=*";
+ const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+ if(!response.ok)throw new Error("Wikipedia HTTP "+response.status);
+ const data=await response.json(),hits=data?.query?.search;
+ if(!Array.isArray(hits))throw new Error("Wikipediaの応答形式が不正です");
+ return hits.map(item=>({source:"Wikipedia",title:String(item.title||"タイトル不明"),snippet:cleanSearchText(item.snippet),url:"https://ja.wikipedia.org/?curid="+encodeURIComponent(item.pageid),date:formatResearchDate(item.timestamp),kind:"百科事典"}));
+}
+async function searchCrossref(q){
+ const params=new URLSearchParams({"query.bibliographic":q,rows:"5",select:"DOI,title,author,published,created,container-title,URL,type"});
+ const response=await fetch("https://api.crossref.org/works?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(18000)});
+ if(!response.ok)throw new Error("Crossref HTTP "+response.status);
+ const data=await response.json(),items=data?.message?.items;
+ if(!Array.isArray(items))throw new Error("Crossrefの応答形式が不正です");
+ return items.filter(x=>x.title?.[0]).map(item=>{
+  const parts=item.published?.["date-parts"]?.[0]||item.created?.["date-parts"]?.[0]||[];
+  const date=parts.length?parts.join("-"):"";
+  const authors=(item.author||[]).slice(0,3).map(a=>[a.given,a.family].filter(Boolean).join(" ")).join(", ");
+  const doi=item.DOI||"";
+  return {source:"Crossref",title:String(item.title[0]),snippet:[item["container-title"]?.[0],authors].filter(Boolean).join(" ・"),url:item.URL||(doi?"https://doi.org/"+doi:"https://search.crossref.org/"),date,kind:"論文メタデータ",doi};
+ });
+}
+async function searchEuropePmc(q){
+ const params=new URLSearchParams({query:q,format:"json",resultType:"core",pageSize:"5",sort_date:"y"});
+ const response=await fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(18000)});
+ if(!response.ok)throw new Error("Europe PMC HTTP "+response.status);
+ const data=await response.json(),items=data?.resultList?.result;
+ if(!Array.isArray(items))throw new Error("Europe PMCの応答形式が不正です");
+ return items.filter(x=>x.title).map(item=>{
+  const url=item.pmcid?"https://europepmc.org/articles/"+encodeURIComponent(item.pmcid):item.doi?"https://doi.org/"+item.doi:item.pmid?"https://pubmed.ncbi.nlm.nih.gov/"+item.pmid+"/":"https://europepmc.org/";
+  return {source:"Europe PMC",title:String(item.title),snippet:[item.abstractText||"",item.authorString||"",item.journalTitle||""].filter(Boolean).join(" ・ ").slice(0,1300),url,date:item.firstPublicationDate||"",kind:"医学・生命科学論文",doi:item.doi||""};
+ });
+}
 async function searchPublicInformation(){
  const q=$("#question")?.value.trim()||"";
  if(!q){$("#researchStatus").textContent="先に質問欄へ検索したい内容を入力してください。";$("#question")?.focus();return}
  if(!navigator.onLine){$("#researchStatus").textContent="オフラインのため検索できません。ネット接続後に再試行してください。";return}
  const button=$("#searchWeb"),status=$("#researchStatus"),root=$("#researchResults");
- button.disabled=true;button.textContent="検索中…";status.textContent="Wikipedia公開検索APIに問い合わせています…";root.replaceChildren();webResearchItems=[];
+ button.disabled=true;button.textContent="検索中…";status.textContent="公開データベースに問い合わせています…";root.replaceChildren();webResearchItems=[];
  updateSearchLinks();
+ const mode=$("#researchSource")?.value||"auto";
+ const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命","生物","がん","感染症","ワクチン","脳","臨床","論文","研究","科学","半導体","量子","物理","化学","AI","機械学習"];
+ const addWiki=mode==="auto"||mode==="encyclopedia";
+ const addCrossref=mode==="auto"||mode==="academic"||mode==="biomedical";
+ const addEpmc=mode==="biomedical"||(mode==="auto"&&bioTerms.some(term=>q.includes(term)));
+ const tasks=[];
+ if(addWiki)tasks.push(["Wikipedia",searchWikipedia(q)]);
+ if(addCrossref)tasks.push(["Crossref",searchCrossref(q)]);
+ if(addEpmc)tasks.push(["Europe PMC",searchEuropePmc(q)]);
  try{
-  const endpoint="https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(q)+"&srnamespace=0&srlimit=6&srprop=snippet%7Ctimestamp&format=json&formatversion=2&origin=*";
-  const response=await fetch(endpoint,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
-  if(!response.ok)throw new Error("検索APIの応答エラー（HTTP "+response.status+"）");
-  const payload=await response.json();
-  const hits=payload?.query?.search;
-  if(!Array.isArray(hits))throw new Error("検索結果の形式を確認できませんでした。");
-  webResearchItems=hits.map(item=>{
-   const holder=document.createElement("div");holder.innerHTML=item.snippet||"";
-   return {title:String(item.title||"タイトル不明"),snippet:(holder.textContent||"").replace(/\s+/g," ").trim(),url:"https://ja.wikipedia.org/?curid="+encodeURIComponent(item.pageid),timestamp:item.timestamp||""};
-  });
-  if(!webResearchItems.length){status.textContent="該当するWikipedia記事は見つかりませんでした。GoogleまたはBingで追加検索できます。";return}
-  status.textContent=webResearchItems.length+"件の公開記事を取得しました。検索結果を確認してからAI分析に利用してください。";
+  const settled=await Promise.allSettled(tasks.map(x=>x[1]));
+  const failures=[];
+  settled.forEach((result,index)=>{if(result.status==="fulfilled")webResearchItems.push(...result.value);else failures.push(tasks[index][0]+": "+(result.reason?.message||"取得失敗"))});
+  const seen=new Set();
+  webResearchItems=webResearchItems.filter(item=>{const key=(item.doi||item.url||item.title).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,12);
+  if(!webResearchItems.length){status.textContent="検索結果を取得できませんでした。"+(failures.length?" "+failures.join(" / "):"")+" Google・Bingで追加検索できます。";return}
+  status.textContent=webResearchItems.length+"件を取得しました。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":" 全ソースの検索が完了しました。")+" 結果を確認してからAI分析に利用してください。";
   for(const item of webResearchItems){
    const card=document.createElement("article");card.className="research-result";
    const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title;
-   const snippet=document.createElement("p");snippet.textContent=item.snippet||"記事の概要は取得されませんでした。";
-   const meta=document.createElement("small");meta.textContent="出典：日本語版Wikipedia"+(item.timestamp?" ・記事更新情報："+new Date(item.timestamp).toLocaleDateString("ja-JP"):"");
+   const snippet=document.createElement("p");snippet.textContent=item.snippet||"概要情報は取得されませんでした。";
+   const meta=document.createElement("small");meta.textContent="出典："+item.source+" ・"+item.kind+(item.date?" ・公開/更新日："+formatResearchDate(item.date):"")+(item.doi?" ・DOI："+item.doi:"");
    card.append(link,snippet,meta);root.append(card);
   }
- }catch(error){
-  status.textContent="検索できませんでした。"+(error?.message||"ネットワークまたはブラウザーの接続制限を確認してください。");
- }finally{button.disabled=false;button.textContent="質問を検索"}
+ }catch(error){status.textContent="検索できませんでした。"+(error?.message||"ネットワークまたはブラウザーの接続制限を確認してください。")}
+ finally{button.disabled=false;button.textContent="複数ソースを検索"}
 }
 $("#question")?.addEventListener("input",updateSearchLinks);
 
