@@ -163,6 +163,7 @@ class LuminousLanguageModel(nn.Module):
         top_k: int | None = None,
         top_p: float = 1.0,
         repetition_penalty: float = 1.0,
+        stop_sequences: list[list[int]] | None = None,
     ) -> torch.Tensor:
         """Sample tokens with temperature, top-k/top-p, and repetition control."""
         if type(max_new_tokens) is not int or max_new_tokens < 0:
@@ -179,8 +180,20 @@ class LuminousLanguageModel(nn.Module):
             raise ValueError("input_ids must be a non-empty 2D tensor")
         if input_ids.dtype not in (torch.int32, torch.int64):
             raise ValueError("input_ids must contain integer token IDs")
+        if input_ids.size(0) < 1:
+            raise ValueError("input_ids must contain at least one sequence")
         if input_ids.min().item() < 0 or input_ids.max().item() >= self.config.vocab_size:
             raise ValueError("input_ids contain token IDs outside the model vocabulary")
+        if stop_sequences is not None:
+            if input_ids.size(0) != 1:
+                raise ValueError("stop_sequences currently require batch size 1")
+            for sequence in stop_sequences:
+                if (
+                    not isinstance(sequence, list)
+                    or not sequence
+                    or any(type(token_id) is not int or not 0 <= token_id < self.config.vocab_size for token_id in sequence)
+                ):
+                    raise ValueError("each stop sequence must contain valid token IDs")
 
         was_training = self.training
         self.eval()
@@ -217,6 +230,14 @@ class LuminousLanguageModel(nn.Module):
                 probabilities = F.softmax(next_logits, dim=-1)
                 next_id = torch.multinomial(probabilities, num_samples=1)
                 result = torch.cat((result, next_id), dim=1)
+                if stop_sequences:
+                    generated_ids = result[0].tolist()
+                    if any(
+                        len(generated_ids) >= len(sequence)
+                        and generated_ids[-len(sequence):] == sequence
+                        for sequence in stop_sequences
+                    ):
+                        break
             return result
         finally:
             self.train(was_training)
