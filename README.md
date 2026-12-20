@@ -43,6 +43,26 @@ python -m luminous.train --text data.txt --steps 1000
 
 初期値はCPUで動かす小規模実験向けです。データが少ない場合や学習ステップが少ない場合、自然な文章を生成できるとは限りません。
 
+
+## 自然な対話に向けた実装
+
+- `src/luminous/dialogue.py` は、system/user/assistant の会話を一貫した形式に整えます。
+- `LuminousLanguageModel.generate()` は temperature、top-k、top-p、repetition penalty を利用できます。
+- 会話形式のデータを学習させることで、単なる文章の続きではなく、発話の役割を区別する学習を試せます。
+
+使用例:
+
+```python
+from luminous.dialogue import format_conversation
+
+prompt = format_conversation([
+    {"role": "system", "content": "正確で自然な日本語で回答してください。"},
+    {"role": "user", "content": "量子コンピューターを簡単に説明して。"},
+], include_open_assistant=True)
+```
+
+生成時の `top_p` や `repetition_penalty` は出力の傾向を調整する仕組みであり、それだけで自然さや正確さが保証されるわけではありません。現行のバイト単位トークナイザーと小規模モデルでは、自然な日本語会話の品質はまだ限定的です。自然さを本格的に改善するには、日本語の高品質な対話データ、より適切なトークナイザー、十分な学習量、継続的な人手評価が必要です。
+
 ## 現在のモデル設定
 
 | 設定 | 初期値 |
