@@ -785,7 +785,17 @@ async function render(){
    const limit=source==="OpenAlex"||source==="Crossref"?4:source==="Wikipedia"?3:2;
    balancedResearch.push(...matches.slice(0,limit));
   }
-  const research=balancedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n"+String(item.snippet||"").slice(0,800)+"\n出典URL: "+item.url).join("\n\n").slice(0,12500);
+  // Keep complete source records within the worker's context budget so citation numbers never point to truncated records.
+  const researchForAI=[];
+  let researchLength=0;
+  for(const item of balancedResearch.slice(0,16)){
+   const record={...item};
+   const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n概要: "+String(record.snippet||"概要なし").slice(0,480)+"\n出典URL: "+record.url;
+   if(researchLength+block.length+2>5400)continue;
+   researchForAI.push(record);
+   researchLength+=block.length+2;
+  }
+  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n概要: "+String(item.snippet||"概要なし").slice(0,480)+"\n出典URL: "+item.url).join("\n\n");
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-8):[];
   const conversationContext=previousTurns.length
