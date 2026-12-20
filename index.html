@@ -450,7 +450,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 <aside class="sidebar">
   <div class="brand"><img class="logo-image" src="./icon.svg" alt="" aria-hidden="true"><div><strong>Luminous</strong><small>UNIVERSAL INTELLIGENCE</small></div></div>
   <button class="new" id="newSession">＋　新しいチャット</button>
-  <div><div class="nav-label">WORKSPACE</div><nav class="nav"><button class="active">◈　統合インテリジェンス</button><button id="showCouncil">◎　専門分野評議会</button><button id="showPrinciples">◇　検証原則</button></nav></div>
+  <div><div class="nav-label">WORKSPACE</div><nav class="nav"><button class="active">◈　統合インテリジェンス</button><button id="showCouncil">◎　分析の仕組み</button><button id="showPrinciples">◇　検証原則</button></nav></div>
   <div><div class="nav-label">DOMAINS</div><nav class="nav"><button data-domain="business">▦　仕事・経営</button><button data-domain="study">▤　勉強・教育</button><button data-domain="finance">↗　投資・金融</button><button data-domain="science">⚛　科学・研究</button><button data-domain="space">✦　宇宙開発</button><button data-domain="creative">✧　創作・趣味</button></nav></div>
   <div class="history"><div class="nav-label">会話履歴</div><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
   <div class="side-note"><b>開発ステータス：ローカルAI対応</b>対応端末ではブラウザー内でAIを実行します。質問は外部AIサーバーへ送信されません。オンライン時は公開情報を自動検索し、AIの分析材料に追加します。</div>
@@ -573,7 +573,7 @@ function restoreHistory(item){
  $("#empty").style.display="none";$("#result").classList.add("show");
  $("#problem").textContent="保存済みの分析履歴\\n"+new Date(item.createdAt||Date.now()).toLocaleString("ja-JP")+"\\n分析領域："+(names[item.domain]||"日常・その他")+"\\n使用モデル："+(item.model||"記録なし");
  $("#expertViews").textContent=item.analysis||"この履歴には初期分析が保存されていません。";
- $("#critique").textContent=item.critique||"この履歴には批判的レビューが保存されていません。";
+ $("#critique").textContent=item.critique||"この履歴には形式チェック情報が保存されていません。";
  $("#synthesis").textContent=item.synthesis||item.report;
  $("#final").textContent=item.synthesis||item.report;
  $("#final").style.whiteSpace="pre-wrap";
@@ -801,7 +801,7 @@ async function render(){
   $("#final").textContent=data.synthesis;
   $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
-  window.lastReport="課題："+q+"\n領域："+names[d]+"\nモデル："+data.model+"\n\n【多角的な初期分析】\n"+data.analysis+"\n\n【批判的レビュー】\n"+data.critique+"\n\n【統合回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
+  window.lastReport="課題："+q+"\n領域："+names[d]+"\nモデル："+data.model+"\n\n【AIの回答】\n"+data.analysis+"\n\n【形式チェック】\n"+data.critique+"\n\n【回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
   try{
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
