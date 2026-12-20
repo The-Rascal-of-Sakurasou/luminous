@@ -36,9 +36,16 @@ async function initialize() {
       if (typeof webllm.CreateMLCEngine !== "function") {
         throw new Error("WebLLMの初期化APIを読み込めません。ページを再読み込みしてください。");
       }
-      // deviceMemory is only a rough signal. Prefer the compact model on constrained or unknown devices; keep the larger model available on higher-memory devices.
-      const preferCompact = typeof navigator.deviceMemory !== "number" || navigator.deviceMemory <= 4;
-      const candidates = preferCompact ? [...MODEL_CANDIDATES].reverse() : MODEL_CANDIDATES;
+      // Browser-reported hardware values are approximate. On constrained or unknown devices, never fall back to a larger model after the compact model fails.
+      const reportedMemory = navigator.deviceMemory;
+      const reportedCores = navigator.hardwareConcurrency;
+      const preferCompact =
+        typeof reportedMemory !== "number" ||
+        reportedMemory <= 4 ||
+        (typeof reportedCores === "number" && reportedCores <= 4);
+      const candidates = preferCompact
+        ? [MODEL_CANDIDATES[1]]
+        : MODEL_CANDIDATES;
       let lastError = null;
       for (let i = 0; i < candidates.length; i++) {
         const choice = candidates[i];
@@ -46,7 +53,7 @@ async function initialize() {
         send("progress", {
           message: i === 0
             ? choice.label + "を準備しています。初回はモデルデータをダウンロードします…"
-            : "軽量モデルを利用できなかったため、互換性確認用のモデルに切り替えています…"
+            : "大きいモデルを利用できなかったため、軽量モデルに切り替えています…"
         });
         try {
           const candidate = await webllm.CreateMLCEngine(candidateId, {
