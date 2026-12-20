@@ -105,3 +105,47 @@ def test_generation_rejects_invalid_sampling_parameters(kwargs):
     parameters.update(kwargs)
     with pytest.raises(ValueError):
         model.generate(torch.tensor([[1, 2]]), **parameters)
+
+
+def test_generation_stops_after_requested_token_sequence():
+    model = tiny_model()
+
+    def scripted_forward(input_ids, targets=None):
+        logits = torch.full(
+            (input_ids.size(0), input_ids.size(1), model.config.vocab_size),
+            -100.0,
+        )
+        next_id = 4 if input_ids[0, -1].item() == 3 else 3
+        logits[:, -1, next_id] = 100.0
+        return logits, None
+
+    model.forward = scripted_forward
+    result = model.generate(
+        torch.tensor([[1, 2]]),
+        max_new_tokens=10,
+        stop_sequences=[[3, 4]],
+    )
+    assert result.tolist() == [[1, 2, 3, 4]]
+
+
+@pytest.mark.parametrize("stop_sequences", [
+    [[]],
+    [[32]],
+    [[1.5]],
+])
+def test_generation_rejects_invalid_stop_sequences(stop_sequences):
+    with pytest.raises(ValueError):
+        tiny_model().generate(
+            torch.tensor([[1, 2]]),
+            max_new_tokens=2,
+            stop_sequences=stop_sequences,
+        )
+
+
+def test_stop_sequences_require_single_sequence_batch():
+    with pytest.raises(ValueError):
+        tiny_model().generate(
+            torch.tensor([[1, 2], [3, 4]]),
+            max_new_tokens=2,
+            stop_sequences=[[5]],
+        )
