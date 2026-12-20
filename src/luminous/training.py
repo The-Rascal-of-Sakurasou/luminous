@@ -11,7 +11,7 @@ from typing import Any
 import torch
 from torch import nn
 
-from luminous.bpe_tokenizer import ByteBPETokenizer
+from luminous.bpe_tokenizer import BYTE_TOKENIZER_FINGERPRINT, ByteBPETokenizer
 from luminous.model import LuminousLanguageModel, ModelConfig
 
 
@@ -136,6 +136,7 @@ def train_model(
     checkpoint_path: str | Path | None = None,
     resume_from: str | Path | None = None,
     split_index: int | None = None,
+    tokenizer_fingerprint: str = BYTE_TOKENIZER_FINGERPRINT,
 ) -> list[dict[str, float]]:
     """Train a model, periodically save the latest checkpoint, and optionally resume."""
 
@@ -176,6 +177,8 @@ def train_model(
         optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         if checkpoint.get("split_index") != split_index:
             raise ValueError("resume checkpoint data split does not match")
+        if checkpoint.get("tokenizer_fingerprint") != tokenizer_fingerprint:
+            raise ValueError("resume checkpoint tokenizer does not match")
         start_step = int(checkpoint["step"])
         best_validation = float(checkpoint.get("best_validation", math.inf))
         rng_state = checkpoint.get("torch_rng_state")
@@ -222,6 +225,7 @@ def train_model(
                     config,
                     best_validation=best_validation,
                     split_index=split_index,
+                    tokenizer_fingerprint=tokenizer_fingerprint,
                 )
     return history
 
@@ -236,6 +240,7 @@ def save_checkpoint(
     *,
     best_validation: float = math.inf,
     split_index: int | None = None,
+    tokenizer_fingerprint: str = BYTE_TOKENIZER_FINGERPRINT,
 ) -> None:
     """Persist the latest model, optimizer, progress, and RNG state for resuming."""
     destination = Path(path)
@@ -250,6 +255,7 @@ def save_checkpoint(
             "training_config": asdict(training_config),
             "best_validation": best_validation,
             "split_index": split_index,
+            "tokenizer_fingerprint": tokenizer_fingerprint,
             "torch_rng_state": torch.get_rng_state(),
             "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
         },
