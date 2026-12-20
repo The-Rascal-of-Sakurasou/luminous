@@ -266,6 +266,8 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 
+
+.topbar-brand{display:flex;align-items:center;gap:10px;min-width:0}.topbar-brand img{display:block;width:30px;height:30px;flex:0 0 30px;border-radius:8px}.topbar-brand .eyebrow{line-height:1.4}@media(max-width:560px){.topbar-brand{gap:8px}.topbar-brand img{width:27px;height:27px;flex-basis:27px}.topbar-brand .eyebrow{font-size:9px;letter-spacing:.08em}}
 </style>
 <style>.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}</style>
 </head>
@@ -280,7 +282,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <div class="side-note"><b>開発ステータス：AIバックエンド実装</b>Cloudflare Workerを接続すると、実際の言語モデルによる3段階推論を実行します。Web検索と独立した複数モデルの合議は未実装です。</div>
 </aside>
 <main>
-  <div class="topbar"><div class="eyebrow">THINK BEYOND THE OBVIOUS</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div><div class="status">AI ENGINE / BETA</div></div></div>
+  <div class="topbar"><div class="topbar-brand"><img src="./icon.svg" alt="LUMINOUS" width="30" height="30"><span class="eyebrow">THINK BEYOND THE OBVIOUS</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div><div class="status">AI ENGINE / BETA</div></div></div>
   <section class="hero">
     <div class="eyebrow">LUMINOUS / WORKSPACE</div>
     <h1><span>考える力を、統合する。</span></h1>
