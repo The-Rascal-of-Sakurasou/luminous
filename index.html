@@ -270,6 +270,24 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 .topbar-brand{display:flex;align-items:center;gap:10px;min-width:0}.topbar-brand .topbar-logo{width:30px;height:30px;flex:0 0 30px;border-radius:8px}.topbar-brand .eyebrow{line-height:1.4}@media(max-width:560px){.topbar-brand{gap:8px}.topbar-brand .topbar-logo{width:28px;height:28px;flex-basis:28px}.topbar-brand .eyebrow{font-size:9px;letter-spacing:.08em}}
 
 .local-ai-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0}.local-ai-panel strong{font-size:14px}.local-ai-panel p,.optional-cloud p{font-size:12px;color:var(--muted);margin:4px 0 0}.local-ai-panel .primary{white-space:nowrap}.optional-cloud{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}.optional-cloud summary{cursor:pointer;font-size:12px;color:var(--muted)}.optional-cloud .ai-config-row{margin-top:10px}.ai-connection-help a{color:var(--green)}@media(max-width:560px){.local-ai-panel{align-items:stretch;flex-direction:column}.local-ai-panel .primary{width:100%}}
+
+.research-panel{max-width:900px;margin:0 auto 28px;padding:17px 18px;background:#fff;border:1px solid #e2e6df;border-radius:11px}
+.research-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.research-heading h2{font-size:13px;letter-spacing:.12em;margin:0;color:#315f49}
+.research-heading p{font-size:12px;color:#737b73;margin:4px 0 0}
+.research-controls{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 8px}
+.research-link{display:inline-flex;align-items:center;text-decoration:none}
+.research-toggle{display:flex;align-items:center;gap:7px;font-size:12px;color:#50584f;margin:8px 0}
+.research-toggle input{accent-color:#315f49;width:16px;height:16px}
+.research-status{font-size:11px;color:#69736a;margin:8px 0}
+.research-results{display:grid;gap:8px;margin-top:10px}
+.research-result{padding:10px 12px;border:1px solid #e7eae5;border-radius:8px;background:#fbfcfa}
+.research-result a{font-size:12px;font-weight:650;color:#315f49;text-decoration:none}
+.research-result a:hover{text-decoration:underline}
+.research-result p{font-size:11px;color:#626b62;margin:5px 0 0;line-height:1.65}
+.research-result small{display:block;color:#8a9088;font-size:10px;margin-top:5px}
+.research-disclaimer{font-size:10px;color:#858b83;line-height:1.6;margin-top:10px}
+@media(max-width:560px){.research-panel{padding:13px}.research-heading{align-items:start}.research-controls>*{flex:1;justify-content:center;min-height:40px}}
 </style>
 <style>.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}</style>
 </head>
@@ -305,6 +323,18 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <div class="select-wrap"><span>分析領域</span><select id="domain"><option value="auto">自動判定</option><option value="business">仕事・経営</option><option value="study">勉強・教育</option><option value="finance">投資・金融</option><option value="science">科学・研究</option><option value="space">宇宙開発</option><option value="creative">創作・趣味</option><option value="daily">日常・その他</option></select></div>
       <button class="primary" id="analyze">分析を開始　→</button>
     </div>
+  </section>
+  <section class="research-panel" id="webResearch" aria-label="Web情報検索">
+    <div class="research-heading"><div><h2>WEB INTELLIGENCE</h2><p>公開情報を検索し、出典を確認してローカルAIの分析材料に追加します。</p></div><span class="pill">APIキー不要</span></div>
+    <div class="research-controls">
+      <button class="secondary" id="searchWeb">質問を検索</button>
+      <a class="secondary research-link" id="googleSearch" href="https://www.google.com/search?q=" target="_blank" rel="noopener noreferrer">Googleで検索</a>
+      <a class="secondary research-link" id="bingSearch" href="https://www.bing.com/search?q=" target="_blank" rel="noopener noreferrer">Bingで検索</a>
+    </div>
+    <label class="research-toggle"><input type="checkbox" id="includeResearch" checked> 取得した公開情報をAI分析に含める</label>
+    <div id="researchStatus" class="research-status" role="status" aria-live="polite">検索はオンライン時のみ利用できます。現在はWikipediaの公開検索APIに対応しています。</div>
+    <div id="researchResults" class="research-results"></div>
+    <div class="research-disclaimer">検索対象は現在Wikipediaの公開記事です。Google・Bingは検索ページを開く機能であり、検索結果の自動取得は行いません。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
   </section>
   <div class="hint">ローカルAIでは質問を端末内で処理します。初回のモデル取得にはインターネット接続が必要です。</div>
   <section id="council">
@@ -422,6 +452,47 @@ function loadMarketWidget(){
  const status=$("#marketStatus");if(status)status.textContent="表示対象："+symbol+"。TradingView提供のチャートです。東証銘柄は通常20分遅延で、リアルタイム価格ではありません。";
 }
 renderHistory();
+
+let webResearchItems=[];
+function updateSearchLinks(){
+ const q=$("#question")?.value.trim()||"";
+ const encoded=encodeURIComponent(q);
+ $("#googleSearch")?.setAttribute("href","https://www.google.com/search?q="+encoded);
+ $("#bingSearch")?.setAttribute("href","https://www.bing.com/search?q="+encoded);
+}
+async function searchPublicInformation(){
+ const q=$("#question")?.value.trim()||"";
+ if(!q){$("#researchStatus").textContent="先に質問欄へ検索したい内容を入力してください。";$("#question")?.focus();return}
+ if(!navigator.onLine){$("#researchStatus").textContent="オフラインのため検索できません。ネット接続後に再試行してください。";return}
+ const button=$("#searchWeb"),status=$("#researchStatus"),root=$("#researchResults");
+ button.disabled=true;button.textContent="検索中…";status.textContent="Wikipedia公開検索APIに問い合わせています…";root.replaceChildren();webResearchItems=[];
+ updateSearchLinks();
+ try{
+  const endpoint="https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(q)+"&srnamespace=0&srlimit=6&srprop=snippet%7Ctimestamp&format=json&formatversion=2&origin=*";
+  const response=await fetch(endpoint,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw new Error("検索APIの応答エラー（HTTP "+response.status+"）");
+  const payload=await response.json();
+  const hits=payload?.query?.search;
+  if(!Array.isArray(hits))throw new Error("検索結果の形式を確認できませんでした。");
+  webResearchItems=hits.map(item=>{
+   const holder=document.createElement("div");holder.innerHTML=item.snippet||"";
+   return {title:String(item.title||"タイトル不明"),snippet:(holder.textContent||"").replace(/\s+/g," ").trim(),url:"https://ja.wikipedia.org/?curid="+encodeURIComponent(item.pageid),timestamp:item.timestamp||""};
+  });
+  if(!webResearchItems.length){status.textContent="該当するWikipedia記事は見つかりませんでした。GoogleまたはBingで追加検索できます。";return}
+  status.textContent=webResearchItems.length+"件の公開記事を取得しました。検索結果を確認してからAI分析に利用してください。";
+  for(const item of webResearchItems){
+   const card=document.createElement("article");card.className="research-result";
+   const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title;
+   const snippet=document.createElement("p");snippet.textContent=item.snippet||"記事の概要は取得されませんでした。";
+   const meta=document.createElement("small");meta.textContent="出典：日本語版Wikipedia"+(item.timestamp?" ・記事更新情報："+new Date(item.timestamp).toLocaleDateString("ja-JP"):"");
+   card.append(link,snippet,meta);root.append(card);
+  }
+ }catch(error){
+  status.textContent="検索できませんでした。"+(error?.message||"ネットワークまたはブラウザーの接続制限を確認してください。");
+ }finally{button.disabled=false;button.textContent="質問を検索"}
+}
+$("#question")?.addEventListener("input",updateSearchLinks);
+
 async function render(){
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}
@@ -431,7 +502,8 @@ async function render(){
  button.disabled=true;button.textContent="端末内AIが分析中…";
  $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが初期分析、批判的レビュー、統合回答を実行しています。";
  try{
-  const data=await window.runLocalAIAnalysis(q,$("#domain").value,(stage)=>{button.textContent=stage});
+  const research=($("#includeResearch")?.checked&&webResearchItems.length)?webResearchItems.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+item.snippet+"\n出典URL: "+item.url).join("\n\n"):"";
+  const data=await window.runLocalAIAnalysis(q,$("#domain").value,(stage)=>{button.textContent=stage},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
@@ -463,6 +535,7 @@ document.addEventListener("click",event=>{
  if(!button)return;
  try{
   if(button.id==="analyze"){render().catch(showAppError);return}
+  if(button.id==="searchWeb"){searchPublicInformation().catch(showAppError);return}
   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
   if(button.id==="newSession"||button.id==="reset"){reset();return}
   if(button.id==="copyReport"){
@@ -603,13 +676,13 @@ prepareButton?.addEventListener("click",()=>{
 });
 if(prepareButton)prepareButton.disabled=false;
 
-window.runLocalAIAnalysis=(question,domain,onStage)=>new Promise((resolve,reject)=>{
+window.runLocalAIAnalysis=(question,domain,onStage,researchContext="")=>new Promise((resolve,reject)=>{
  if(!localReady||!localWorker){reject(new Error("端末内AIが準備されていません。"));return;}
  if(pendingAnalysis){reject(new Error("別の分析が実行中です。"));return;}
  pendingAnalysis={resolve,reject};
  stageCallback=onStage;
  prepareButton&&(prepareButton.disabled=true);
- localWorker.postMessage({type:"analyze",question,domain});
+ localWorker.postMessage({type:"analyze",question,domain,researchContext});
 });
 </script></body>
 </html>
