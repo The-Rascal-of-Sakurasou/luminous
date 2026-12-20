@@ -192,7 +192,7 @@ async function analyze(question, domain, researchContext = "") {
     }
     send("result", {
       analysis: answer,
-      critique: "出力の空欄・極端な反復を自動検査しました。別モデルによる独立検証ではありません。",
+      critique: "空欄・極端な反復・出典番号の不整合を自動検査しました。資料内容との意味的な照合や別モデルによる独立検証は行っていません。",
       synthesis: answer,
       model: MODEL_ID,
       notice: "ローカルモデル " + MODEL_ID + " による生成結果です。反復などの形式異常は検査していますが、事実の正確性を保証するものではありません。" +
