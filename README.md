@@ -207,7 +207,7 @@ The GitHub Pages interface is responsive for desktop, tablet, and mobile layouts
 
 The repository includes:
 - `manifest.webmanifest` for installable PWA metadata
-- `sw.js` for caching the static app shell for repeat/offline visits
+- `sw.js` for caching the static app shell, local AI worker, and WebLLM runtime for repeat/offline visits
 - `icon.svg` for the app icon
 
 PWA installation prompts and offline behavior depend on the browser and operating system. This does not provide native-app features on every device. The interface remains hosted as a static site. AI inference runs in the browser; the site does not require a separate AI server.
