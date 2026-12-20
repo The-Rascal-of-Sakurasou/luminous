@@ -267,6 +267,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 
 </style>
+<style>.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}</style>
 </head>
 <body>
 <div class="app">
@@ -485,7 +486,3 @@ window.addEventListener("online",updateConnectionStatus);window.addEventListener
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body>
 </html>
-<style>
-.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}
-@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}
-</style>
