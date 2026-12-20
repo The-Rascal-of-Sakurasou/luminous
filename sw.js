@@ -1,5 +1,10 @@
-const CACHE_NAME = "luminous-shell-v41";
+const CACHE_NAME = "luminous-shell-v42";
 const RUNTIME_CACHE = "luminous-runtime-v1";
+
+// Start navigation network work while the service worker is activating.
+self.addEventListener("activate", event => {
+  event.waitUntil(self.registration.navigationPreload?.enable().catch(() => undefined));
+});
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./local-ai-worker.js"];
 
 self.addEventListener("install", event => {
@@ -45,7 +50,10 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      (async () => {
+        const preloaded = await event.preloadResponse;
+        return preloaded || fetch(request);
+      })()
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
