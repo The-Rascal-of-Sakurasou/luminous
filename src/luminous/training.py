@@ -178,7 +178,7 @@ def train_model(
         if checkpoint.get("model_config") != asdict(model.config):
             raise ValueError("resume checkpoint model configuration does not match")
         previous_config = checkpoint.get("training_config", {})
-        for key in ("batch_size", "learning_rate", "weight_decay", "gradient_clip", "train_split", "seed"):
+        for key in ("batch_size", "learning_rate", "weight_decay", "gradient_clip", "train_split", "seed", "eval_interval", "eval_batches"):
             if previous_config.get(key) != getattr(config, key):
                 raise ValueError(f"resume training configuration differs for {key}")
         model.load_state_dict(checkpoint["model_state_dict"])
@@ -253,22 +253,26 @@ def save_checkpoint(
     """Persist the latest model, optimizer, progress, and RNG state for resuming."""
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(
-        {
-            "model_config": asdict(model.config),
-            "model_state_dict": model.state_dict(),
-            "optimizer_state_dict": optimizer.state_dict(),
-            "step": step,
-            "metrics": metrics,
-            "training_config": asdict(training_config),
-            "best_validation": best_validation,
-            "split_index": split_index,
-            "tokenizer_fingerprint": tokenizer_fingerprint,
-            "torch_rng_state": torch.get_rng_state(),
-            "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
-        },
-        destination,
-    )
+    payload = {
+        "model_config": asdict(model.config),
+        "model_state_dict": model.state_dict(),
+        "optimizer_state_dict": optimizer.state_dict(),
+        "step": step,
+        "metrics": metrics,
+        "training_config": asdict(training_config),
+        "best_validation": best_validation,
+        "split_index": split_index,
+        "tokenizer_fingerprint": tokenizer_fingerprint,
+        "torch_rng_state": torch.get_rng_state(),
+        "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+    }
+    temporary = destination.with_name(destination.name + ".tmp")
+    try:
+        torch.save(payload, temporary)
+        temporary.replace(destination)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
 
 
 def load_checkpoint(
