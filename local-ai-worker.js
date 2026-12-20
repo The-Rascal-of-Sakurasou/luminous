@@ -99,20 +99,23 @@ function hasSevereRepetition(text) {
   return false;
 }
 
-async function generateAnswer(messages, retry = false) {
+async function generateAnswer(messages, retry = false, onToken = null) {
   const stream = await engine.chat.completions.create({
     messages,
     temperature: retry ? 0.35 : 0.45,
     top_p: 0.82,
     repetition_penalty: retry ? 1.18 : 1.12,
     frequency_penalty: 0.35,
-    max_tokens: retry ? 280 : 360,
+    max_tokens: retry ? 420 : 520,
     stream: true
   });
   let answer = "";
   for await (const chunk of stream) {
     const delta = chunk.choices?.[0]?.delta?.content;
-    if (typeof delta === "string" && delta) answer += delta;
+    if (typeof delta === "string" && delta) {
+      answer += delta;
+      if (onToken) onToken(delta);
+    }
   }
   return answer.trim();
 }
@@ -161,20 +164,20 @@ async function analyze(question, domain, researchContext = "") {
     ];
 
     send("stage", { message: "端末内AIが回答を作成しています…" });
-    let answer = await generateAnswer(messages, false);
+    let answer = await generateAnswer(messages, false, text => send("delta", { text }));
     if (!answer || hasSevereRepetition(answer)) {
+      send("reset");
       send("stage", { message: "回答の反復を検出しました。条件を調整して再生成しています…" });
       answer = await generateAnswer([
         ...messages,
         { role: "assistant", content: answer || "回答を生成できませんでした。" },
         { role: "user", content: "直前の回答は不完全または反復的でした。質問に対する新しい回答を、重複なしで最初から書き直してください。具体例を含め、同じ文や箇条書きを二度書かないでください。" }
-      ], true);
+      ], true, text => send("delta", { text }));
     }
     if (!answer) throw new Error("モデルから空の回答が返されました。");
     if (hasSevereRepetition(answer)) {
       throw new Error("回答の反復を解消できませんでした。モデルを再読み込みして再試行してください。");
     }
-    send("delta", { text: answer });
     send("result", {
       analysis: answer,
       critique: "出力の空欄・極端な反復を自動検査しました。別モデルによる独立検証ではありません。",
