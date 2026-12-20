@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "luminous-ai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-20",
+  "ai": {
+    "binding": "AI"
+  }
+}
