@@ -178,10 +178,14 @@ async function initialize(silentFailure = false, forceCompact = false) {
 
 function hasNonAnswerPattern(text) {
   const value = String(text || "");
-  // Reject common small-model failure mode: describing the wording of the question
-  // instead of answering it, or exposing a fabricated step-by-step "analysis".
+  // Reject fabricated meta-analysis and word-presence claims instead of answering.
   return /(?:まず、?ユーザーの質問を解析|質問を解析してみます|「[^」]+」という単語が含まれています|単語が含まれているため|このように解析した結果|質問に対する答えは.{0,30}です)/u.test(value) ||
-    /(?:分析領域|解析)：.{0,40}\n.{0,120}(?:要素が見つかりました|単語|接近する単語)/u.test(value);
+    /(?:分析領域|解析過程|解析手順)\\s*[:：]/u.test(value) ||
+    /(?:用户|用戶)の?質問/u.test(value) ||
+    /ユーザーの質問に.{0,60}(?:含まれていない|含まれていません)/u.test(value) ||
+    /しかし、?ユーザーは.{0,60}(?:含んでいる|含まれている)/u.test(value) ||
+    /結論[：:].{0,100}(?:含まれていなかった|含まれていない)/u.test(value) ||
+    /(?:要素が見つかりました|接近する単語|単語の有無を解析)/u.test(value);
 }
 
 function isQuestionEcho(answer, context) {
@@ -268,7 +272,8 @@ async function runAgent(instruction, context, retry = false, onToken = null) {
     { role: "system", content: [
       "あなたはLuminousのローカルAIです。日本語で回答してください。",
       "事実・推測・未確認を明確に区別し、数値・日付・人物・研究結果・出典を捏造しないでください。",
-      "質問の意図と要求された出力形式を正確に読み取り、質問そのものに答えてください。質問文を回答として繰り返したり、質問文の単語を説明したり、質問を言い換えたり、質問を解析した手順を回答として出力したりしてはいけません。",
+      "質問の意図と要求された出力形式を正確に読み取り、質問そのものに答えてください。質問文を回答として繰り返したり、質問文に特定の単語が含まれるかを勝手に判定したり、質問を言い換えたり、質問を解析した手順を回答として出力したりしてはいけません。",
+      "『分析領域』『解析過程』『解析手順』などの内部ラベル、番号付きの架空の解析、質問文に単語が含まれていないという根拠のない説明は絶対に出力しないでください。短すぎる入力や意味が特定できない入力には、意味を捏造せず、何を知りたいか一言で確認してください。",
       "回答は必ず具体的な結論・理由・必要な条件で構成してください。最初の文から質問への答えを書き、質問文の引用・再掲・要約だけで終わらせないでください。『要素が見つかりました』『接近する単語』『このように解析した結果』など、内容のない分析風の文章は禁止です。",
       "質問に曖昧さがあっても、一般的で妥当な前提を明示して回答を進め、結論が大きく変わる場合だけ重要な違いを説明してください。質問を単語単位に分解するだけで終わらせないでください。",
       "『最も効率の良い発電方法』のような比較質問では、効率の定義（例：エネルギー変換効率、設備利用率、発電コスト、ライフサイクル効率）を区別し、代表的な方式を比較してから条件付きの結論を示してください。根拠のない数値は出さないでください。",
@@ -294,6 +299,18 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     send("error", { operation: "analyze", message: "別の分析を実行中です。完了後に再試行してください。" });
     return;
   }
+  // A one-character fragment cannot be interpreted reliably. Avoid invoking a tiny
+  // language model that may hallucinate contradictory word-presence analysis.
+  if (String(question).trim().length <= 1) {
+    send("result", {
+      analysis: "入力が短いため、質問の意図を特定できません。知りたい内容をもう少し詳しく入力してください。",
+      critique: "入力が短く、意図を判断できないため確認を求めました。",
+      synthesis: "入力が短いため、質問の意図を特定できません。知りたい内容をもう少し詳しく入力してください。",
+      model: MODEL_ID,
+      notice: "短い入力は誤った推測を避けるため、確認を求めます。"
+    });
+    return;
+  }
   busy = true;
   try {
     const domains = {
@@ -308,7 +325,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
 
     send("stage", { message: "高速回答モード：回答の作成と内部チェックを実行しています…" });
     const instruction = [
-      "最初の1〜2文で質問への結論を明示してください。質問文の解釈過程・単語の列挙・架空の分析手順は出力しないでください。",
+      "最初の1〜2文で質問への結論を明示してください。質問文の解釈過程・単語の列挙・架空の分析手順・『分析領域』『解析過程』などのラベルは出力しないでください。質問文に含まれる単語の有無を勝手に論じてはいけません。短く意味が曖昧な入力なら、内容を作らず短く確認してください。",
       "比較質問は、比較軸を定義し、候補ごとの長所・短所を示し、条件別の結論を出してください。『最も』と聞かれた場合は、何を最大化するかを明確にしてください。",
       "具体例を最低1つ含め、回答に必要な固有の仕組み・条件を説明してください。情報がない数値や出典は作らず、必要な場合は未確認としてください。",
       "回答前に内部で、事実と推測の区別、前提の不足、論理の飛躍、重要な反例、資料との整合性、出典番号を確認してください。",
