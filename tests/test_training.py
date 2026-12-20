@@ -155,6 +155,8 @@ def test_resume_rejects_tokenizer_fingerprint_mismatch(tmp_path):
 @pytest.mark.parametrize("kwargs", [
     {"max_steps": 1.5},
     {"batch_size": 0},
+    {"gradient_accumulation_steps": 0},
+    {"gradient_accumulation_steps": 1.5},
     {"learning_rate": float("nan")},
     {"weight_decay": float("inf")},
     {"train_split": float("nan")},
@@ -163,3 +165,23 @@ def test_resume_rejects_tokenizer_fingerprint_mismatch(tmp_path):
 def test_training_config_rejects_invalid_hyperparameters(kwargs):
     with pytest.raises(ValueError):
         TrainingConfig(**kwargs)
+
+
+def test_training_runs_with_gradient_accumulation(tmp_path):
+    tokens = torch.randint(0, 256, (500,), dtype=torch.long)
+    checkpoint = tmp_path / "accumulated.pt"
+    history = train_model(
+        tiny_model(),
+        tokens,
+        TrainingConfig(
+            max_steps=2,
+            batch_size=2,
+            gradient_accumulation_steps=3,
+            eval_interval=1,
+            eval_batches=1,
+            train_split=0.8,
+        ),
+        checkpoint_path=checkpoint,
+    )
+    assert len(history) == 2
+    assert checkpoint.exists()
