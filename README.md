@@ -75,6 +75,37 @@ python -m luminous.generate --checkpoint checkpoints/luminous.pt --tokenizer tok
 
 生成CLIはチェックポイントの語彙数とトークナイザーの語彙数を照合します。違うトークナイザーを組み合わせるとトークンIDの意味が変わるため、実行を停止します。小規模モデルでは不自然な文章が出る場合があります。生成機能が動くことと、高い日本語能力があることは別です。
 
+
+## 学習済みモデルの文章生成
+
+バイト単位トークナイザーを使った場合:
+
+```bash
+python -m luminous.generate --checkpoint checkpoints/luminous.pt --prompt "人工知能とは"
+```
+
+BPEを使った場合は、学習時と同じトークナイザーを指定します:
+
+```bash
+python -m luminous.generate --checkpoint checkpoints/luminous.pt --tokenizer tokenizers/luminous-bpe.json --prompt "人工知能とは" --max-new-tokens 120
+```
+
+## 学習済みモデルの評価
+
+学習に使っていない文章を評価用ファイルとして用意します:
+
+```bash
+python -m luminous.evaluate --checkpoint checkpoints/luminous.pt --text heldout.txt
+```
+
+BPEの場合:
+
+```bash
+python -m luminous.evaluate --checkpoint checkpoints/luminous.pt --tokenizer tokenizers/luminous-bpe.json --text heldout.txt
+```
+
+評価では、次トークン予測の平均損失（NLL）とPerplexityを算出します。モデルを比較するときは、同じ評価文章・同じトークナイザーを使ってください。Perplexityは文章の予測しやすさを測る指標であり、事実の正しさや会話能力を直接示すものではありません。
+
 ## 自然な対話に向けた実装
 
 - `src/luminous/dialogue.py` は、system/user/assistant の会話を一貫した形式に整えます。
