@@ -72,3 +72,21 @@ def test_generation_rejects_non_integer_token_tensor():
     model = tiny_model()
     with pytest.raises(ValueError):
         model.generate(torch.tensor([[1.0, 2.0]]), max_new_tokens=1)
+
+
+def test_forward_rejects_token_ids_outside_vocabulary():
+    model = tiny_model()
+    with pytest.raises(ValueError):
+        model(torch.tensor([[1, 32]]))
+
+
+def test_forward_rejects_invalid_target_ids():
+    model = tiny_model()
+    with pytest.raises(ValueError):
+        model(torch.tensor([[1, 2]]), torch.tensor([[2, 32]]))
+
+
+def test_forward_rejects_non_integer_input_ids():
+    model = tiny_model()
+    with pytest.raises(ValueError):
+        model(torch.tensor([[1.0, 2.0]]))
