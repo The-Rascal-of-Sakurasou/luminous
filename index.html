@@ -520,9 +520,9 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <div class="result-head"><h2>分析レポート</h2><span class="pill">AI-GENERATED REPORT</span></div>
       <div class="conversation-thread" id="conversationThread" aria-live="polite"></div>
       <div class="phase" open><details open><summary>01　問題の定義</summary><div class="phase-content" id="problem"></div></details></div>
-      <div class="phase"><details open><summary>02　複数AIによる検討</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
-      <div class="phase"><details open><summary>03　形式チェック</summary><div class="phase-content" id="critique"></div></details></div>
-      <div class="phase"><details open><summary>04　統合AIの最終回答</summary><div class="phase-content" id="synthesis"></div></details></div>
+      <div class="phase"><details open><summary>02　端末内AIの回答</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
+      <div class="phase"><details open><summary>03　検査内容と限界</summary><div class="phase-content" id="critique"></div></details></div>
+      <div id="synthesis" hidden></div>
       <div class="final-card"><h3>回答</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
       <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="downloadReport">レポートを保存</button><button class="secondary" id="reset">新しい分析</button></div>
     </div>
@@ -608,8 +608,8 @@ function restoreHistory(item){
  $("#question").value="";$("#domain").value=item.domain||"auto";
  $("#empty").style.display="none";$("#result").classList.add("show");
  $("#problem").textContent="保存済みの分析履歴\\n"+new Date(item.createdAt||Date.now()).toLocaleString("ja-JP")+"\\n分析領域："+(names[item.domain]||"日常・その他")+"\\n使用モデル："+(item.model||"記録なし");
- $("#expertViews").textContent=item.analysis||"この履歴には初期分析が保存されていません。";
- $("#critique").textContent=item.critique||"この履歴には形式チェック情報が保存されていません。";
+ $("#expertViews").innerHTML='<article class="expert-card"><b>ローカルAI｜回答</b><p style="white-space:pre-wrap">'+escapeHTML(item.analysis||"この履歴には回答が保存されていません。")+'</p></article>';
+ $("#critique").textContent=item.critique||"この履歴には検査内容の記録がありません。";
  $("#synthesis").textContent=item.synthesis||item.report;
  $("#final").textContent=item.synthesis||item.report;
  $("#final").style.whiteSpace="pre-wrap";
@@ -832,13 +832,13 @@ async function render(){
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
   $("#problem").textContent="入力された課題："+q+"\n分析領域："+names[d]+"\n使用モデル："+data.model;
-  $("#expertViews").innerHTML='<article class="expert-card"><b>AI 1｜回答担当</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article><article class="expert-card"><b>AI 2・3｜反証・根拠担当</b><p style="white-space:pre-wrap">'+escapeHTML(data.critique)+'</p></article>';
-  $("#critique").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.critique)+'</div>';
+  $("#expertViews").innerHTML='<article class="expert-card"><b>ローカルAI｜回答</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article>';
+  $("#critique").textContent=data.critique;
   $("#synthesis").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.synthesis)+'</div>';
   $("#final").textContent=data.synthesis;
   $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
-  window.lastReport="課題："+q+"\n領域："+names[d]+"\nモデル："+data.model+"\n\n【AIの回答】\n"+data.analysis+"\n\n【形式チェック】\n"+data.critique+"\n\n【回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
+  window.lastReport="課題："+q+"\n領域："+names[d]+"\nモデル："+data.model+"\n\n【AIの回答】\n"+data.analysis+"\n\n【検査内容と限界】\n"+data.critique+"\n\n【回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
   try{
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
