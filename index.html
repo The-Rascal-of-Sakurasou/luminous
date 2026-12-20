@@ -1197,7 +1197,7 @@ async function searchPublicInformation(options={}){
    try{
     return await Promise.race([
      task[1],
-     new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("検索時間の上限を超えました")),2500)})
+     new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("検索時間の上限を超えました")),7000)})
     ]);
    }finally{clearTimeout(timer)}
   }));
