@@ -165,6 +165,6 @@ self.addEventListener("message", event => {
       send("error", { operation: "analyze", message: "質問が空です。" });
       return;
     }
-    analyze(data.question, data.domain || "auto", typeof data.researchContext === "string" ? data.researchContext.slice(0, 12000) : "");
+    analyze(data.question, data.domain || "auto", typeof data.researchContext === "string" ? data.researchContext.slice(0, 18000) : "");
   }
 });
