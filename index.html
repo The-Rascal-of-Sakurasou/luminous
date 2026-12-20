@@ -24,16 +24,16 @@ main{min-width:0;max-width:1500px;width:100%;margin:auto;padding:30px clamp(18px
 @media(hover:none){button:hover{filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @supports(padding:max(0px)){main{padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}}
-.market-panel{max-width:1050px;margin:38px auto 0;border:1px solid var(--line);border-radius:16px;background:#101a29;padding:18px}
-.market-controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:12px 0}
-.market-controls input,.market-controls select{background:#172438;border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:var(--text);min-height:42px}
-.market-controls input{width:150px}
-.market-frame{width:100%;min-height:430px;border-radius:12px;overflow:hidden;background:#0b1220}
-.market-frame .tradingview-widget-container{height:430px;width:100%}
-.market-note{font-size:11px;color:var(--muted);margin-top:10px}
-.market-actions{display:flex;gap:8px;flex-wrap:wrap}
-.market-actions a{color:var(--cyan);font-size:12px}
-@media(max-width:560px){.market-panel{padding:12px}.market-frame,.market-frame .tradingview-widget-container{min-height:390px;height:390px}.market-controls input{flex:1;width:100%}}
+
+
+
+
+
+
+
+
+
+@media(max-width:560px){.market-frame,}
 
 /* Editorial visual direction: calm, practical, and non-futuristic */
 :root{color-scheme:light;--bg:#f3f1ec;--panel:#fffefa;--panel2:#ebe8e1;--line:#d8d3c9;--muted:#77746d;--text:#252720;--cyan:#526b5b;--violet:#77746d;--green:#526b5b;--amber:#92764b}
@@ -70,7 +70,7 @@ body{background:var(--bg);color:var(--text);font-family:"Noto Sans JP",system-ui
 .empty,.phase{background:#fffefa;border-color:#d8d3c9;color:#68665f;border-radius:7px}
 .result-head h2{font-size:20px}
 .pill{border-radius:4px;color:#66635c}
-#marketWidget{background:#fffefa}
+
 @media(max-width:900px){.sidebar{background:#eae7df}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
@@ -122,13 +122,13 @@ main{padding-top:35px}
 .final-card{background:#f0f3ef;border:1px solid #dfe6dd;border-radius:10px}
 .secondary{border:1px solid #dce1da;background:#fff;color:#414840;border-radius:7px}
 .secondary:hover{background:#f2f4f0}
-.market-panel{background:#fff;border:1px solid #e5e7e2;border-radius:10px;padding:16px}
-.market-controls input,.market-controls select{border:1px solid #dfe3dc;background:#fafbf9;color:#252a24;border-radius:7px}
-.market-frame{border:1px solid #eceeea;border-radius:8px;overflow:hidden}
+
+
+
 .footer{color:#878c85;border-top:1px solid #e4e6e1}
 button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #52765d;outline-offset:2px}
 @media(max-width:900px){.sidebar{background:#fbfbf9}.topbar{margin-bottom:32px}}
-@media(max-width:560px){main{padding-top:22px}.input-card{padding:13px}.input-bottom{align-items:stretch}.input-bottom .primary{width:100%}.hero h1{font-size:32px}.market-panel{padding:12px}}
+@media(max-width:560px){main{padding-top:22px}.input-card{padding:13px}.input-bottom{align-items:stretch}.input-bottom .primary{width:100%}.hero h1{font-size:32px}}
 .ai-config{max-width:900px;margin:0 auto 14px;padding:15px 17px;background:#fff;border:1px solid #e0e3dd;border-radius:10px}.ai-config-title{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;letter-spacing:.08em}.ai-config>p{font-size:12px;color:#737a72;margin:7px 0 10px}.ai-config-row{display:flex;gap:8px;flex-wrap:wrap}.ai-config-row input{flex:1;min-width:220px;padding:10px 12px;border:1px solid #dfe3dc;border-radius:7px;background:#fafbf9;color:#20231f}.ai-connection-help{font-size:11px;color:#777d75;margin-top:8px}.ai-config .pill{white-space:nowrap}@media(max-width:560px){.ai-config{padding:12px}.ai-config-row{display:grid;grid-template-columns:1fr 1fr}.ai-config-row input{grid-column:1/-1;min-width:0}.ai-config-row button{min-height:42px}}
 /* Luminous Design System — refined interface */
 :root{
@@ -202,8 +202,8 @@ main{max-width:1440px;padding:31px clamp(24px,4.2vw,64px) 54px}
 .final-card p{font-size:12px;line-height:1.8}
 .secondary{border-color:#e0e5de;background:#fff;border-radius:7px;color:#465247;font-size:11px}
 .secondary:hover{background:#f2f5f1}
-.market-panel{max-width:1100px;border-radius:11px;border-color:#e5e9e3;box-shadow:0 2px 10px #1d2a1d05}
-.market-frame{background:#f8faf7;border-color:#edf0eb}
+
+
 .footer{max-width:1100px;margin-left:auto;margin-right:auto;font-size:10px}
 button:disabled{opacity:.55;cursor:wait}
 button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #5a8064;outline-offset:2px}
@@ -258,9 +258,9 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
  .phase summary{padding:12px}
  .phase-content{font-size:11px}
  .final-card{padding:14px}
- .market-panel{margin-top:28px;padding:12px}
- .market-controls{gap:6px}
- .market-controls input{width:100%;flex:1}
+ 
+ 
+ 
  .market-controls button{min-height:40px}
  .footer{font-size:9px;line-height:1.7}
 }
@@ -373,19 +373,6 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
     </div>
   </section>
 
-  <section class="market-panel" id="market">
-    <div class="section-head"><div><h2>LIVE MARKET INTELLIGENCE</h2><p>外部データをオンラインで表示。銘柄を指定して株価・チャートを確認できます。</p></div><span class="pill">EXTERNAL DATA</span></div>
-    <div class="market-controls">
-      <label for="marketRegion" class="select-wrap">市場</label>
-      <select id="marketRegion" aria-label="市場"><option value="TSE">日本（東証）</option><option value="NASDAQ">米国（NASDAQ）</option><option value="NYSE">米国（NYSE）</option></select>
-      <label for="marketSymbol" class="select-wrap">銘柄コード</label>
-      <input id="marketSymbol" value="7203" maxlength="12" autocomplete="off" aria-label="銘柄コード" placeholder="例：7203">
-      <button class="secondary" id="loadMarket">株価を表示</button>
-    </div>
-    <div class="market-frame" id="marketWidget" aria-live="polite"><div style="padding:22px;color:#91a0b8">オンライン接続時に市場データを読み込みます。</div></div>
-    <div class="market-note" id="marketStatus">データ提供：TradingView。東証株式のウィジェット表示は20分遅延です。リアルタイム価格ではありません。銘柄によっては表示対象外の場合があります。</div>
-    <div class="market-actions"><a href="https://www.tradingview.com/markets/stocks-japan/" target="_blank" rel="noopener noreferrer">TradingView 日本株市場を開く</a><a href="https://www.jpx.co.jp/markets/" target="_blank" rel="noopener noreferrer">JPX公式市場情報</a></div>
-  </section>
   <footer class="footer"><span>LUMINOUS · UNIVERSAL INTELLIGENCE</span><span>Evidence first. Uncertainty visible. Human judgment respected.</span></footer>
 </main>
 </div>
@@ -447,19 +434,6 @@ function reset(){
  $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
  $("#empty").style.display="block";$("#empty").textContent="課題を入力すると、端末内AIが分析・批判的レビュー・統合を実行します。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
-}
-function loadMarketWidget(){
- const region=$("#marketRegion")?.value||"TSE";const raw=$("#marketSymbol")?.value.trim().toUpperCase()||"";
- if(!/^[A-Z0-9.:-]{1,12}$/.test(raw)){showAppError(new Error("銘柄コードまたはティッカーを正しく入力してください。"));return}
- const prefix=region==="TSE"?"TSE":region==="NASDAQ"?"NASDAQ":"NYSE";
- const symbol=raw.includes(":")?raw:prefix+":"+raw;
- const frame=$("#marketWidget");if(!frame)return;
- const iframe=document.createElement("iframe");
- iframe.title="TradingView "+symbol+" チャート";iframe.loading="lazy";
- iframe.referrerPolicy="origin";iframe.style.cssText="width:100%;height:520px;border:0;border-radius:12px;background:#fff";
- iframe.src="https://www.tradingview.com/widgetembed/?frameElementId=luminous-market&symbol="+encodeURIComponent(symbol)+"&interval=D&hidesidetoolbar=0&symboledit=1&saveimage=0&toolbarbg=f1f3f6&theme=light&style=1&timezone=Asia%2FTokyo&withdateranges=1&hideideas=1&studies=[]&locale=ja";
- frame.replaceChildren(iframe);
- const status=$("#marketStatus");if(status)status.textContent="表示対象："+symbol+"。TradingView提供のチャートです。東証銘柄は通常20分遅延で、リアルタイム価格ではありません。";
 }
 renderHistory();
 
@@ -665,7 +639,6 @@ document.addEventListener("click",event=>{
   if(button.id==="clearHistory"){
    if(confirm("このブラウザーに保存された分析履歴をすべて消去しますか？")){localStorage.removeItem(HISTORY_KEY);renderHistory()}return;
   }
-  if(button.id==="loadMarket"){loadMarketWidget();return}
   if(button.dataset.domain){$("#domain").value=button.dataset.domain;$("#question").focus();return}
   if(button.dataset.historyIndex!==undefined){
    const item=readHistory()[Number(button.dataset.historyIndex)];if(!item)return;
@@ -674,7 +647,6 @@ document.addEventListener("click",event=>{
  }catch(error){showAppError(error)}
 });
 $("#question")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")render().catch(showAppError)});
-$("#marketSymbol")?.addEventListener("keydown",event=>{if(event.key==="Enter")try{loadMarketWidget()}catch(error){showAppError(error)}});
 function showAppError(error){
  let notice=$("#appError");
  if(!notice){notice=document.createElement("div");notice.id="appError";notice.setAttribute("role","alert");notice.style.cssText="margin:14px auto;padding:12px 14px;max-width:900px;border:1px solid #b77b65;background:#fff1e9;color:#633522;border-radius:6px;font-size:13px";$("#question")?.closest(".input-card")?.after(notice)}
