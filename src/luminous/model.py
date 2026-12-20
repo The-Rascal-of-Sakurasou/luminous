@@ -168,6 +168,10 @@ class LuminousLanguageModel(nn.Module):
             raise ValueError("repetition_penalty must be at least 1")
         if input_ids.ndim != 2 or input_ids.size(1) == 0:
             raise ValueError("input_ids must be a non-empty 2D tensor")
+        if input_ids.dtype not in (torch.int32, torch.int64):
+            raise ValueError("input_ids must contain integer token IDs")
+        if input_ids.min().item() < 0 or input_ids.max().item() >= self.config.vocab_size:
+            raise ValueError("input_ids contain token IDs outside the model vocabulary")
 
         was_training = self.training
         self.eval()
