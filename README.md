@@ -284,22 +284,27 @@ For reliable offline use, open the site once while online and allow service-work
 
 ## Web research and source handoff
 
-The browser workspace includes a no-key public-information search panel. It currently queries the Japanese Wikipedia MediaWiki API directly from the browser (CORS-enabled public API), displays article titles, snippets, source links, and available update timestamps, and can pass the retrieved snippets and URLs to the on-device model as clearly labeled unverified reference material. The model prompt treats retrieved page text as data rather than instructions. The research context is limited to 12,000 characters per analysis.
+The browser workspace includes a no-key public-information search panel. The app queries public provider APIs directly from the browser and passes selected, bounded snippets and source URLs to the on-device model as unverified reference material. Retrieved content is treated as data, not instructions.
 
-Google and Bing buttons open their search pages in a new tab. They do not scrape or import those search results: ordinary browser pages cannot be read cross-origin by this static app. Broad web-engine search integration would require a browser-compatible public API with suitable CORS and terms, or a server-side proxy; this project intentionally has no AI or search proxy server. The Wikipedia integration is therefore a useful first source connector, not a comprehensive web search engine.
+Automatic discovery currently includes Japanese Wikipedia, Wikidata, Internet Archive, Crossref, and OpenAlex. Europe PMC is added for selected biomedical/science topics. Up to 30 deduplicated results can be displayed; up to 16 selected records and a bounded text budget are passed to the local model to protect the small on-device model's context window.
 
-Search requires an internet connection. It does not run offline. Search results and snippets are not proof of correctness or freshness; verify important claims against the linked original pages and primary sources. The local AI receives the selected research snippets and their URLs but does not independently verify that the pages support every generated claim.
+Google, Bing, DuckDuckGo, and Yahoo! JAPAN links open their respective search pages. They are not scraped or imported by this static app: cross-origin browser restrictions and provider terms prevent treating ordinary search pages as APIs. NDL Search, e-Stat, J-STAGE, and CiNii links likewise open provider search pages; they are not represented as automatic API integrations.
 
+Search requires an internet connection. Search queries are sent to the selected public providers; AI inference remains on the user's device. Provider availability, rate limits, CORS behavior, and returned records can vary. Search results are discovery aids, not proof of correctness or freshness. Verify important claims against original pages and primary sources. Metadata and abstracts do not guarantee full-text access, comprehensive coverage, or independent verification by the local model.
 
 ## Multi-source research
 
-The static browser app searches public metadata services directly, without an application server or API key:
-- Japanese Wikipedia MediaWiki search API for encyclopedia articles.
-- Crossref REST API for scholarly publication metadata (titles, authors, journal, publication date, DOI).
+The static browser app searches these public metadata services directly, without an application server or API key:
+- Japanese Wikipedia MediaWiki API for encyclopedia articles.
+- Wikidata Action API for structured knowledge entities.
+- Internet Archive Advanced Search API for archive catalogue metadata.
+- Crossref REST API for scholarly publication metadata.
+- OpenAlex API for scholarly works and available abstract metadata.
 - Europe PMC REST API for biomedical and life-science literature metadata and available abstracts.
-- Automatic mode searches Wikipedia and Crossref, and adds Europe PMC when the query contains selected science/biomedical terms. Users can also select encyclopedia, academic, or biomedical search explicitly.
 
-Search requests require internet access. The browser sends the search query to selected public providers; user prompts are not sent to an AI inference server. Retrieved records are displayed with provider labels and links, and a bounded selection of metadata/snippets is passed to the on-device model as unverified reference material. Abstract availability and content depend on provider records; metadata is not equivalent to full-text access. Google and Bing links open their search pages and are not scraped by this app.
+Automatic mode searches Wikipedia, Wikidata, Internet Archive, Crossref, and OpenAlex; it adds Europe PMC for selected biomedical/science terms. Search pages for Google, Bing, DuckDuckGo, Yahoo! JAPAN, National Diet Library Search, e-Stat, J-STAGE, and CiNii are provided as external links, not scraped API integrations.
+
+Search requests require internet access. Search terms are sent to public providers; AI inference remains on the user's device. Up to 30 deduplicated results can be displayed, while no more than 16 selected records and a bounded text budget are handed to the local model. Retrieved records are unverified reference material; metadata is not equivalent to full-text access.
 
 Provider documentation:
 - Wikipedia MediaWiki API: https://www.mediawiki.org/wiki/API:Search
