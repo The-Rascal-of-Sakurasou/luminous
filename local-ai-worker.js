@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-adaptive-quality-14";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-disposal-recovery-15";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -14,7 +14,7 @@ let busy = false;
 let analysisQueue = Promise.resolve();
 const send = (type, payload = {}) => self.postMessage({ type, ...payload });
 
-async function initialize(silentFailure = false) {
+async function initialize(silentFailure = false, forceCompact = false) {
   const initializationStartedAt = performance.now();
   if (engine) {
     send("ready", { model: MODEL_ID, build: WORKER_BUILD, initMs: 0, cachedInWorker: true });
@@ -247,11 +247,18 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
       // WebGPU can invalidate model resources after a device/context reset.
       // Recreate the engine once instead of leaving the chat permanently unusable.
       busy = false;
+      const staleEngine = engine;
       engine = null;
+      MODEL_ID = "";
       initPromise = null;
-      send("progress", { message: "GPUリソースの状態を検知しました。AIモデルを再初期化しています…" });
-      await initialize(true);
-      if (!engine) throw new Error("GPUリソースの再初期化に失敗しました。ページを再読み込みしてから再試行してください。");
+      send("progress", { message: "GPUリソースが無効になりました。古いモデルを解放し、軽量モデルで再初期化しています…" });
+      // A WebGPU device may become invalid after the app is backgrounded or memory is reclaimed.
+      // Best-effort unload prevents a stale engine from being reused; failure is expected if already disposed.
+      try {
+        await staleEngine?.unload?.();
+      } catch (_) {}
+      await initialize(false, true);
+      if (!engine) throw new Error("GPUリソースを再初期化できませんでした。ほかのGPU使用アプリを閉じ、ページを再読み込みしてから再試行してください。");
       return await analyze(question, domain, researchContext, true);
     }
     send("error", {
