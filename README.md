@@ -199,7 +199,7 @@ The repository root now includes `index.html`, the GitHub Pages entry point for 
 
 The browser UI uses WebLLM and the `Llama-3.2-1B-Instruct-q4f16_1-MLC` model for local inference. The AI request is processed on the user's device through WebGPU; no AI inference endpoint, API key, or remote fallback is configured. The Python/PyTorch model remains a separate research implementation and is not yet connected to the browser UI.
 
-WebLLM's built-in model catalogue estimates about 879 MB of GPU memory for this model. Actual total memory use is higher because the browser, runtime, context cache, and other applications also use memory. Device compatibility and performance vary. See the [official WebLLM model catalogue](https://webllm.mlc.ai/models/) and [WebLLM project](https://github.com/mlc-ai/web-llm).
+WebLLM's built-in model catalogue estimates about 879 MB of GPU memory for the `q4f16_1` build and 1.1 GB for `q4f32_1`. Actual total memory use is higher because the browser, runtime, context cache, and other applications also use memory. Device compatibility and performance vary. See the [official WebLLM model catalogue](https://webllm.mlc.ai/models/) and [WebLLM project](https://github.com/mlc-ai/web-llm).
 
 ## Cross-device and installable web app
 
