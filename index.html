@@ -748,7 +748,7 @@ async function searchPublicInformation(options={}){
    const choose=document.createElement("label");choose.className="research-select";
    const check=document.createElement("input");check.type="checkbox";check.checked=true;check.setAttribute("aria-label","AI分析に含める："+item.title);
    check.addEventListener("change",()=>{item.selected=check.checked;card.classList.toggle("is-excluded",!check.checked);const count=webResearchItems.filter(x=>x.selected!==false).length;status.textContent="取得："+webResearchItems.length+"件／AI分析に含める："+count+"件。選択した資料だけがローカルAIに渡されます。"});
-   const chooseText=document.createElement("span");chooseText.textContent="この資料をAI分析に含める";
+   const chooseText=document.createElement("span");chooseText.textContent=(item.evidenceText&&item.evidenceText.trim().length>=50?"本文抜粋あり":"書誌・概要情報のみ（根拠資料としては使用しません）")+" ／ AI分析に含める";
    choose.append(check,chooseText);card.append(link,snippet,meta,choose);root.append(card);
   }
  }catch(error){if(thisSearch===researchSearchVersion)status.textContent="検索できませんでした。"+(error?.message||"ネットワークまたはブラウザーの接続制限を確認してください。")}
@@ -998,7 +998,7 @@ function prepareLocalAI(){
  }
  initStarted=true;
  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";}
- localMessage("省容量モデルを準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
+ localMessage("精度優先モデルを準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
  // Ask the browser to retain model/cache data when its storage policy permits.
  navigator.storage?.persist?.().catch(()=>false);
  try{
