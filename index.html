@@ -129,7 +129,7 @@ main{padding-top:35px}
 button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #52765d;outline-offset:2px}
 @media(max-width:900px){.sidebar{background:#fbfbf9}.topbar{margin-bottom:32px}}
 @media(max-width:560px){main{padding-top:22px}.input-card{padding:13px}.input-bottom{align-items:stretch}.input-bottom .primary{width:100%}.hero h1{font-size:32px}.market-panel{padding:12px}}
-</style>
+.ai-config{max-width:900px;margin:0 auto 14px;padding:15px 17px;background:#fff;border:1px solid #e0e3dd;border-radius:10px}.ai-config-title{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;letter-spacing:.08em}.ai-config>p{font-size:12px;color:#737a72;margin:7px 0 10px}.ai-config-row{display:flex;gap:8px;flex-wrap:wrap}.ai-config-row input{flex:1;min-width:220px;padding:10px 12px;border:1px solid #dfe3dc;border-radius:7px;background:#fafbf9;color:#20231f}.ai-connection-help{font-size:11px;color:#777d75;margin-top:8px}.ai-config .pill{white-space:nowrap}@media(max-width:560px){.ai-config{padding:12px}.ai-config-row{display:grid;grid-template-columns:1fr 1fr}.ai-config-row input{grid-column:1/-1;min-width:0}.ai-config-row button{min-height:42px}}</style>
 </head>
 <body>
 <div class="app">
@@ -139,14 +139,24 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <div><div class="nav-label">WORKSPACE</div><nav class="nav"><button class="active">◈　統合インテリジェンス</button><button id="showCouncil">◎　専門分野評議会</button><button id="showPrinciples">◇　検証原則</button></nav></div>
   <div><div class="nav-label">DOMAINS</div><nav class="nav"><button data-domain="business">▦　仕事・経営</button><button data-domain="study">▤　勉強・教育</button><button data-domain="finance">↗　投資・金融</button><button data-domain="science">⚛　科学・研究</button><button data-domain="space">✦　宇宙開発</button><button data-domain="creative">✧　創作・趣味</button></nav></div>
   <div class="history"><div class="nav-label">RECENT ANALYSES</div><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
-  <div class="side-note"><b>開発ステータス：初期プロトタイプ</b>現在は専門家の観点を組み合わせる画面と分析フローを実装しています。外部AIモデル・最新データソースは未接続です。</div>
+  <div class="side-note"><b>開発ステータス：AIバックエンド実装</b>Cloudflare Workerを接続すると、実際の言語モデルによる3段階推論を実行します。Web検索と独立した複数モデルの合議は未実装です。</div>
 </aside>
 <main>
-  <div class="topbar"><div class="eyebrow">THINK BEYOND THE OBVIOUS</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div><div class="status">EXPERIMENTAL BUILD</div></div></div>
+  <div class="topbar"><div class="eyebrow">THINK BEYOND THE OBVIOUS</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div><div class="status">AI ENGINE / BETA</div></div></div>
   <section class="hero">
     <div class="eyebrow">LUMINOUS / WORKSPACE</div>
     <h1><span>考える力を、統合する。</span></h1>
     <p>結論を急がず、論点と根拠を整理する。<br>必要な情報、反対意見、未確認事項を分けて考えます。</p>
+  </section>
+  <section class="ai-config" aria-label="AI接続設定">
+    <div class="ai-config-title"><strong>LUMINOUS AI ENGINE</strong><span id="aiStatus" class="pill">AI未接続</span></div>
+    <p>推論バックエンドのURLを設定します。Cloudflare Workerのデプロイ後に表示されるURLを入力してください。</p>
+    <div class="ai-config-row">
+      <input id="aiEndpoint" type="url" inputmode="url" autocomplete="url" placeholder="https://luminous-ai.あなたのアカウント.workers.dev" aria-label="AI接続先URL">
+      <button class="secondary" id="saveAIEndpoint">接続先を保存</button>
+      <button class="secondary" id="testAIConnection">接続を確認</button>
+    </div>
+    <div id="aiConnectionHelp" class="ai-connection-help">未接続の間はAI分析を実行できません。接続先はこのブラウザー内に保存されます。</div>
   </section>
   <section class="input-card">
     <textarea id="question" placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。&#10;例：月面基地の電力システムを設計する際、検討すべき要素は？"></textarea>
@@ -155,9 +165,9 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <button class="primary" id="analyze">分析を開始　→</button>
     </div>
   </section>
-  <div class="hint">入力内容はこのブラウザー内で処理されます。現段階では外部AIへの送信・実AIモデルによる回答生成は行いません。初回アクセス後は、保存済みの画面をオフラインでも開けます。</div>
+  <div class="hint">入力した質問は、設定したLUMINOUS AI Workerに送信されます。AI接続にはインターネットが必要です。接続先を設定していない場合、分析は実行されません。</div>
   <section id="council">
-    <div class="section-head"><div><h2>検討の視点</h2><p>異なる役割の専門エージェントが、別々の観点から検討します。</p></div><span class="pill">8つの検討役割</span></div>
+    <div class="section-head"><div><h2>検討の視点</h2><p>1つのAIモデルが複数の観点から初期分析し、批判的レビューを経て回答を統合します。</p></div><span class="pill">多角的なAI推論</span></div>
     <div class="agents">
       <div class="agent"><div class="agent-top"><div class="agent-icon">⌘</div><div><strong>論理・推論</strong><small>LOGIC & REASONING</small></div></div><p>前提、論理構造、結論の整合性を点検。</p></div>
       <div class="agent"><div class="agent-top"><div class="agent-icon">∑</div><div><strong>数学・統計</strong><small>MATH & STATISTICS</small></div></div><p>数値、計算、確率、モデルの妥当性を確認。</p></div>
@@ -231,22 +241,63 @@ function specialized(d){
  daily:["目的、使える時間・予算、優先順位、負担や継続性を整理する。","個人の条件が不明な場合、一般論を最適解と断定しない。"]
  };return map[d]||map.daily
 }
-function render(){
- const q=$("#question").value.trim();if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}$("#question").setCustomValidity("");
- const d=detectDomain(q,$("#domain").value),spec=specialized(d);
- const order=["logic","math","evidence","domain","red","risk","idea","chair"];
- const labels=["論理・推論","数学・統計","情報検証",names[d]+" 専門分野","反対意見","リスク評価","発想・探索","統合・整理"];
- $("#empty").style.display="none";$("#result").classList.add("show");
- $("#problem").innerHTML="<b>入力された課題：</b> "+escapeHTML(q)+"<br><br><b>分析領域：</b> "+names[d]+"<br><b>最初に確定すべきこと：</b> 目的、成功条件、制約、判断に必要な証拠。";
- $("#expertViews").innerHTML=order.map((k,i)=>{let a=profiles[k];let first=k==="domain"?spec[0]:a[0],second=k==="domain"?spec[1]:a[1];return '<article class="expert-card"><b>'+labels[i]+'</b><p>'+first+'</p><p>確認事項：'+second+'</p></article>'}).join("");
- $("#critique").innerHTML=`<p><b>情報検証：</b> 根拠資料が提示されていないため、専門的な主張を事実として確定しないこと。</p><p><b>反対意見：</b> 理論上可能な案と、実際に実行可能な案を分け、失敗条件を明記すること。</p><p><b>定量評価：</b> 比較基準を数値化する場合、測定方法・単位・データ期間を統一すること。</p><p><b>リスク評価：</b> 不可逆な判断を急がず、低コストで検証できる順に進めること。</p><p class="disclaimer">※このレビューは役割別チェック項目を用いたローカル試作です。独立したAIモデル同士の実際の会話ではありません。</p>`;
- $("#synthesis").innerHTML="<p><b>合意点：</b> 目的と制約を明文化し、根拠を集め、複数案を同じ評価基準で比較する。</p><p><b>意見が分かれうる点：</b> 何を最優先するか（費用・時間・性能・安全性・公平性）は、利用者の価値判断や条件によって変わる。</p><p><b>最適化の進め方：</b> 必須条件を制約として定義し、その条件を満たす候補の中から複数の評価軸で比較する。単一の点数にまとめる場合は重み付けの根拠も公開する。</p>";
- let next=d==="finance"?"財務データの基準日・一次資料・投資期間・損失許容度を確認する。売買を促す結論ではなく、リスクと選択肢の比較から始める。":d==="space"?"ミッション要求と環境条件を数値化し、質量・電力・熱・通信などの制約表を作成する。":d==="science"?"先行研究を調査し、反証可能な仮説と再現可能な実験計画を定義する。":d==="study"?"到達目標を小さな単位に分解し、説明・演習・応用で理解度を測定する。":d==="business"?"対象顧客への聞き取りや小規模な試作品で、課題と需要を検証する。":"目的・制約・評価指標を明確にし、少数の代替案を作って比較する。";
- $("#final").innerHTML="<p><b>現時点の結論：</b> 与えられた情報だけでは、唯一の最適解を確定できません。まず目的・制約・評価基準・根拠データを揃える必要があります。</p><p><b>次に行うべき検証：</b> "+next+"</p><p><b>回答の状態：</b> 分析フレームワークを提示。外部根拠の照合・実データ計算・専門家による承認は未実施。</p>";
- $("#limits").textContent="重要：この画面は専門エージェント協調の初期プロトタイプです。外部AIモデル・ウェブ検索・最新データ・実行環境には接続していません。したがって、ここに表示される内容は検討項目の整理であり、調査済みの専門的結論ではありません。";
- $("#result").scrollIntoView({behavior:"smooth",block:"start"});
- window.lastReport="課題："+q+"\n領域："+names[d]+"\n\n合意点：目的・制約・根拠を明確化し複数案を比較する。\n次の検証："+next+"\n\n注意：ローカル試作の分析フレームワーク。外部AI・最新データ未接続。";
- saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport});
+async function render(){
+ const q=$("#question").value.trim();
+ if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}
+ $("#question").setCustomValidity("");
+ const endpoint=localStorage.getItem("luminous-ai-endpoint")||"";
+ if(!endpoint){showAppError(new Error("先にAI接続先URLを保存し、「接続を確認」で接続してください。"));return}
+ const button=$("#analyze"), original=button.textContent;
+ button.disabled=true;button.textContent="AIが3段階で分析中…";
+ $("#empty").style.display="block";$("#empty").textContent="AIモデルが多角的な初期分析、批判的レビュー、統合回答を順番に実行しています。";
+ try{
+  const response=await fetch(endpoint.replace(/\\/+$/,"")+"/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,domain:$("#domain").value})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||("AIサーバーエラー: "+response.status));
+  if(!data.analysis||!data.critique||!data.synthesis)throw new Error("AIサーバーから必要な分析結果が返されませんでした。");
+  const d=detectDomain(q,$("#domain").value);
+  $("#empty").style.display="none";$("#result").classList.add("show");
+  $("#problem").textContent="入力された課題："+q+"\\n分析領域："+names[d]+"\\n使用モデル："+data.model;
+  $("#expertViews").innerHTML='<article class="expert-card"><b>AIによる多角的な初期分析</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article>';
+  $("#critique").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.critique)+'</div>';
+  $("#synthesis").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.synthesis)+'</div>';
+  $("#final").textContent="3段階のAI推論が完了しました。使用モデル："+data.model+"。";
+  $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
+  window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+"\\n\\n注意："+(data.notice||"AI生成結果です。");
+  saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport});
+  $("#result").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){$("#empty").textContent="AI分析を完了できませんでした。接続先URL、Workerの状態、利用上限を確認してください。";showAppError(error)}
+ finally{button.disabled=false;button.textContent=original}
+}
+function currentAIEndpoint(){return (localStorage.getItem("luminous-ai-endpoint")||"").replace(/\\/+$/,"")}
+function saveAIEndpoint(){
+ const raw=$("#aiEndpoint").value.trim();
+ try{
+  const url=new URL(raw);
+  if(url.protocol!=="https:")throw new Error("HTTPSのURLを入力してください。");
+  if(url.pathname!=="/"&&url.pathname!=="")throw new Error("WorkerのベースURLを入力してください。末尾にパスは不要です。");
+  localStorage.setItem("luminous-ai-endpoint",url.origin);
+  $("#aiEndpoint").value=url.origin;updateAIStatus("saved");
+  $("#aiConnectionHelp").textContent="接続先を保存しました。次に「接続を確認」を押してください。";
+ }catch(error){showAppError(error)}
+}
+async function testAIConnection(){
+ const endpoint=currentAIEndpoint();
+ if(!endpoint){showAppError(new Error("先にAI接続先URLを保存してください。"));return}
+ const button=$("#testAIConnection");button.disabled=true;button.textContent="確認中…";
+ try{
+  const response=await fetch(endpoint+"/health",{headers:{"Accept":"application/json"}});
+  const data=await response.json();
+  if(!response.ok||data.status!=="ok")throw new Error("AI Workerから正常な応答がありません。");
+  updateAIStatus("connected");
+  $("#aiConnectionHelp").textContent="接続成功： "+data.model+" ／ "+data.pipeline;
+ }catch(error){updateAIStatus("error");showAppError(error);$("#aiConnectionHelp").textContent="接続できません。Workerのデプロイ状態とURLを確認してください。"}
+ finally{button.disabled=false;button.textContent="接続を確認"}
+}
+function updateAIStatus(state){
+ const el=$("#aiStatus");if(!el)return;
+ const states={connected:["AI接続済み","#e9f0e9","#426b59"],saved:["URL保存済み","#f2f3ef","#666"],error:["接続エラー","#f8e9e4","#a34c35"],offline:["オフライン","#f5efe4","#92764b"],idle:["AI未接続","#f1f2ef","#747872"]};
+ const s=states[state]||states.idle;el.textContent=s[0];el.style.background=s[1];el.style.color=s[2];
 }
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
@@ -255,7 +306,7 @@ document.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button)return;
  try{
-  if(button.id==="analyze"){render();return}
+  if(button.id==="analyze"){render().catch(showAppError);return}
   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
   if(button.id==="newSession"||button.id==="reset"){reset();return}
   if(button.id==="copyReport"){
@@ -265,7 +316,7 @@ document.addEventListener("click",event=>{
    else button.textContent="この環境ではコピーできません";
    return;
   }
-  if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
+  if(button.id==="saveAIEndpoint"){saveAIEndpoint();return}\n  if(button.id==="testAIConnection"){testAIConnection();return}\n  if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
   if(button.id==="showPrinciples"){alert("LUMINOUSの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 反対意見と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
   if(button.id==="exportHistory"){
    const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));
@@ -282,7 +333,7 @@ document.addEventListener("click",event=>{
   }
  }catch(error){showAppError(error)}
 });
-$("#question")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")try{render()}catch(error){showAppError(error)}});
+$("#question")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")render().catch(showAppError)});
 $("#marketSymbol")?.addEventListener("keydown",event=>{if(event.key==="Enter")try{loadMarketWidget()}catch(error){showAppError(error)}});
 function showAppError(error){
  let notice=$("#appError");
