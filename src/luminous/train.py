@@ -6,6 +6,8 @@ import argparse
 
 import torch
 
+from luminous.bpe_tokenizer import ByteBPETokenizer
+
 from luminous.model import LuminousLanguageModel, ModelConfig
 from luminous.training import TrainingConfig, encode_text_file, train_model
 
@@ -13,6 +15,11 @@ from luminous.training import TrainingConfig, encode_text_file, train_model
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train a small Luminous language model.")
     parser.add_argument("--text", required=True, help="Path to a UTF-8 training text file")
+    tokenizer_group = parser.add_mutually_exclusive_group()
+    tokenizer_group.add_argument("--tokenizer", help="Load a previously trained BPE tokenizer JSON")
+    tokenizer_group.add_argument("--train-bpe", action="store_true", help="Train a byte-level BPE tokenizer from the supplied corpus")
+    parser.add_argument("--tokenizer-output", default="tokenizers/luminous-bpe.json")
+    parser.add_argument("--vocab-size", type=int, default=512, help="BPE vocabulary size when --train-bpe is used")
     parser.add_argument("--output", default="checkpoints/luminous.pt")
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=16)
@@ -30,9 +37,17 @@ def main() -> None:
     ):
         parser.error("MPS was requested but is not available")
 
-    tokens = encode_text_file(args.text)
+    tokenizer = None
+    if args.tokenizer:
+        tokenizer = ByteBPETokenizer.load(args.tokenizer)
+    elif args.train_bpe:
+        corpus = open(args.text, "r", encoding="utf-8").read()
+        tokenizer = ByteBPETokenizer.train(corpus, vocab_size=args.vocab_size)
+        tokenizer.save(args.tokenizer_output)
+        print(f"BPE tokenizer saved to: {args.tokenizer_output}")
+    tokens = encode_text_file(args.text, tokenizer)
     model_config = ModelConfig(
-        vocab_size=256,
+        vocab_size=tokenizer.vocab_size if tokenizer is not None else 256,
         block_size=args.block_size,
         n_layer=args.layers,
         n_head=args.heads,
@@ -57,6 +72,8 @@ def main() -> None:
             f"validation_loss={metrics['validation']:.4f}"
         )
     print(f"Best checkpoint saved to: {args.output}")
+    if tokenizer is not None:
+        print("Keep the matching tokenizer JSON with this checkpoint for later encoding/decoding.")
 
 
 if __name__ == "__main__":
