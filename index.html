@@ -275,6 +275,9 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 .research-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}
 .research-heading h2{font-size:13px;letter-spacing:.12em;margin:0;color:#315f49}
 .research-heading p{font-size:12px;color:#737b73;margin:4px 0 0}
+.research-select{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:11px;color:#b8c7da}
+.research-select input{accent-color:#80d8e8;width:15px;height:15px}
+.research-result.is-excluded{opacity:.58}
 .research-source{min-width:220px;max-width:100%;padding:9px 12px;border:1px solid #34445d;border-radius:7px;background:#111b2b;color:var(--text);font:inherit;font-size:12px}
 @media(max-width:560px){.research-source{width:100%;min-height:40px}}
 .research-controls{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 8px}
@@ -525,7 +528,7 @@ async function searchPublicInformation(){
   const failures=[];
   settled.forEach((result,index)=>{if(result.status==="fulfilled")webResearchItems.push(...result.value);else failures.push(tasks[index][0]+": "+(result.reason?.message||"取得失敗"))});
   const seen=new Set();
-  webResearchItems=webResearchItems.filter(item=>{const key=(item.doi||item.url||item.title).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,12);
+  webResearchItems=webResearchItems.filter(item=>{const key=(item.doi||item.url||item.title).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,12).map(item=>({...item,selected:true}));
   if(!webResearchItems.length){status.textContent="検索結果を取得できませんでした。"+(failures.length?" "+failures.join(" / "):"")+" Google・Bingで追加検索できます。";return}
   status.textContent=webResearchItems.length+"件を取得しました。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":" 全ソースの検索が完了しました。")+" 結果を確認してからAI分析に利用してください。";
   for(const item of webResearchItems){
@@ -533,7 +536,11 @@ async function searchPublicInformation(){
    const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title;
    const snippet=document.createElement("p");snippet.textContent=item.snippet||"概要情報は取得されませんでした。";
    const meta=document.createElement("small");meta.textContent="出典："+item.source+" ・"+item.kind+(item.date?" ・公開/更新日："+formatResearchDate(item.date):"")+(item.doi?" ・DOI："+item.doi:"");
-   card.append(link,snippet,meta);root.append(card);
+   const choose=document.createElement("label");choose.className="research-select";
+   const check=document.createElement("input");check.type="checkbox";check.checked=true;check.setAttribute("aria-label","AI分析に含める："+item.title);
+   check.addEventListener("change",()=>{item.selected=check.checked;card.classList.toggle("is-excluded",!check.checked);const count=webResearchItems.filter(x=>x.selected!==false).length;status.textContent="取得："+webResearchItems.length+"件／AI分析に含める："+count+"件。選択した資料だけがローカルAIに渡されます。"});
+   const chooseText=document.createElement("span");chooseText.textContent="この資料をAI分析に含める";
+   choose.append(check,chooseText);card.append(link,snippet,meta,choose);root.append(card);
   }
  }catch(error){status.textContent="検索できませんでした。"+(error?.message||"ネットワークまたはブラウザーの接続制限を確認してください。")}
  finally{button.disabled=false;button.textContent="複数ソースを検索"}
@@ -556,7 +563,8 @@ async function render(){
  button.disabled=true;button.textContent="端末内AIが分析中…";
  $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが初期分析、批判的レビュー、統合回答を実行しています。";
  try{
-  const research=($("#includeResearch")?.checked&&webResearchItems.length)?webResearchItems.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+item.snippet+"\n出典URL: "+item.url).join("\n\n"):"";
+  const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
+  const research=($("#includeResearch")?.checked&&selectedResearch.length)?selectedResearch.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+item.snippet+"\n出典URL: "+item.url).join("\n\n"):"";
   const data=await window.runLocalAIAnalysis(q,$("#domain").value,(stage)=>{button.textContent=stage},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
@@ -568,7 +576,7 @@ async function render(){
   $("#final").textContent=data.synthesis;
   $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
-  window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+(research?"\\n\\n【分析に渡した参照資料】\\n"+webResearchItems.map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n"+item.url).join("\\n"):"")+"\\n\\n注意："+(data.notice||"AI生成結果です。");
+  window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+(research?"\\n\\n【分析に渡した参照資料】\\n"+webResearchItems.filter(item=>item.selected!==false).map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n"+item.url).join("\\n"):"")+"\\n\\n注意："+(data.notice||"AI生成結果です。");
   try{saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""})}catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){$("#empty").textContent="AI分析を完了できませんでした。端末内AIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
