@@ -13,7 +13,9 @@ from pathlib import Path
 from typing import Iterable
 
 _BASE_VOCAB_SIZE = 256
-_FORMAT = "luminous-byte-bpe-v1"
+_FORMAT = "luminous-byte-bpe-v2"
+_LEGACY_FORMAT = "luminous-byte-bpe-v1"
+_DEFAULT_SPECIAL_TOKENS = ("<|system|>", "<|user|>", "<|assistant|>", "<|end|>")
 BYTE_TOKENIZER_FINGERPRINT = "luminous-utf8-byte-v1"
 
 
@@ -38,9 +40,21 @@ def _merge_pair(sequence: list[int], pair: tuple[int, int], new_id: int) -> list
 class ByteBPETokenizer:
     """A deterministic byte-level BPE tokenizer with JSON persistence."""
 
-    def __init__(self, merges: Iterable[tuple[int, int]] = ()) -> None:
+    def __init__(
+        self,
+        merges: Iterable[tuple[int, int]] = (),
+        special_tokens: Iterable[str] = _DEFAULT_SPECIAL_TOKENS,
+    ) -> None:
         self.merges: list[tuple[int, int]] = []
         self._pieces: list[bytes] = [bytes([value]) for value in range(_BASE_VOCAB_SIZE)]
+        if isinstance(special_tokens, (str, bytes)):
+            raise ValueError("special_tokens must be an iterable of unique strings")
+        self.special_tokens = tuple(special_tokens)
+        if (
+            any(not isinstance(token, str) or not token for token in self.special_tokens)
+            or len(set(self.special_tokens)) != len(self.special_tokens)
+        ):
+            raise ValueError("special tokens must be non-empty unique strings")
         for pair in merges:
             if (
                 not isinstance(pair, (tuple, list))
@@ -57,7 +71,15 @@ class ByteBPETokenizer:
 
     @property
     def vocab_size(self) -> int:
-        return len(self._pieces)
+        return len(self._pieces) + len(self.special_tokens)
+
+    @property
+    def special_token_ids(self) -> dict[str, int]:
+        """Return reserved IDs assigned after all byte/subword pieces."""
+        start = len(self._pieces)
+        return {
+            token: start + index for index, token in enumerate(self.special_tokens)
+        }
 
     @property
     def fingerprint(self) -> str:
@@ -88,7 +110,8 @@ class ByteBPETokenizer:
             raise ValueError("training corpus must contain non-empty text")
 
         tokenizer = cls()
-        while tokenizer.vocab_size < vocab_size:
+        # vocab_size counts byte/subword pieces; reserved special tokens are additional.
+        while len(tokenizer._pieces) < vocab_size:
             pair_counts: Counter[tuple[int, int]] = Counter()
             for sequence in sequences:
                 pair_counts.update(zip(sequence, sequence[1:]))
@@ -110,17 +133,38 @@ class ByteBPETokenizer:
             ]
         return tokenizer
 
-    def encode(self, text: str) -> list[int]:
-        """Encode arbitrary Unicode text into byte and learned subword IDs."""
-        if not isinstance(text, str):
-            raise TypeError("text must be a string")
+    def _encode_plain(self, text: str) -> list[int]:
         token_ids = list(text.encode("utf-8"))
         for rank, pair in enumerate(self.merges):
             token_ids = _merge_pair(token_ids, pair, _BASE_VOCAB_SIZE + rank)
         return token_ids
 
+    def encode(self, text: str) -> list[int]:
+        """Encode text, treating reserved dialogue markers as atomic tokens."""
+        if not isinstance(text, str):
+            raise TypeError("text must be a string")
+        if not self.special_tokens:
+            return self._encode_plain(text)
+        ordered = sorted(self.special_tokens, key=len, reverse=True)
+        output: list[int] = []
+        cursor = 0
+        while cursor < len(text):
+            matches = [
+                (position, token)
+                for token in ordered
+                if (position := text.find(token, cursor)) >= 0
+            ]
+            if not matches:
+                output.extend(self._encode_plain(text[cursor:]))
+                break
+            position, token = min(matches, key=lambda item: (item[0], -len(item[1])))
+            output.extend(self._encode_plain(text[cursor:position]))
+            output.append(self.special_token_ids[token])
+            cursor = position + len(token)
+        return output
+
     def decode(self, token_ids: list[int]) -> str:
-        """Decode token IDs back to UTF-8 text."""
+        """Decode byte/subword IDs and restore reserved special-token strings."""
         if not isinstance(token_ids, list):
             raise TypeError("token_ids must be a list of integers")
         if any(
@@ -128,8 +172,20 @@ class ByteBPETokenizer:
             for token_id in token_ids
         ):
             raise ValueError("token ID is outside this tokenizer's vocabulary")
-        raw = b"".join(self._pieces[token_id] for token_id in token_ids)
-        return raw.decode("utf-8", errors="replace")
+        output: list[str] = []
+        byte_buffer = bytearray()
+        piece_count = len(self._pieces)
+        for token_id in token_ids:
+            if token_id < piece_count:
+                byte_buffer.extend(self._pieces[token_id])
+            else:
+                if byte_buffer:
+                    output.append(bytes(byte_buffer).decode("utf-8", errors="replace"))
+                    byte_buffer.clear()
+                output.append(self.special_tokens[token_id - piece_count])
+        if byte_buffer:
+            output.append(bytes(byte_buffer).decode("utf-8", errors="replace"))
+        return "".join(output)
 
     def to_dict(self) -> dict[str, object]:
         """Return a JSON-compatible tokenizer definition."""
@@ -137,18 +193,24 @@ class ByteBPETokenizer:
             "format": _FORMAT,
             "base_vocab_size": _BASE_VOCAB_SIZE,
             "merges": [list(pair) for pair in self.merges],
+            "special_tokens": list(self.special_tokens),
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "ByteBPETokenizer":
-        if not isinstance(data, dict) or data.get("format") != _FORMAT:
+        if not isinstance(data, dict) or data.get("format") not in (_FORMAT, _LEGACY_FORMAT):
             raise ValueError("unsupported tokenizer format")
         if data.get("base_vocab_size") != _BASE_VOCAB_SIZE:
             raise ValueError("unexpected base vocabulary size")
         merges = data.get("merges")
         if not isinstance(merges, list):
             raise ValueError("tokenizer merges must be a list")
-        return cls(merges)
+        if data.get("format") == _LEGACY_FORMAT:
+            return cls(merges, special_tokens=())
+        special_tokens = data.get("special_tokens", _DEFAULT_SPECIAL_TOKENS)
+        if not isinstance(special_tokens, list):
+            raise ValueError("special_tokens must be a list")
+        return cls(merges, special_tokens=special_tokens)
 
     def save(self, path: str | Path) -> None:
         """Save the tokenizer definition as UTF-8 JSON."""
