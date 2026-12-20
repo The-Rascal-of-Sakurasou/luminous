@@ -1,7 +1,7 @@
 /* LUMINOUS local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-evidence-guard-3";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-evidence-guard-4";
 const MODEL_CANDIDATES = [
   // Single compact model: avoid downloading a larger fallback on constrained devices.
   { f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 0.5B（省容量モード）" }
@@ -99,6 +99,17 @@ function hasSevereRepetition(text) {
   return false;
 }
 
+function hasInvalidCitation(answer, researchContext) {
+  const available = new Set();
+  for (const match of String(researchContext || "").matchAll(/^\[(\d+)\]\s+/gm)) {
+    available.add(match[1]);
+  }
+  for (const match of String(answer || "").matchAll(/\[(\d{1,3})\]/g)) {
+    if (!available.has(match[1])) return true;
+  }
+  return false;
+}
+
 async function generateAnswer(messages, retry = false, onToken = null) {
   const stream = await engine.chat.completions.create({
     messages,
@@ -172,18 +183,18 @@ async function analyze(question, domain, researchContext = "") {
 
     send("stage", { message: "端末内AIが回答を作成しています…" });
     let answer = await generateAnswer(messages, false, text => send("delta", { text }));
-    if (!answer || hasSevereRepetition(answer)) {
+    if (!answer || hasSevereRepetition(answer) || hasInvalidCitation(answer, researchContext)) {
       send("reset");
       send("stage", { message: "回答の反復を検出しました。条件を調整して再生成しています…" });
       answer = await generateAnswer([
         ...messages,
         { role: "assistant", content: answer || "回答を生成できませんでした。" },
-        { role: "user", content: "直前の回答は不完全または反復的でした。質問に対する新しい回答を、重複なしで最初から書き直してください。具体例を含め、同じ文や箇条書きを二度書かないでください。" }
+        { role: "user", content: "直前の回答に反復、空欄、または実在しない出典番号がありました。質問に対する新しい回答を最初から書き直してください。資料が主張を直接裏付けない場合は引用せず、根拠不足と明示してください。重複を避けてください。" }
       ], true, text => send("delta", { text }));
     }
     if (!answer) throw new Error("モデルから空の回答が返されました。");
-    if (hasSevereRepetition(answer)) {
-      throw new Error("回答の反復を解消できませんでした。モデルを再読み込みして再試行してください。");
+    if (hasSevereRepetition(answer) || hasInvalidCitation(answer, researchContext)) {
+      throw new Error("回答の反復または出典番号の不整合を解消できませんでした。誤った出典を表示しないため、回答を確定しませんでした。再試行してください。");
     }
     send("result", {
       analysis: answer,
