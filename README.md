@@ -105,6 +105,14 @@ This is **not yet prompt-to-image generation**. It does not understand text prom
 
 For the current image model, image dimensions must be divisible by 4 and training images should be normalized to the range [-1, 1].
 
+## Actual AI inference backend
+
+The `api/` directory contains a Cloudflare Workers AI backend. It calls the multilingual `@cf/zai-org/glm-4.7-flash` model in three stages: multi-perspective initial analysis, critical review, and synthesis. The browser UI accepts the deployed Worker URL and sends questions to `POST /api/analyze`.
+
+**This is the first actual model integration, but it is not yet live on the public site.** The Worker must be deployed to a Cloudflare account and its URL entered in the interface. All three stages use the same underlying model with different role instructions; they are not independent models debating each other. Web search and source retrieval are not implemented. The model can make mistakes and does not prove factual claims.
+
+Cloudflare documents a free Workers AI allocation of 10,000 Neurons per day; it is a limited quota, not unlimited compute. See the [official pricing page](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [GLM-4.7-Flash model documentation](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/). Deployment steps are in [api/README.md](api/README.md).
+
 ## Web application prototype
 
 The repository root now includes `index.html`, the GitHub Pages entry point for the Japanese Luminous workspace.
@@ -116,7 +124,7 @@ The repository root now includes `index.html`, the GitHub Pages entry point for 
 
 ### Important implementation status
 
-The current page is a **local interaction and workflow prototype**. Its specialist cards and review steps are generated from deterministic browser-side templates. It does **not** currently connect to independent AI models, web search, live financial data, or a server-side inference backend. It must not be represented as a real multi-model debate or as verified factual advice. Connecting actual specialist models requires a backend, model/runtime choices, and a safe way to manage credentials; secrets must never be placed in browser JavaScript or a public GitHub repository.
+The page includes a configurable client for the AI backend in `api/`. Until that Worker is deployed and its URL is saved in the interface, AI analysis is unavailable. The old browser-side review templates are not used as a substitute for model output. The current backend runs one model through three role-conditioned stages; it is not an independent multi-model council and does not perform web search.
 
 GitHub Pages can host the static interface, but it cannot run a persistent Python/PyTorch inference service. The existing Python model remains a separate research implementation and is not yet connected to this page.
 
@@ -129,7 +137,7 @@ The repository includes:
 - `sw.js` for caching the static app shell for repeat/offline visits
 - `icon.svg` for the app icon
 
-PWA installation prompts and offline behavior depend on the browser and operating system. This does not provide native-app features on every device. The current app remains a static client-side prototype; independent AI models and live data services are not connected.
+PWA installation prompts and offline behavior depend on the browser and operating system. This does not provide native-app features on every device. The interface remains hosted as a static site. The AI backend is a separate Cloudflare Worker and must be deployed independently.
 
 ### Local analysis history
 
