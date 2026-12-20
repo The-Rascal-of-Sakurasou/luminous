@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import torch
 
@@ -41,7 +42,7 @@ def main() -> None:
     if args.tokenizer:
         tokenizer = ByteBPETokenizer.load(args.tokenizer)
     elif args.train_bpe:
-        corpus = open(args.text, "r", encoding="utf-8").read()
+        corpus = Path(args.text).read_text(encoding="utf-8")
         tokenizer = ByteBPETokenizer.train(corpus, vocab_size=args.vocab_size)
         tokenizer.save(args.tokenizer_output)
         print(f"BPE tokenizer saved to: {args.tokenizer_output}")
