@@ -73,6 +73,62 @@ body{background:var(--bg);color:var(--text);font-family:"Noto Sans JP",system-ui
 #marketWidget{background:#fffefa}
 @media(max-width:900px){.sidebar{background:#eae7df}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* LUMINOUS interface: quiet, editorial and task-focused */
+:root{color-scheme:light;--bg:#f7f7f5;--panel:#ffffff;--panel2:#f1f2ef;--line:#e3e5e0;--muted:#747872;--text:#20231f;--cyan:#426b59;--violet:#6b756d;--green:#426b59;--amber:#8a7048}
+body{background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7}
+.sidebar{background:#fbfbf9;border-color:var(--line);padding-top:25px}
+.logo{background:#426b59;color:#fff;border-radius:9px;box-shadow:none}
+.brand strong{letter-spacing:.09em}
+.brand small{letter-spacing:.07em;color:#858982}
+.new{background:#fff;border:1px solid #dfe2dc;color:#30352f;border-radius:8px;padding:10px 12px}
+.new:hover,.nav button:hover{background:#f0f2ee}
+.nav button{color:#50564f;border-radius:7px}
+.nav button.active{background:#e9eee9;color:#244d38}
+.nav-label{color:#92968f}
+.history-item button,.history-tools button{background:#f5f6f3;color:#4e544d;border-color:#e1e4de;border-radius:6px}
+.side-note{background:#f3f5f1;border:1px solid #e1e5de;border-radius:8px;color:#656b64}
+.side-note b{color:#426b59}
+main{padding-top:35px}
+.topbar{margin-bottom:48px}
+.eyebrow{color:#53705e;letter-spacing:.12em;font-size:10px}
+.status{background:#f1f4f0;border-color:#dce5dc;color:#4e6955;border-radius:6px}
+.hero{text-align:left;max-width:900px;margin:0 auto 28px}
+.hero h1{font-size:clamp(30px,4.2vw,46px);letter-spacing:-.035em;line-height:1.25;font-weight:650;margin:8px 0 12px}
+.hero h1 span{background:none;color:#20231f}
+.hero p{margin:0;max-width:690px;color:#626860;line-height:1.8}
+.input-card{background:#fff;border:1px solid #e0e3dd;border-radius:12px;box-shadow:0 2px 8px #20282008;padding:17px 18px}
+.input-card:focus-within{border-color:#aab9ac;box-shadow:0 0 0 3px #54745c12}
+.input-card textarea{color:#20231f;min-height:126px;font-size:16px;line-height:1.8}
+.input-card textarea::placeholder{color:#999e96}
+.select-wrap select{background:#f8f9f7;border:1px solid #dfe3dc;border-radius:7px;color:#343a34}
+.primary{background:#426b59;color:#fff;border-radius:7px;font-weight:600;padding:10px 17px}
+.primary:hover{background:#355946;filter:none}
+.hint{text-align:left;color:#7b8179;max-width:900px;margin:10px auto 36px}
+.section-head{margin:32px 0 14px}
+.section-head h2{font-size:16px;letter-spacing:0;font-weight:650}
+.section-head p{color:#747a72;line-height:1.6}
+.pill{border-radius:5px;background:#f4f5f2;border-color:#e4e6e1;color:#686e66}
+.agents{gap:12px}
+.agent{background:#fff;border:1px solid #e5e7e2;border-radius:9px;padding:14px;min-height:105px}
+.agent-icon{background:#eef2ed;color:#426b59;border-radius:7px}
+.agent p{color:#656b64;line-height:1.6}
+.workspace{margin-top:38px}
+.empty,.phase{background:#fff;border:1px solid #e5e7e2;border-radius:9px}
+.empty{color:#777d75}
+.phase{margin-bottom:10px}
+.phase summary{font-weight:600}
+.phase-content{color:#4d534d;line-height:1.85}
+.final-card{background:#f0f3ef;border:1px solid #dfe6dd;border-radius:10px}
+.secondary{border:1px solid #dce1da;background:#fff;color:#414840;border-radius:7px}
+.secondary:hover{background:#f2f4f0}
+.market-panel{background:#fff;border:1px solid #e5e7e2;border-radius:10px;padding:16px}
+.market-controls input,.market-controls select{border:1px solid #dfe3dc;background:#fafbf9;color:#252a24;border-radius:7px}
+.market-frame{border:1px solid #eceeea;border-radius:8px;overflow:hidden}
+.footer{color:#878c85;border-top:1px solid #e4e6e1}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #52765d;outline-offset:2px}
+@media(max-width:900px){.sidebar{background:#fbfbf9}.topbar{margin-bottom:32px}}
+@media(max-width:560px){main{padding-top:22px}.input-card{padding:13px}.input-bottom{align-items:stretch}.input-bottom .primary{width:100%}.hero h1{font-size:32px}.market-panel{padding:12px}}
 </style>
 </head>
 <body>
@@ -193,46 +249,46 @@ function render(){
  saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport});
 }
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-$("#analyze").addEventListener("click",render);
-$("#question").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")render()});
-function reset(){ $("#question").value="";$("#result").classList.remove("show");$("#empty").style.display="block";window.scrollTo({top:0,behavior:"smooth"})}
-$("#newSession").addEventListener("click",reset);$("#reset").addEventListener("click",reset);
-$("#copyReport").addEventListener("click",async()=>{if(!window.lastReport)return;try{await navigator.clipboard.writeText(window.lastReport);$("#copyReport").textContent="コピーしました"}catch(e){$("#copyReport").textContent="コピーできませんでした"}});
-document.querySelectorAll("[data-domain]").forEach(b=>b.addEventListener("click",()=>{$("#domain").value=b.dataset.domain;$("#question").focus()}));
-$("#showCouncil").addEventListener("click",()=>$("#council").scrollIntoView({behavior:"smooth"}));
-$("#showPrinciples").addEventListener("click",()=>alert("LUMINOUSの検証原則\n\n1. 事実・推論・予測・意見を分離する\n2. 主張と根拠資料を対応させる\n3. 反対意見と失敗条件を探す\n4. 数値・単位・前提を再確認する\n5. 不明な点は不明と表示する\n6. 重大な判断は人間の確認を必要とする"));
 
-const HISTORY_KEY="luminous.analysis.history.v1";
-function readHistory(){try{const v=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(v)?v.slice(0,40):[]}catch{return []}}
-function writeHistory(items){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(items.slice(0,40)))}catch{alert("端末に保存できませんでした。")}}
-function saveHistory(item){const items=readHistory().filter(x=>x.question!==item.question);items.unshift(item);writeHistory(items);renderHistory()}
-function renderHistory(){const list=$("#historyList");if(!list)return;const items=readHistory();if(!items.length){list.innerHTML='<div class="history-empty">分析履歴はまだありません。</div>';return}list.innerHTML=items.map((item,i)=>'<div class="history-item"><button data-history-index="'+i+'" title="'+escapeHTML(item.question)+'">'+escapeHTML(item.question)+'</button></div>').join("");list.querySelectorAll("[data-history-index]").forEach(b=>b.addEventListener("click",()=>{const item=readHistory()[Number(b.dataset.historyIndex)];if(!item)return;$("#question").value=item.question;$("#domain").value=item.domain||"auto";render()}))}
-$("#exportHistory")?.addEventListener("click",()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="luminous-analysis-history.json";a.click();URL.revokeObjectURL(url)});
-$("#clearHistory")?.addEventListener("click",()=>{if(confirm("このブラウザーに保存された分析履歴をすべて消去しますか？")){localStorage.removeItem(HISTORY_KEY);renderHistory()}});
-renderHistory();
-
-
-function loadMarketWidget(){
- const box=$("#marketWidget"),region=$("#marketRegion").value,raw=$("#marketSymbol").value.trim().toUpperCase();
- const valid=region==="TSE"?/^\d{4}$/.test(raw):/^[A-Z0-9.-]{1,12}$/.test(raw);
- if(!valid){$("#marketStatus").textContent=region==="TSE"?"日本株は4桁の銘柄コードを入力してください。":"銘柄コードを確認してください。";return}
- const symbol=region+":"+raw;
- box.replaceChildren();
- const outer=document.createElement("div");outer.className="tradingview-widget-container";outer.style.height="430px";outer.style.width="100%";
- const widget=document.createElement("div");widget.className="tradingview-widget-container__widget";widget.style.height="calc(100% - 32px)";widget.style.width="100%";
- const credit=document.createElement("div");credit.style.cssText="font-size:11px;text-align:center;padding:5px";
- const link=document.createElement("a");link.href="https://www.tradingview.com/";link.target="_blank";link.rel="noopener noreferrer";link.textContent="TradingView";
- credit.append("Chart powered by ",link);
- const script=document.createElement("script");script.type="text/javascript";script.src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js";script.async=true;
- script.textContent=JSON.stringify({symbols:[[raw,symbol+"|1D"]],chartOnly:false,width:"100%",height:"100%",locale:"ja",colorTheme:"dark",autosize:true,showVolume:true,showMA:false,hideDateRanges:false,hideMarketStatus:false,hideSymbolLogo:false,scalePosition:"right",scaleMode:"Normal",fontSize:"10",noTimeScale:false,valuesTracking:"1",changeMode:"price-and-percent",chartType:"area",lineWidth:2,lineType:0,dateRanges:["1d|1","1m|30","3m|60","12m|1D","60m|1W","all|1M"]});
- script.onerror=()=>{$("#marketStatus").textContent="株価ウィジェットを読み込めませんでした。通信環境またはTradingView側の状態を確認してください。";};
- outer.append(widget,credit,script);box.append(outer);
- $("#marketStatus").textContent=(region==="TSE"?"東証データは20分遅延表示です。":"米国市場のデータ遅延は銘柄・取引所の条件に依存します。")+" TradingView提供。最新の表示にはネットワーク接続が必要です。";
+/* Centralized, resilient event delegation: keep controls responsive even if optional UI fails. */
+document.addEventListener("click",event=>{
+ const button=event.target.closest("button");
+ if(!button)return;
+ try{
+  if(button.id==="analyze"){render();return}
+  if(button.id==="newSession"||button.id==="reset"){reset();return}
+  if(button.id==="copyReport"){
+   if(!window.lastReport)return;
+   const text=window.lastReport;
+   if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>button.textContent="コピーしました").catch(()=>button.textContent="コピーできませんでした")}
+   else button.textContent="この環境ではコピーできません";
+   return;
+  }
+  if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
+  if(button.id==="showPrinciples"){alert("LUMINOUSの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 反対意見と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
+  if(button.id==="exportHistory"){
+   const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));
+   const a=document.createElement("a");a.href=url;a.download="luminous-analysis-history.json";a.click();URL.revokeObjectURL(url);return;
+  }
+  if(button.id==="clearHistory"){
+   if(confirm("このブラウザーに保存された分析履歴をすべて消去しますか？")){localStorage.removeItem(HISTORY_KEY);renderHistory()}return;
+  }
+  if(button.id==="loadMarket"){loadMarketWidget();return}
+  if(button.dataset.domain){$("#domain").value=button.dataset.domain;$("#question").focus();return}
+  if(button.dataset.historyIndex!==undefined){
+   const item=readHistory()[Number(button.dataset.historyIndex)];if(!item)return;
+   $("#question").value=item.question;$("#domain").value=item.domain||"auto";render();return;
+  }
+ }catch(error){showAppError(error)}
+});
+$("#question")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")try{render()}catch(error){showAppError(error)}});
+$("#marketSymbol")?.addEventListener("keydown",event=>{if(event.key==="Enter")try{loadMarketWidget()}catch(error){showAppError(error)}});
+function showAppError(error){
+ let notice=$("#appError");
+ if(!notice){notice=document.createElement("div");notice.id="appError";notice.setAttribute("role","alert");notice.style.cssText="margin:14px auto;padding:12px 14px;max-width:900px;border:1px solid #b77b65;background:#fff1e9;color:#633522;border-radius:6px;font-size:13px";$("#question")?.closest(".input-card")?.after(notice)}
+ if(notice)notice.textContent="処理中にエラーが発生しました。ページを再読み込みしてください。"+(error?.message?"（"+error.message+"）":"");
 }
-$("#loadMarket").addEventListener("click",loadMarketWidget);
-$("#marketSymbol").addEventListener("keydown",e=>{if(e.key==="Enter")loadMarketWidget()});
-if(navigator.onLine)loadMarketWidget();
-
+window.addEventListener("error",event=>showAppError(event.error||new Error(event.message||"Unknown error")));
 function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり":"保存済みの画面とローカル機能を利用できます。Web検索やクラウドAIは利用できません。"}
 window.addEventListener("online",updateConnectionStatus);window.addEventListener("offline",updateConnectionStatus);updateConnectionStatus();
 </script>
