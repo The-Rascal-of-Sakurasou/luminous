@@ -40,15 +40,20 @@ def evaluate_tokens(
     total_tokens = 0
     stride = model.config.block_size
     try:
-        for start in range(0, tokens.numel() - 1, stride):
-            segment = tokens[start : start + stride + 1].to(device=device, dtype=torch.long)
-            if segment.numel() < 2:
-                continue
-            inputs = segment[:-1].unsqueeze(0)
-            targets = segment[1:].unsqueeze(0)
+        for target_start in range(1, tokens.numel(), stride):
+            target_end = min(tokens.numel(), target_start + stride)
+            context_start = max(0, target_start - model.config.block_size)
+            inputs = tokens[context_start : target_end - 1].to(
+                device=device, dtype=torch.long
+            ).unsqueeze(0)
+            targets = tokens[target_start:target_end].to(
+                device=device, dtype=torch.long
+            ).unsqueeze(0)
             logits, _ = model(inputs)
+            first_logit = target_start - 1 - context_start
+            scored_logits = logits[:, first_logit : first_logit + targets.size(1), :]
             nll = F.cross_entropy(
-                logits.reshape(-1, model.config.vocab_size),
+                scored_logits.reshape(-1, model.config.vocab_size),
                 targets.reshape(-1),
                 reduction="sum",
             )
