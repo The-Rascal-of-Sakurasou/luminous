@@ -521,12 +521,14 @@ const prepareButton=document.getElementById("prepareLocalAI");
 let localWorker=null;
 let localReady=false;
 let pendingAnalysis=null;
+let stageCallback=null;
 
 function localMessage(message){
  if(localStatus)localStatus.textContent=message;
 }
 function setLocalReady(ready){
  localReady=ready;
+ window.localAIEngine=ready;
  const status=document.getElementById("aiStatus");
  if(status){
   status.textContent=ready?"端末内AI準備完了":"端末内AI未準備";
@@ -537,8 +539,8 @@ function setLocalReady(ready){
 function handleWorkerMessage(event){
  const data=event.data||{};
  if(data.type==="progress"||data.type==="stage"){
-  localMessage(data.message||"端末内AIを処理中…");
-  if(data.type==="stage"&&prepareButton)prepareButton.textContent=data.message;
+  if(data.type==="progress")localMessage(data.message||"端末内AIを処理中…");
+  if(data.type==="stage")stageCallback?.(data.message||"端末内AIを処理中…");
   return;
  }
  if(data.type==="ready"){
@@ -548,6 +550,7 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="result"){
+  stageCallback=null;
   if(pendingAnalysis){pendingAnalysis.resolve(data);pendingAnalysis=null;}
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
   return;
@@ -561,6 +564,7 @@ function handleWorkerMessage(event){
    setLocalReady(false);
    if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
   }
+  stageCallback=null;
   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
  }
 }
@@ -601,6 +605,7 @@ window.runLocalAIAnalysis=(question,domain,onStage)=>new Promise((resolve,reject
  if(!localReady||!localWorker){reject(new Error("端末内AIが準備されていません。"));return;}
  if(pendingAnalysis){reject(new Error("別の分析が実行中です。"));return;}
  pendingAnalysis={resolve,reject};
+ stageCallback=onStage;
  prepareButton&&(prepareButton.disabled=true);
  localWorker.postMessage({type:"analyze",question,domain});
 });
