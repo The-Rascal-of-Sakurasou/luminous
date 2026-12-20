@@ -58,6 +58,23 @@ BPEは日本語のUTF-8バイト列から頻出する部分列を学習し、同
 初期値はCPUで動かす小規模実験向けです。データが少ない場合や学習ステップが少ない場合、自然な文章を生成できるとは限りません。
 
 
+
+## 学習済みモデルから文章を生成
+
+バイト単位トークナイザーで学習したモデル:
+
+```bash
+python -m luminous.generate --checkpoint checkpoints/luminous.pt --prompt "人工知能とは"
+```
+
+BPEトークナイザーで学習したモデルは、学習時と同じJSONを指定します:
+
+```bash
+python -m luminous.generate --checkpoint checkpoints/luminous.pt --tokenizer tokenizers/luminous-bpe.json --prompt "人工知能とは" --max-new-tokens 120
+```
+
+生成CLIはチェックポイントの語彙数とトークナイザーの語彙数を照合します。違うトークナイザーを組み合わせるとトークンIDの意味が変わるため、実行を停止します。小規模モデルでは不自然な文章が出る場合があります。生成機能が動くことと、高い日本語能力があることは別です。
+
 ## 自然な対話に向けた実装
 
 - `src/luminous/dialogue.py` は、system/user/assistant の会話を一貫した形式に整えます。
@@ -102,9 +119,10 @@ ChatGPT・Claude・Gemini級の性能を、個人の無料環境だけで一か�
 2. [完了] 小規模Transformerモデルの初版
 3. [完了] 学習ループ・評価・チェックポイント
 4. [一部完了] Byte-level BPEトークナイザーと学習CLIへの接続
-5. 再現可能な日本語ベンチマークの整備
-6. 学習データの品質・利用許諾・安全性の検証
-7. モデルの拡張と性能改善
+5. [一部完了] 学習済みモデルからの文章生成CLI
+6. 再現可能な日本語ベンチマークの整備
+7. 学習データの品質・利用許諾・安全性の検証
+8. モデルの拡張と性能改善
 
 
 ## Experimental image-generation branch
