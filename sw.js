@@ -1,4 +1,4 @@
-const CACHE_NAME = "luminous-shell-v10";
+const CACHE_NAME = "luminous-shell-v11";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
