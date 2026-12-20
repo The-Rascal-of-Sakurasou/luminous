@@ -81,7 +81,7 @@ async function initialize(silentFailure = false, forceCompact = false) {
       // Use the f32 build on Intel; the selected model ID stays the same.
       const useF16 = adapter.features?.has("shader-f16") && !vendor.includes("intel");
       const runtimeImportStartedAt = performance.now();
-      const webllm = await import("https://esm.run/@mlc-ai/web-llm");
+      // Pin the known-good WebLLM release. Unversioned imports can silently pick up\n      // the 0.2.83+ disposed-ShapeTuple regression reported in upstream issue #844.\n      const webllm = await import("https://esm.run/@mlc-ai/web-llm@0.2.82");
       const runtimeImportMs = Math.round(performance.now() - runtimeImportStartedAt);
       if (typeof webllm.CreateMLCEngine !== "function") {
         throw new Error("WebLLMの初期化APIを読み込めません。ページを再読み込みしてください。");
