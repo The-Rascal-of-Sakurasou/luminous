@@ -1281,6 +1281,12 @@ function handleWorkerMessage(event){
   if(data.type==="stage")stageCallback?.(data.message||"端末内AIを処理中…");
   return;
  }
+ if(data.type==="generationMetrics"){
+  const first=data.firstTokenMs==null?"計測不可":(data.firstTokenMs/1000).toFixed(2)+"秒";
+  const total=(data.generationMs/1000).toFixed(2)+"秒";
+  localMessage("生成計測：最初の出力 "+first+" ／ 生成時間 "+total+" ／ 出力 "+(data.streamedCharacters||0)+"文字（端末内計測）");
+  return;
+ }
  if(data.type==="delta"){
   deltaCallback?.(data.text||"");
   return;
@@ -1290,8 +1296,12 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="ready"){
+  initStarted=false;
   setLocalReady(true);
-  localMessage("準備完了："+(data.model||"モデル名を取得できません")+(data.build?" ・ "+data.build:" ・ ビルド情報なし")+"。表示されたモデルが設定と異なる場合は、古いワーカーが動作している可能性があります。");
+  const startup=typeof data.initMs==="number"?" ／ 起動 "+(data.initMs/1000).toFixed(2)+"秒":"";
+  const runtime=typeof data.runtimeImportMs==="number"?"（AIランタイム "+(data.runtimeImportMs/1000).toFixed(2)+"秒":"";
+  const modelLoad=typeof data.modelLoadMs==="number"?"・モデル "+(data.modelLoadMs/1000).toFixed(2)+"秒）":(runtime?"）":"");
+  localMessage("準備完了："+(data.model||"モデル名を取得できません")+startup+runtime+modelLoad+(data.build?" ・ "+data.build:" ・ ビルド情報なし")+"。時間はこの端末での実測値です。");
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
   // If the user requested an answer before the model was ready, start it now.
   if(pendingAnalysis && !pendingAnalysis.started){
