@@ -702,13 +702,15 @@ async function searchPublicInformation(options={}){
  const q=String(options.question||$("#question")?.value.trim()||"").trim();
  const automatic=options.automatic===true;
  if(!q){$("#researchStatus").textContent="先に質問欄へ検索したい内容を入力してください。";$("#question")?.focus();return}
- if(!navigator.onLine){$("#researchStatus").textContent="オフラインのため検索できません。ネット接続後に再試行してください。";return}
  const button=$("#searchWeb"),status=$("#researchStatus"),root=$("#researchResults");
+ webResearchItems=[];
+ root?.replaceChildren();
+ if(!navigator.onLine){status.textContent="オフラインのため公開情報を取得できません。検索なしでローカルAIが回答します。";return}
  button.disabled=true;button.textContent=automatic?"自動検索中…":"検索中…";status.textContent=automatic?"質問に合わせて公開データベースを自動検索しています…":"複数の公開データベースを並行検索しています…";root.replaceChildren();webResearchItems=[];
  updateSearchLinks();
  const thisSearch=++researchSearchVersion;
  const mode=automatic?"auto":($("#researchSource")?.value||"auto");
- const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命","生物","がん","感染症","ワクチン","脳","臨床","論文","研究","科学","半導体","量子","物理","化学","AI","機械学習"];
+ const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命科学","生物学","がん","感染症","ワクチン","臨床","診断","治療","病原体","免疫","神経","疫学"];
  const addWiki=mode==="auto"||mode==="encyclopedia";
  const addWikidata=mode==="auto"||mode==="encyclopedia";
  const addArchive=mode==="auto"||mode==="encyclopedia";
@@ -771,7 +773,14 @@ async function render(){
   // Automatically retrieve public sources for every analysis; no manual search action is required.
   await searchPublicInformation({question:q,automatic:true});
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
-  const research=selectedResearch.length?selectedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n情報源: "+item.source+" / "+item.kind+"\\n"+String(item.snippet||"").slice(0,650)+"\\n出典URL: "+item.url).join("\\n\\n").slice(0,10500):"";
+  const sourcePriority=["OpenAlex","Crossref","Wikipedia","Wikidata","Europe PMC","Open Library","Internet Archive"];
+  const balancedResearch=[];
+  for(const source of sourcePriority){
+   const matches=selectedResearch.filter(item=>item.source===source);
+   const limit=source==="OpenAlex"||source==="Crossref"?4:source==="Wikipedia"?3:2;
+   balancedResearch.push(...matches.slice(0,limit));
+  }
+  const research=balancedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n"+String(item.snippet||"").slice(0,800)+"\n出典URL: "+item.url).join("\n\n").slice(0,12500);
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-8):[];
   const conversationContext=previousTurns.length
