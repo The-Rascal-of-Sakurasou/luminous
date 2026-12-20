@@ -9,9 +9,9 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="LUMINOUS">
+<meta name="apple-mobile-web-app-title" content="Luminous">
 <meta name="theme-color" content="#f7f8fb">
-<title>LUMINOUS — Universal Intelligence</title>
+<title>Luminous — Universal Intelligence</title>
 <meta name="description" content="専門分野の視点を統合し、根拠と不確実性を確認しながら問題解決を支援する知能ワークスペース。">
 <style>
 :root{color-scheme:dark;--bg:#080d18;--panel:#101827;--panel2:#141f31;--line:#253249;--muted:#91a0b8;--text:#edf3ff;--cyan:#80d8e8;--violet:#a99aff;--green:#8fe0bd;--amber:#f0ca85}
@@ -76,7 +76,7 @@ body{background:var(--bg);color:var(--text);font-family:"Noto Sans JP",system-ui
 @media(max-width:900px){.sidebar{background:#eae7df}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
-/* LUMINOUS interface: quiet, editorial and task-focused */
+/* Luminous interface: quiet, editorial and task-focused */
 :root{color-scheme:light;--bg:#f7f7f5;--panel:#ffffff;--panel2:#f1f2ef;--line:#e3e5e0;--muted:#747872;--text:#20231f;--cyan:#426b59;--violet:#6b756d;--green:#426b59;--amber:#8a7048}
 body{background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7}
 .sidebar{background:#fbfbf9;border-color:var(--line);padding-top:25px}
@@ -324,7 +324,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
  .sidebar .history-tools{display:none}
 }
 
-/* LUMINOUS / Signature interface system — independent visual identity */
+/* Luminous / Signature interface system — independent visual identity */
 :root{
  color-scheme:light;
  --bg:#f7f8fb;--panel:#ffffff;--panel2:#f4f6fa;--line:#e7eaf0;
@@ -347,6 +347,21 @@ body{background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans JP",ui-
 .nav button:hover{background:#f1f3f8;color:#303e68}
 .nav button.active{background:#edf0f8;color:#344777;font-weight:680}
 .history{border-top:1px solid #edf0f5;padding-top:12px;min-height:0}
+ .conversation-thread{display:flex;flex-direction:column;gap:15px;margin:18px 0 22px}
+ .chat-turn{display:flex;flex-direction:column;gap:5px;max-width:100%}
+ .chat-turn.user{align-items:flex-end}
+ .chat-turn.assistant{align-items:flex-start}
+ .chat-role{font-size:10px;font-weight:700;letter-spacing:.04em;color:#8b93a3;padding:0 4px}
+ .chat-bubble{max-width:min(850px,94%);padding:13px 16px;border:1px solid #e8ebf1;border-radius:14px;background:#fff;color:#30394b;font-size:13px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+ .chat-turn.user .chat-bubble{background:#eef1f8;border-color:#e4e8f2;border-bottom-right-radius:5px}
+ .chat-turn.assistant .chat-bubble{border-bottom-left-radius:5px}
+ .followup-card{display:flex;align-items:flex-end;gap:10px;margin:16px 0 22px;padding:12px;border:1px solid #e5e9f0;border-radius:13px;background:#fff;box-shadow:0 4px 18px rgba(35,45,70,.035)}
+ .followup-card[hidden]{display:none}
+ .followup-card textarea{flex:1;min-width:0;min-height:54px;max-height:180px;resize:vertical;border:0;outline:none;background:transparent;color:#30394b;font:inherit;font-size:13px;line-height:1.65}
+ .followup-card button{flex:0 0 auto;min-height:38px}
+ .result-head,.phase,.final-card{display:none!important}
+ @media(max-width:560px){.chat-bubble{max-width:98%;padding:11px 13px;font-size:12px}.followup-card{gap:6px;padding:9px}.followup-card button{padding:8px 11px}}
+
 .history-search{width:100%;min-height:34px;padding:7px 10px;border:1px solid #e6eaf1;border-radius:7px;background:#f8f9fc;color:#30394b;font:inherit;font-size:11px;outline:none}
 .history-search:focus{border-color:#8799c4;box-shadow:0 0 0 2px #8799c41c}
 .history-search::placeholder{color:#9aa2b1}
@@ -456,14 +471,14 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <div class="history"><div class="nav-label">会話履歴</div><input id="historySearch" class="history-search" type="search" placeholder="履歴を検索…" aria-label="会話履歴を検索"><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="clearHistory">履歴を消去</button></div></div>
 </aside>
 <main>
-  <div class="topbar"><div class="topbar-brand"><img class="logo-image topbar-logo" src="./icon.svg" alt="LUMINOUS"><span class="eyebrow">THINK BEYOND THE OBVIOUS</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div><div class="status">AI ENGINE / BETA</div></div></div>
+  <div class="topbar"><div class="topbar-brand"><img class="logo-image topbar-logo" src="./icon.svg" alt="Luminous"><span class="eyebrow">THINK BEYOND THE OBVIOUS</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div><div class="status">AI ENGINE / BETA</div></div></div>
   <section class="hero">
-    <div class="eyebrow">LUMINOUS / WORKSPACE</div>
+    <div class="eyebrow">Luminous / WORKSPACE</div>
     <h1><span>考える力を、統合する。</span></h1>
     <p>結論を急がず、論点と根拠を整理する。<br>必要な情報、不確実性の明示、未確認事項を分けて考えます。</p>
   </section>
   <section class="ai-config" aria-label="AI設定">
-    <div class="ai-config-title"><strong>LUMINOUS AI ENGINE</strong><span id="aiStatus" class="pill">端末内AI未準備</span></div>
+    <div class="ai-config-title"><strong>Luminous AI ENGINE</strong><span id="aiStatus" class="pill">端末内AI未準備</span></div>
     <div class="local-ai-panel">
       <div><strong>ブラウザー内でAIを実行</strong><p>AIサーバー・APIキー不要。対応端末ではAIモデルを端末内で動かします。</p></div>
       <button class="primary" id="prepareLocalAI">端末内AIを準備</button>
@@ -503,6 +518,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
     <div class="empty" id="empty">課題を入力すると、4つのAI担当役割が回答・反証・根拠確認・統合を順番に実行します。</div>
     <div class="result" id="result">
       <div class="result-head"><h2>分析レポート</h2><span class="pill">AI-GENERATED REPORT</span></div>
+      <div class="conversation-thread" id="conversationThread" aria-live="polite"></div>
       <div class="phase" open><details open><summary>01　問題の定義</summary><div class="phase-content" id="problem"></div></details></div>
       <div class="phase"><details open><summary>02　複数AIによる検討</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
       <div class="phase"><details open><summary>03　形式チェック</summary><div class="phase-content" id="critique"></div></details></div>
@@ -510,9 +526,13 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <div class="final-card"><h3>回答</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
       <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="downloadReport">レポートを保存</button><button class="secondary" id="reset">新しい分析</button></div>
     </div>
+    <section class="followup-card" id="followupCard" hidden>
+      <textarea id="followupQuestion" rows="2" placeholder="続けて質問する…（Enterで送信、Shift+Enterで改行）" aria-label="続けて質問する"></textarea>
+      <button class="primary" id="sendFollowup">送信　↑</button>
+    </section>
   </section>
 
-  <footer class="footer"><span>LUMINOUS · UNIVERSAL INTELLIGENCE</span><span>Evidence first. Uncertainty visible. Human judgment respected.</span></footer>
+  <footer class="footer"><span>Luminous · UNIVERSAL INTELLIGENCE</span><span>Evidence first. Uncertainty visible. Human judgment respected.</span></footer>
 </main>
 </div>
 <script>
@@ -570,6 +590,19 @@ function renderHistory(){
  if(!filtered.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent="一致する履歴はありません。";root.append(empty);return}
  filtered.forEach(({item,index})=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=(item.title||item.question).replace(/\\s+/g," ").slice(0,72);button.setAttribute("aria-label","会話を開く："+item.question);if(item.id===currentConversationId)button.classList.add("active");wrap.append(button);root.append(wrap)})
 }
+function renderConversation(item){
+ const root=$("#conversationThread");if(!root)return;
+ root.replaceChildren();
+ let turns=Array.isArray(item?.turns)?item.turns:[];
+ if(!turns.length&&item?.question)turns=[{role:"user",content:item.question},{role:"assistant",content:item.synthesis||item.report||""}];
+ turns.slice(-40).forEach(turn=>{
+  if(!turn||!["user","assistant"].includes(turn.role)||typeof turn.content!=="string")return;
+  const row=document.createElement("article");row.className="chat-turn "+turn.role;
+  const role=document.createElement("div");role.className="chat-role";role.textContent=turn.role==="user"?"あなた":"Luminous";
+  const bubble=document.createElement("div");bubble.className="chat-bubble";bubble.textContent=turn.content;
+  row.append(role,bubble);root.append(row);
+ });
+}
 function restoreHistory(item){
  currentConversationId=item.id||null;
  $("#question").value="";$("#domain").value=item.domain||"auto";
@@ -581,10 +614,10 @@ function restoreHistory(item){
  $("#final").textContent=item.synthesis||item.report;
  $("#final").style.whiteSpace="pre-wrap";
  $("#limits").textContent=item.notice||"これは過去の分析結果です。最新情報を反映するには再分析してください。";
- window.lastReport=item.report;renderHistory();$("#result").scrollIntoView({behavior:"smooth",block:"start"});
+ window.lastReport=item.report;renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function reset(){
- currentConversationId=null;renderHistory();
+ currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;$("#followupQuestion").value="";
  $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
  $("#empty").style.display="block";$("#empty").textContent="課題を入力すると、4つのAI担当役割が回答・反証・根拠確認・統合を順番に実行します。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
@@ -810,7 +843,7 @@ async function render(){
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
    saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""});
-   currentConversationId=id;renderHistory();
+   currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
   }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){$("#empty").textContent="AI分析を完了できませんでした。端末内AIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
@@ -830,6 +863,7 @@ document.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button)return;
  try{
+  if(button.id==="sendFollowup"){const value=$("#followupQuestion").value.trim();if(!value)return;$("#question").value=value;render().catch(showAppError);return}
   if(button.id==="analyze"){render().catch(showAppError);return}
   if(button.id==="searchWeb"){searchPublicInformation().catch(showAppError);return}
   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
@@ -856,7 +890,7 @@ document.addEventListener("click",event=>{
    button.textContent="保存しました";return;
   }
   if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
-  if(button.id==="showPrinciples"){alert("LUMINOUSの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 不確実性の明示と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
+  if(button.id==="showPrinciples"){alert("Luminousの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 不確実性の明示と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
   if(button.id==="exportHistory"){
    const url=URL.createObjectURL(new Blob([JSON.stringify(readHistory(),null,2)],{type:"application/json"}));
    const a=document.createElement("a");a.href=url;a.download="luminous-analysis-history.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
@@ -872,6 +906,7 @@ document.addEventListener("click",event=>{
  }catch(error){showAppError(error)}
 });
 $("#question")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")render().catch(showAppError)});
+$("#followupQuestion")?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("#sendFollowup")?.click()}});
 function showAppError(error){
  let notice=$("#appError");
  if(!notice){notice=document.createElement("div");notice.id="appError";notice.setAttribute("role","alert");notice.style.cssText="margin:14px auto;padding:12px 14px;max-width:900px;border:1px solid #b77b65;background:#fff1e9;color:#633522;border-radius:6px;font-size:13px";$("#question")?.closest(".input-card")?.after(notice)}
