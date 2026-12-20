@@ -799,20 +799,20 @@ async function render(){
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-8):[];
   const conversationContext=previousTurns.length
-   ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+turn.content).join("\\n")+"\\n今回のユーザーの質問："+q
+   ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+turn.content).join("\n")+"\n今回のユーザーの質問："+q
    :q;
   const data=await window.runLocalAIAnalysis(conversationContext,$("#domain").value,(stage)=>{button.textContent=stage},(delta,restart=false)=>{if(restart){$("#empty").textContent="";return;}$("#empty").style.display="block";if($("#empty").textContent==="この端末のAIモデルが回答を生成しています…")$("#empty").textContent="";$("#empty").textContent+=delta},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
-  $("#problem").textContent="入力された課題："+q+"\\n分析領域："+names[d]+"\\n使用モデル："+data.model;
+  $("#problem").textContent="入力された課題："+q+"\n分析領域："+names[d]+"\n使用モデル："+data.model;
   $("#expertViews").innerHTML='<article class="expert-card"><b>AIの回答</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article>';
   $("#critique").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.critique)+'</div>';
   $("#synthesis").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.synthesis)+'</div>';
   $("#final").textContent=data.synthesis;
   $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
-  window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+(research?"\\n\\n【分析に渡した参照資料】\\n"+balancedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n情報源："+item.source+"\\n"+item.url).join("\\n"):"")+"\\n\\n注意："+(data.notice||"AI生成結果です。");
+  window.lastReport="課題："+q+"\n領域："+names[d]+"\nモデル："+data.model+"\n\n【多角的な初期分析】\n"+data.analysis+"\n\n【批判的レビュー】\n"+data.critique+"\n\n【統合回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+balancedResearch.slice(0,16).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
   try{
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
