@@ -4,10 +4,26 @@
 
 ## 現在の段階
 
-**Milestone 0: 開発基盤**
-- Pythonパッケージの基本構成
-- UTF-8バイト単位の最小トークナイザー
-- 自動テスト
+**Milestone 1: 最初のTransformer**
+- UTF-8バイト単位のトークナイザー
+- Decoder-only Transformer（GPT型）の実装
+- 因果的Self-Attention、位置埋め込み、Feed-Forward層
+- 次トークン予測用の損失計算と文章生成
+- pytestによる基本テスト
+
+## モデル構成
+
+現在の初期設定は小規模な実験用です。
+
+| 設定 | 初期値 |
+|---|---:|
+| 語彙数 | 256（UTF-8バイト） |
+| コンテキスト長 | 128 |
+| Transformer層数 | 2 |
+| Attentionヘッド数 | 2 |
+| 埋め込み次元 | 64 |
+
+この設定は仕組みを検証するためのもので、高い日本語性能を持つ完成モデルではありません。
 
 ## 開発方針
 
@@ -23,6 +39,7 @@ ChatGPT・Claude・Gemini級の性能を、個人の無料環境だけで一か�
 ## 開発環境
 
 - Python 3.10以上
+- PyTorch 2.2以上
 - 開発依存関係: pytest
 
 ## セットアップ
@@ -31,7 +48,7 @@ ChatGPT・Claude・Gemini級の性能を、個人の無料環境だけで一か�
 python -m venv .venv
 ```
 
-Windows:
+Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -45,15 +62,21 @@ pytest
 ## ディレクトリ構成
 
 ```text
-src/luminous/       本体コード
-tests/              自動テスト
-.github/workflows/  GitHub Actions
+src/luminous/
+  tokenizer.py   UTF-8バイトトークナイザー
+  model.py       Decoder-only Transformer
+tests/
+  test_tokenizer.py
+  test_model.py
+.github/workflows/
+  tests.yml      GitHub Actionsの自動テスト
 ```
 
 ## ロードマップ
 
-1. 開発基盤とトークナイザー
-2. 小規模Transformerモデル
-3. 学習・生成処理
-4. 評価データと品質評価
+1. [完了] 開発基盤とトークナイザー
+2. [完了] 小規模Transformerモデルの初版
+3. 学習データ処理と学習ループ
+4. 文章生成・評価処理の改善
 5. 日本語データの整備と安全性評価
+6. モデルの拡張と性能改善
