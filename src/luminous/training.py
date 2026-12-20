@@ -1,0 +1,221 @@
+"""Training utilities for the Luminous next-token language model."""
+
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+import torch
+from torch import nn
+
+from luminous.model import LuminousLanguageModel, ModelConfig
+
+
+@dataclass
+class TrainingConfig:
+    """Settings for a small, reproducible training run."""
+
+    max_steps: int = 1000
+    batch_size: int = 16
+    learning_rate: float = 3e-4
+    weight_decay: float = 0.01
+    eval_interval: int = 100
+    eval_batches: int = 10
+    gradient_clip: float = 1.0
+    train_split: float = 0.9
+    seed: int = 42
+
+    def __post_init__(self) -> None:
+        if self.max_steps < 1 or self.batch_size < 1:
+            raise ValueError("max_steps and batch_size must be positive")
+        if self.learning_rate <= 0 or self.weight_decay < 0:
+            raise ValueError("learning_rate must be positive and weight_decay non-negative")
+        if self.eval_interval < 1 or self.eval_batches < 1:
+            raise ValueError("evaluation intervals and batch counts must be positive")
+        if self.gradient_clip <= 0:
+            raise ValueError("gradient_clip must be positive")
+        if not 0.0 < self.train_split < 1.0:
+            raise ValueError("train_split must be between 0 and 1")
+
+
+def encode_text_file(path: str | Path) -> torch.Tensor:
+    """Read a UTF-8 text file and return its byte-token IDs."""
+    text = Path(path).read_text(encoding="utf-8")
+    if not text:
+        raise ValueError("training text file is empty")
+    return torch.tensor(list(text.encode("utf-8")), dtype=torch.long)
+
+
+def split_tokens(
+    tokens: torch.Tensor, train_split: float = 0.9
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Split a one-dimensional token stream into chronological train/validation parts."""
+    if tokens.ndim != 1:
+        raise ValueError("tokens must be a one-dimensional tensor")
+    if not 0.0 < train_split < 1.0:
+        raise ValueError("train_split must be between 0 and 1")
+    split_at = int(tokens.numel() * train_split)
+    if split_at < 2 or tokens.numel() - split_at < 2:
+        raise ValueError("not enough tokens for both training and validation")
+    return tokens[:split_at], tokens[split_at:]
+
+
+def get_batch(
+    tokens: torch.Tensor,
+    batch_size: int,
+    block_size: int,
+    device: torch.device | str = "cpu",
+    generator: torch.Generator | None = None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Sample contexts and their one-token-shifted next-token targets."""
+    if tokens.ndim != 1:
+        raise ValueError("tokens must be one-dimensional")
+    if batch_size < 1 or block_size < 1:
+        raise ValueError("batch_size and block_size must be positive")
+    max_start = tokens.numel() - block_size - 1
+    if max_start < 0:
+        raise ValueError("token stream must contain at least block_size + 1 tokens")
+    starts = torch.randint(
+        0, max_start + 1, (batch_size,), generator=generator
+    )
+    offsets = torch.arange(block_size)
+    indices = starts[:, None] + offsets[None, :]
+    x = tokens[indices].to(device)
+    y = tokens[indices + 1].to(device)
+    return x, y
+
+
+@torch.no_grad()
+def estimate_loss(
+    model: LuminousLanguageModel,
+    train_tokens: torch.Tensor,
+    validation_tokens: torch.Tensor,
+    config: TrainingConfig,
+    device: torch.device | str = "cpu",
+) -> dict[str, float]:
+    """Estimate mean next-token loss on training and validation batches."""
+    was_training = model.training
+    model.eval()
+    results: dict[str, float] = {}
+    try:
+        for name, tokens in (
+            ("train", train_tokens),
+            ("validation", validation_tokens),
+        ):
+            losses = []
+            for _ in range(config.eval_batches):
+                x, y = get_batch(
+                    tokens, config.batch_size, model.config.block_size, device
+                )
+                _, loss = model(x, y)
+                if loss is None:
+                    raise RuntimeError("model did not return a loss")
+                losses.append(loss.item())
+            results[name] = sum(losses) / len(losses)
+    finally:
+        model.train(was_training)
+    return results
+
+
+def train_model(
+    model: LuminousLanguageModel,
+    tokens: torch.Tensor,
+    config: TrainingConfig | None = None,
+    *,
+    device: torch.device | str = "cpu",
+    checkpoint_path: str | Path | None = None,
+) -> list[dict[str, float]]:
+    """Train a model on byte-token IDs and optionally save its best checkpoint."""
+    config = config or TrainingConfig()
+    if tokens.dtype not in (torch.int32, torch.int64, torch.uint8):
+        raise ValueError("tokens must contain integer token IDs")
+    if tokens.numel() < model.config.block_size + 3:
+        raise ValueError("training corpus is too small for the configured block_size")
+
+    random.seed(config.seed)
+    torch.manual_seed(config.seed)
+    device = torch.device(device)
+    model.to(device)
+    train_tokens, validation_tokens = split_tokens(tokens.long(), config.train_split)
+    required = model.config.block_size + 1
+    if train_tokens.numel() < required or validation_tokens.numel() < required:
+        raise ValueError("both data splits must contain at least block_size + 1 tokens")
+
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=config.learning_rate,
+        weight_decay=config.weight_decay,
+    )
+    history: list[dict[str, float]] = []
+    best_validation = math.inf
+
+    for step in range(1, config.max_steps + 1):
+        model.train()
+        x, y = get_batch(
+            train_tokens, config.batch_size, model.config.block_size, device
+        )
+        _, loss = model(x, y)
+        if loss is None:
+            raise RuntimeError("model did not return a loss")
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), config.gradient_clip)
+        optimizer.step()
+
+        if step == 1 or step % config.eval_interval == 0 or step == config.max_steps:
+            metrics = estimate_loss(
+                model,
+                train_tokens,
+                validation_tokens,
+                config,
+                device,
+            )
+            metrics["step"] = float(step)
+            history.append(metrics)
+            if metrics["validation"] < best_validation:
+                best_validation = metrics["validation"]
+                if checkpoint_path is not None:
+                    save_checkpoint(
+                        checkpoint_path, model, optimizer, step, metrics, config
+                    )
+    return history
+
+
+def save_checkpoint(
+    path: str | Path,
+    model: LuminousLanguageModel,
+    optimizer: torch.optim.Optimizer,
+    step: int,
+    metrics: dict[str, float],
+    training_config: TrainingConfig,
+) -> None:
+    """Persist model weights and enough metadata to reproduce the run."""
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "model_config": asdict(model.config),
+            "model_state_dict": model.state_dict(),
+            "optimizer_state_dict": optimizer.state_dict(),
+            "step": step,
+            "metrics": metrics,
+            "training_config": asdict(training_config),
+        },
+        destination,
+    )
+
+
+def load_checkpoint(
+    path: str | Path,
+    *,
+    device: torch.device | str = "cpu",
+) -> tuple[LuminousLanguageModel, dict[str, Any]]:
+    """Load a Luminous checkpoint created by save_checkpoint."""
+    checkpoint = torch.load(path, map_location=device, weights_only=True)
+    model = LuminousLanguageModel(ModelConfig(**checkpoint["model_config"]))
+    model.load_state_dict(checkpoint["model_state_dict"])
+    model.to(device)
+    return model, checkpoint
