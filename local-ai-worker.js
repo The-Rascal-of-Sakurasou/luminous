@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-mobile-compact-17";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-mobile-compact-18";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -122,6 +122,28 @@ function hasNonAnswerPattern(text) {
     /(?:分析領域|解析)：.{0,40}\n.{0,120}(?:要素が見つかりました|単語|接近する単語)/u.test(value);
 }
 
+function isQuestionEcho(answer, context) {
+  const normalize = value => String(value || "").normalize("NFKC")
+    .toLowerCase().replace(/[\\s\\p{P}\\p{S}]/gu, "");
+  const source = String(context || "");
+  const markers = ["今回のユーザーの質問：", "質問："];
+  let question = "";
+  for (const marker of markers) {
+    const index = source.lastIndexOf(marker);
+    if (index >= 0 && index + marker.length < source.length) {
+      question = source.slice(index + marker.length).trim();
+      break;
+    }
+  }
+  const q = normalize(question);
+  const a = normalize(answer);
+  if (q.length < 8 || a.length < 8) return false;
+  // Reject a response that simply repeats the prompt, with or without a short preamble.
+  if (a === q || a.startsWith(q) && a.length <= q.length * 2.2) return true;
+  if (a.includes(q) && a.length <= q.length * 2.8) return true;
+  return false;
+}
+
 function hasSevereRepetition(text) {
   const lines = text.split(/\n+/).map(line => line.trim().replace(/^[-*•\d.、)）\s]+/, "").toLowerCase()).filter(line => line.length >= 12);
   const counts = new Map();
@@ -184,8 +206,8 @@ async function runAgent(instruction, context, retry = false, onToken = null) {
     { role: "system", content: [
       "あなたはLuminousのローカルAIです。日本語で回答してください。",
       "事実・推測・未確認を明確に区別し、数値・日付・人物・研究結果・出典を捏造しないでください。",
-      "質問の意図と要求された出力形式を正確に読み取り、質問そのものに答えてください。質問文の単語を説明したり、質問を言い換えたり、質問を解析した手順を回答として出力したりしてはいけません。",
-      "回答は必ず具体的な結論・理由・必要な条件で構成してください。『要素が見つかりました』『接近する単語』『このように解析した結果』など、内容のない分析風の文章は禁止です。",
+      "質問の意図と要求された出力形式を正確に読み取り、質問そのものに答えてください。質問文を回答として繰り返したり、質問文の単語を説明したり、質問を言い換えたり、質問を解析した手順を回答として出力したりしてはいけません。",
+      "回答は必ず具体的な結論・理由・必要な条件で構成してください。最初の文から質問への答えを書き、質問文の引用・再掲・要約だけで終わらせないでください。『要素が見つかりました』『接近する単語』『このように解析した結果』など、内容のない分析風の文章は禁止です。",
       "質問に曖昧さがあっても、一般的で妥当な前提を明示して回答を進め、結論が大きく変わる場合だけ重要な違いを説明してください。質問を単語単位に分解するだけで終わらせないでください。",
       "『最も効率の良い発電方法』のような比較質問では、効率の定義（例：エネルギー変換効率、設備利用率、発電コスト、ライフサイクル効率）を区別し、代表的な方式を比較してから条件付きの結論を示してください。根拠のない数値は出さないでください。",
       "検索資料がある場合は、資料の内容・日付・情報源を照合し、資料間の一致点と相違点を区別してください。検索結果のタイトルや短い説明だけを本文の根拠にしないでください。",
@@ -241,7 +263,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
       delta => send("delta", { text: delta })
     );
 
-    if (!answer || hasSevereRepetition(answer) || hasNonAnswerPattern(answer) || hasInvalidCitation(answer, researchContext)) {
+    if (!answer || hasSevereRepetition(answer) || hasNonAnswerPattern(answer) || isQuestionEcho(answer, question) || hasInvalidCitation(answer, researchContext)) {
       send("reset");
       send("stage", { message: "回答形式を検査し、必要な箇所だけ再生成しています…" });
       answer = await runAgent(
@@ -251,7 +273,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
         delta => send("delta", { text: delta })
       );
     }
-    if (!answer || hasSevereRepetition(answer) || hasNonAnswerPattern(answer) || hasInvalidCitation(answer, researchContext)) {
+    if (!answer || hasSevereRepetition(answer) || hasNonAnswerPattern(answer) || isQuestionEcho(answer, question) || hasInvalidCitation(answer, researchContext)) {
       throw new Error("回答の形式または出典番号を検証できませんでした。誤った回答を確定しません。");
     }
 
