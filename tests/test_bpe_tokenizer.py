@@ -57,3 +57,11 @@ def test_rejects_invalid_token_ids_and_merge_references():
         tokenizer.decode([tokenizer.vocab_size])
     with pytest.raises(ValueError):
         ByteBPETokenizer([(256, 0)])
+
+
+def test_tokenizer_fingerprint_is_stable_and_tracks_merge_table():
+    first = ByteBPETokenizer.train("abcabcabc", vocab_size=270)
+    same = ByteBPETokenizer.from_dict(first.to_dict())
+    different = ByteBPETokenizer.train("xyzxyzxyz", vocab_size=270)
+    assert first.fingerprint == same.fingerprint
+    assert first.fingerprint != different.fingerprint
