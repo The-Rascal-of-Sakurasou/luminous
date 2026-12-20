@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-20-worker-recreate-16";
+const WORKER_BUILD = "luminous-local-ai-2026-12-20-mobile-compact-17";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -44,7 +44,13 @@ async function initialize(silentFailure = false, forceCompact = false) {
       // Reserve the 1.5B model for devices reporting both ample memory and CPU capacity.
       const reportedMemory = navigator.deviceMemory;
       const reportedCores = navigator.hardwareConcurrency;
+      const mobileDevice =
+        navigator.userAgentData?.mobile === true ||
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      // Mobile devices use the compact model even when hardware hints look strong.
+      // Browser memory/CPU hints do not reveal current free RAM or GPU memory.
       const preferQuality =
+        !mobileDevice &&
         typeof reportedMemory === "number" && reportedMemory >= 8 &&
         typeof reportedCores === "number" && reportedCores >= 8;
       const candidates = preferQuality
