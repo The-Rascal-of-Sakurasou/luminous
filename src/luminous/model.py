@@ -152,14 +152,20 @@ class LuminousLanguageModel(nn.Module):
         max_new_tokens: int,
         temperature: float = 1.0,
         top_k: int | None = None,
+        top_p: float = 1.0,
+        repetition_penalty: float = 1.0,
     ) -> torch.Tensor:
-        """Sample new token IDs from the model."""
+        """Sample tokens with temperature, top-k/top-p, and repetition control."""
         if max_new_tokens < 0:
             raise ValueError("max_new_tokens must not be negative")
         if temperature <= 0:
             raise ValueError("temperature must be positive")
         if top_k is not None and top_k < 1:
             raise ValueError("top_k must be positive")
+        if not 0.0 < top_p <= 1.0:
+            raise ValueError("top_p must be in (0, 1]")
+        if repetition_penalty < 1.0:
+            raise ValueError("repetition_penalty must be at least 1")
         if input_ids.ndim != 2 or input_ids.size(1) == 0:
             raise ValueError("input_ids must be a non-empty 2D tensor")
 
@@ -171,10 +177,30 @@ class LuminousLanguageModel(nn.Module):
                 context = result[:, -self.config.block_size :]
                 logits, _ = self(context)
                 next_logits = logits[:, -1, :] / temperature
+                if repetition_penalty > 1.0:
+                    for row in range(result.size(0)):
+                        seen = torch.unique(result[row])
+                        values = next_logits[row, seen]
+                        next_logits[row, seen] = torch.where(
+                            values < 0, values * repetition_penalty,
+                            values / repetition_penalty,
+                        )
                 if top_k is not None:
                     k = min(top_k, next_logits.size(-1))
                     values, _ = torch.topk(next_logits, k)
                     next_logits[next_logits < values[:, [-1]]] = -torch.inf
+                if top_p < 1.0:
+                    sorted_logits, sorted_indices = torch.sort(
+                        next_logits, descending=True, dim=-1
+                    )
+                    sorted_probs = F.softmax(sorted_logits, dim=-1)
+                    cumulative_probs = torch.cumsum(sorted_probs, dim=-1)
+                    remove = cumulative_probs > top_p
+                    remove[:, 1:] = remove[:, :-1].clone()
+                    remove[:, 0] = False
+                    sorted_logits = sorted_logits.masked_fill(remove, -torch.inf)
+                    filtered = torch.full_like(next_logits, -torch.inf)
+                    next_logits = filtered.scatter(1, sorted_indices, sorted_logits)
                 probabilities = F.softmax(next_logits, dim=-1)
                 next_id = torch.multinomial(probabilities, num_samples=1)
                 result = torch.cat((result, next_id), dim=1)
