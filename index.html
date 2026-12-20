@@ -1516,6 +1516,7 @@ function handleWorkerMessage(event){
  }
  if(data.type==="ready"){
   initStarted=false;
+  initRecoveryCount=0;
   setLocalReady(true);
   const startup=typeof data.initMs==="number"?" ／ 起動 "+(data.initMs/1000).toFixed(2)+"秒":"";
   const runtime=typeof data.runtimeImportMs==="number"?"（AIランタイム "+(data.runtimeImportMs/1000).toFixed(2)+"秒":"";
@@ -1641,8 +1642,10 @@ function startLocalWorker(){
  return worker;
 }
 
-let initStarted=false;\nlet initRecoveryCount=0;
+let initStarted=false;
+let initRecoveryCount=0;
 function prepareLocalAI(){
+ if(!initStarted && !localReady)initRecoveryCount=0;
  if(localReady){localMessage("AIモデルは準備済みです。このページを開いている間はそのまま利用できます。");return;}
  if(initStarted){localMessage("端末内AIを準備中です。完了までお待ちください。");return;}
  if(!window.isSecureContext){
