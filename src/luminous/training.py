@@ -46,6 +46,8 @@ class TrainingConfig:
             raise ValueError("gradient_clip must be finite and positive")
         if not math.isfinite(self.train_split) or not 0.0 < self.train_split < 1.0:
             raise ValueError("train_split must be finite and between 0 and 1")
+        if type(self.seed) is not int:
+            raise ValueError("seed must be an integer")
 
 
 def encode_text_file(
