@@ -401,12 +401,13 @@ function renderHistory(){
 function restoreHistory(item){
  $("#question").value=item.question;$("#domain").value=item.domain||"auto";
  $("#empty").style.display="none";$("#result").classList.add("show");
- $("#problem").textContent="保存済みの分析履歴\\n"+new Date(item.createdAt||Date.now()).toLocaleString("ja-JP")+"\\n分析領域："+(names[item.domain]||"日常・その他");
- $("#expertViews").textContent="保存された分析レポートを表示しています。再分析は実行していません。";
- $("#critique").textContent="履歴には統合済みレポートのみ保存されています。";
- $("#synthesis").textContent=item.report;
- $("#final").textContent="保存済みレポート";
- $("#limits").textContent="これは過去の分析結果です。最新情報を反映するには再分析してください。";
+ $("#problem").textContent="保存済みの分析履歴\\n"+new Date(item.createdAt||Date.now()).toLocaleString("ja-JP")+"\\n分析領域："+(names[item.domain]||"日常・その他")+"\\n使用モデル："+(item.model||"記録なし");
+ $("#expertViews").textContent=item.analysis||"この履歴には初期分析が保存されていません。";
+ $("#critique").textContent=item.critique||"この履歴には批判的レビューが保存されていません。";
+ $("#synthesis").textContent=item.synthesis||item.report;
+ $("#final").textContent=item.synthesis||item.report;
+ $("#final").style.whiteSpace="pre-wrap";
+ $("#limits").textContent=item.notice||"これは過去の分析結果です。最新情報を反映するには再分析してください。";
  window.lastReport=item.report;$("#result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function reset(){
@@ -423,7 +424,7 @@ function loadMarketWidget(){
  const iframe=document.createElement("iframe");
  iframe.title="TradingView "+symbol+" チャート";iframe.loading="lazy";
  iframe.referrerPolicy="origin";iframe.style.cssText="width:100%;height:520px;border:0;border-radius:12px;background:#fff";
- iframe.src="https://www.tradingview.com/widgetembed/?frameElementId=luminous-market&symbol="+encodeURIComponent(symbol)+"&interval=D&hidesidetoolbar=0&symboledit=1&saveimage=0&toolbarbg=f1f3f6&theme=dark&style=1&timezone=Asia%2FTokyo&withdateranges=1&hideideas=1&studies=[]&locale=ja";
+ iframe.src="https://www.tradingview.com/widgetembed/?frameElementId=luminous-market&symbol="+encodeURIComponent(symbol)+"&interval=D&hidesidetoolbar=0&symboledit=1&saveimage=0&toolbarbg=f1f3f6&theme=light&style=1&timezone=Asia%2FTokyo&withdateranges=1&hideideas=1&studies=[]&locale=ja";
  frame.replaceChildren(iframe);
  const status=$("#marketStatus");if(status)status.textContent="表示対象："+symbol+"。TradingView提供のチャートです。東証銘柄は通常20分遅延で、リアルタイム価格ではありません。";
 }
@@ -454,10 +455,11 @@ async function render(){
   $("#expertViews").innerHTML='<article class="expert-card"><b>AIによる多角的な初期分析</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article>';
   $("#critique").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.critique)+'</div>';
   $("#synthesis").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.synthesis)+'</div>';
-  $("#final").textContent="3段階のAI推論が完了しました。使用モデル："+data.model+"。";
+  $("#final").textContent=data.synthesis;
+  $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
   window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+"\\n\\n注意："+(data.notice||"AI生成結果です。");
-  saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport});
+  try{saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""})}catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){$("#empty").textContent="AI分析を完了できませんでした。ローカルAIの準備状態、WebGPU、空きメモリ、または任意の接続先を確認してください。";showAppError(error)}
  finally{button.disabled=false;button.textContent=original}
