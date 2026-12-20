@@ -180,7 +180,7 @@ function hasNonAnswerPattern(text) {
   const value = String(text || "");
   // Reject fabricated meta-analysis and word-presence claims instead of answering.
   return /(?:まず、?ユーザーの質問を解析|質問を解析してみます|「[^」]+」という単語が含まれています|単語が含まれているため|このように解析した結果|質問に対する答えは.{0,30}です)/u.test(value) ||
-    /(?:分析領域|解析過程|解析手順)\\s*[:：]/u.test(value) ||
+    /(?:分析領域|解析過程|解析手順)\s*[:：]/u.test(value) ||
     /(?:用户|用戶)の?質問/u.test(value) ||
     /ユーザーの質問に.{0,60}(?:含まれていない|含まれていません)/u.test(value) ||
     /しかし、?ユーザーは.{0,60}(?:含んでいる|含まれている)/u.test(value) ||
@@ -190,7 +190,7 @@ function hasNonAnswerPattern(text) {
 
 function isQuestionEcho(answer, context) {
   const normalize = value => String(value || "").normalize("NFKC")
-    .toLowerCase().replace(/[\\s\\p{P}\\p{S}]/gu, "");
+    .toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
   const source = String(context || "");
   const markers = ["今回のユーザーの質問：", "質問："];
   let question = "";
