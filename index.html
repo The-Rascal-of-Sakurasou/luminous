@@ -271,7 +271,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 <body>
 <div class="app">
 <aside class="sidebar">
-  <div class="brand"><div class="logo">L</div><div><strong>LUMINOUS</strong><small>UNIVERSAL INTELLIGENCE</small></div></div>
+  <div class="brand"><img class="logo-image" src="./icon.svg" alt="" aria-hidden="true"><div><strong>LUMINOUS</strong><small>UNIVERSAL INTELLIGENCE</small></div></div>
   <button class="new" id="newSession">＋　新しい分析を開始</button>
   <div><div class="nav-label">WORKSPACE</div><nav class="nav"><button class="active">◈　統合インテリジェンス</button><button id="showCouncil">◎　専門分野評議会</button><button id="showPrinciples">◇　検証原則</button></nav></div>
   <div><div class="nav-label">DOMAINS</div><nav class="nav"><button data-domain="business">▦　仕事・経営</button><button data-domain="study">▤　勉強・教育</button><button data-domain="finance">↗　投資・金融</button><button data-domain="science">⚛　科学・研究</button><button data-domain="space">✦　宇宙開発</button><button data-domain="creative">✧　創作・趣味</button></nav></div>
@@ -485,3 +485,7 @@ window.addEventListener("online",updateConnectionStatus);window.addEventListener
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body>
 </html>
+<style>
+.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}
+@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}
+</style>
