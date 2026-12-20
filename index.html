@@ -459,7 +459,7 @@ async function render(){
   window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+"\\n\\n注意："+(data.notice||"AI生成結果です。");
   saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport});
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){$("#empty").textContent="AI分析を完了できませんでした。接続先URL、Workerの状態、利用上限を確認してください。";showAppError(error)}
+ }catch(error){$("#empty").textContent="AI分析を完了できませんでした。ローカルAIの準備状態、WebGPU、空きメモリ、または任意の接続先を確認してください。";showAppError(error)}
  finally{button.disabled=false;button.textContent=original}
 }
 function currentAIEndpoint(){return (localStorage.getItem("luminous-ai-endpoint")||"").replace(/\/+$/,"")}
