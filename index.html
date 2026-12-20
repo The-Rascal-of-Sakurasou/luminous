@@ -384,7 +384,7 @@ function specialized(d){
 }
 const HISTORY_KEY="luminous-analysis-history-v1";
 function readHistory(){try{const value=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.question==="string"&&typeof x.report==="string"):[]}catch{return []}}
-function saveHistory(item){const items=[item,...readHistory()].slice(0,40);localStorage.setItem(HISTORY_KEY,JSON.stringify(items));renderHistory()}
+function saveHistory(item){let items=[item,...readHistory()].slice(0,12);let saved=false;while(items.length&&!saved){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(items));saved=true}catch(error){items.pop()}}if(saved)renderHistory();else throw new Error("履歴を保存できません。ブラウザーの保存容量を確認してください。")}
 function renderHistory(){
  const root=$("#historyList");if(!root)return;
  const items=readHistory();root.replaceChildren();
