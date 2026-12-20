@@ -2,7 +2,9 @@
  * All model execution happens in this browser worker via WebGPU.
  * No prompt or model inference request is sent to an AI server.
  */
-const MODEL_ID = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
+const MODEL_F16 = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
+const MODEL_F32 = "Llama-3.2-1B-Instruct-q4f32_1-MLC";
+let MODEL_ID = MODEL_F32;
 let engine = null;
 let busy = false;
 
@@ -14,7 +16,14 @@ async function initialize() {
     return;
   }
   try {
-    send("progress", { message: "端末内AIエンジンを読み込んでいます…" });
+    send("progress", { message: "端末内GPUの対応機能を確認しています…" });
+    const adapter = await navigator.gpu?.requestAdapter();
+    if (!adapter) throw new Error("WebGPUアダプターを利用できません。");
+    MODEL_ID = adapter.features?.has("shader-f16") ? MODEL_F16 : MODEL_F32;
+    send("progress", {
+      message: "利用可能なGPU形式を選択しました: " + MODEL_ID +
+        "。端末内AIエンジンを読み込んでいます…"
+    });
     const webllm = await import("https://esm.run/@mlc-ai/web-llm");
     engine = await webllm.CreateMLCEngine(MODEL_ID, {
       initProgressCallback(progress) {
@@ -38,8 +47,14 @@ async function initialize() {
 }
 
 async function analyze(question, domain) {
-  if (!engine) throw new Error("AIモデルがまだ準備されていません。");
-  if (busy) throw new Error("別の分析を実行中です。完了後に再試行してください。");
+  if (!engine) {
+    send("error", { operation: "analyze", message: "AIモデルがまだ準備されていません。" });
+    return;
+  }
+  if (busy) {
+    send("error", { operation: "analyze", message: "別の分析を実行中です。完了後に再試行してください。" });
+    return;
+  }
   busy = true;
   try {
     const ask = async (system, user, maxTokens) => {
