@@ -1,31 +1,43 @@
 # LUMINOUS AI Worker
 
-GitHub Pages上のLUMINOUS画面から呼び出す、実際の推論バックエンドです。
+GitHub Pages上のLUMINOUS画面から呼び出す推論バックエンドです。
 
 ## 実装
 
 - Cloudflare Workers AI の `@cf/zai-org/glm-4.7-flash` を利用
-- 1回の分析で3段階の推論を実行
-  1. 多角的な初期分析
-  2. 批判的レビュー
-  3. 指摘を反映した統合回答
-- 入力検証、CORS、簡易的なIP単位のリクエスト制限を実装
+- 1回の分析で3段階の推論（初期分析・批判的レビュー・統合）
+- 入力検証、CORS、簡易的なIP単位のリクエスト制限
 - 質問は最大8,000文字、同一IPからの目安は1分5リクエスト
 
-## 年齢・アカウント上の注意\n\nCloudflareは2026年12月の案内でサービスの年齢基準を16歳に引き下げたと説明しています。16歳未満の利用者は自分でCloudflareアカウントを作成・管理せず、保護者に公式規約と利用可否を確認してもらってください。保護者が管理する場合も、本人がこのAIサービスを利用することが規約上認められるかを先に確認する必要があります。\n\n## デプロイ
+## 初回セットアップについて
 
-1. Cloudflareアカウントを用意し、Workers AIを利用可能にする。
-2. このリポジトリの `api/` ディレクトリをCloudflare Workerとしてデプロイする。
-3. Worker設定ファイルは `wrangler.jsonc`。AI binding名は `AI`。
-4. デプロイ後に発行される `https://....workers.dev` のURLをLUMINOUS画面の「AI接続先」に入力する。
-5. 「接続を確認」で `/health` が成功することを確認する。
+Cloudflareアカウントの作成・管理、利用規約の確認、認証情報の発行は、保護者など成人の管理者が行ってください。未成年者本人がアカウント年齢条件を回避したり、認証情報を共有・管理したりしないでください。管理者が利用可否を確認できない場合は、この外部AI接続を有効にしないでください。
 
-Wrangler CLIを使う場合は、Node.jsを導入した環境で `api/` に移動して `npx wrangler deploy` を実行する。初回はCloudflareへのログインとデプロイ承認が必要。
+## デプロイを簡単にする方法
+
+このリポジトリには GitHub Actions の自動デプロイ設定があります。成人の管理者がCloudflare側の利用可否を確認し、GitHubリポジトリの Actions secrets に次の2項目を登録すると、以後 `api/` 以下の変更時に自動デプロイされます。
+
+- `CLOUDFLARE_API_TOKEN`: Workerをデプロイするための権限に限定したAPIトークン
+- `CLOUDFLARE_ACCOUNT_ID`: CloudflareアカウントID
+
+トークンはコード、チャット、公開Issueに貼らず、GitHub Actions secretsにのみ保存してください。権限は必要最小限にし、管理者が保管・更新してください。
+
+設定後、GitHubの Actions から **Deploy LUMINOUS AI Worker** を手動実行するか、`api/` 内のファイルを更新して `main` に反映するとデプロイされます。成功するとCloudflareから `https://luminous-ai.<管理者アカウントのサブドメイン>.workers.dev` 形式のURLが発行されます。
+
+## LUMINOUS画面との接続
+
+デプロイ成功後、管理者が発行URLを確認し、LUMINOUSのAI接続欄に一度入力して「保存して接続テスト」を押します。URLはそのブラウザーに保存され、次回から再入力は不要です。
 
 ## 無料枠と制約
 
-Cloudflare Workers AIの無料枠は、公式料金ページ記載時点で1日10,000 Neurons。上限到達後は無料プランでは推論が失敗する。モデル・入力・出力により消費量は変わるため、無制限ではない。利用状況はCloudflareダッシュボードで確認すること。
+Workers AIの無料枠・モデルの提供状況・料金は変更される場合があります。利用前に公式料金ページを管理者が確認してください。無料枠は無制限ではありません。
 
-このWorkerは同じ基盤モデルを3段階で呼び出す。役割ごとの指示は異なるが、独立したAIモデル群ではない。Web検索、外部データ取得、出典照合は未実装。生成回答は誤る可能性があり、重要な判断は一次資料で確認する。
+このWorkerは同じ基盤モデルを3段階で呼び出します。独立した複数モデルによる合議ではなく、Web検索や外部データ取得も実装していません。回答には誤りが含まれる可能性があります。
 
-このWorker URLは公開エンドポイント。CORSと簡易レート制限は濫用防止の完全な仕組みではない。個人情報・機密情報を入力しないこと。公開運用を拡大する前に、Cloudflare側の強固なレート制限・認証・監視を追加する。
+Worker URLは公開エンドポイントです。現在の簡易レート制限だけでは濫用を完全には防げません。個人情報・機密情報を入力しないでください。
+
+## 公式資料
+
+- [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/)
+- [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+- [Wrangler GitHub Action](https://github.com/cloudflare/wrangler-action)
