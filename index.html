@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="preconnect" href="https://esm.run" crossorigin>
+<link rel="dns-prefetch" href="//esm.run">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -463,7 +465,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
       <div><strong>ブラウザー内でAIを実行</strong><p>AIサーバー・APIキー不要。対応端末ではAIモデルを端末内で動かします。</p></div>
       <button class="primary" id="prepareLocalAI">端末内AIを準備</button>
     </div>
-    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">初回はモデルデータの取得が必要です。GPUメモリ目安は約0.9～1.1GBですが、ブラウザーなどの使用分も必要です。</div>
+    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">初回は小型モデルのダウンロードが必要です。モデルを小型化し、起動時の取得量とGPU初期化の負担を抑えています。ダウンロード済みモデルはブラウザー内に保存されます（保存領域が消去された場合は再取得が必要です）。</div>
     <div class="ai-connection-help">AI推論はこの端末内だけで実行します。外部AIサーバーへの接続機能はありません。</div>
   </section>
   <section class="input-card">
@@ -965,7 +967,7 @@ function prepareLocalAI(){
  }
  initStarted=true;
  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";}
- localMessage("端末内AIを自動準備しています。モデルが保存済みなら再ダウンロードせず読み込みます…");
+ localMessage("軽量モデルを優先して準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
  // Ask the browser to retain model/cache data when its storage policy permits.
  navigator.storage?.persist?.().catch(()=>false);
  try{
