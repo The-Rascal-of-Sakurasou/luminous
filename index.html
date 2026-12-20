@@ -500,13 +500,13 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <div class="hint">ローカルAIでは質問を端末内で処理します。初回のモデル取得にはインターネット接続が必要です。</div>
 
   <section class="workspace">
-    <div class="empty" id="empty">課題を入力すると、端末内AIが回答を生成します。</div>
+    <div class="empty" id="empty">課題を入力すると、4つのAI担当役割が回答・反証・根拠確認・統合を順番に実行します。</div>
     <div class="result" id="result">
       <div class="result-head"><h2>分析レポート</h2><span class="pill">AI-GENERATED REPORT</span></div>
       <div class="phase" open><details open><summary>01　問題の定義</summary><div class="phase-content" id="problem"></div></details></div>
-      <div class="phase"><details open><summary>02　AIの回答</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
+      <div class="phase"><details open><summary>02　複数AIによる検討</summary><div class="phase-content"><div class="expert-grid" id="expertViews"></div></div></details></div>
       <div class="phase"><details open><summary>03　形式チェック</summary><div class="phase-content" id="critique"></div></details></div>
-      <div class="phase"><details open><summary>04　回答のまとめ</summary><div class="phase-content" id="synthesis"></div></details></div>
+      <div class="phase"><details open><summary>04　統合AIの最終回答</summary><div class="phase-content" id="synthesis"></div></details></div>
       <div class="final-card"><h3>回答</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
       <div class="actions"><button class="secondary" id="copyReport">レポートをコピー</button><button class="secondary" id="downloadReport">レポートを保存</button><button class="secondary" id="reset">新しい分析</button></div>
     </div>
@@ -586,7 +586,7 @@ function restoreHistory(item){
 function reset(){
  currentConversationId=null;renderHistory();
  $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
- $("#empty").style.display="block";$("#empty").textContent="課題を入力すると、端末内AIが分析・批判的レビュー・統合を実行します。";
+ $("#empty").style.display="block";$("#empty").textContent="課題を入力すると、4つのAI担当役割が回答・反証・根拠確認・統合を順番に実行します。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
 }
 renderHistory();
@@ -799,7 +799,7 @@ async function render(){
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
   $("#problem").textContent="入力された課題："+q+"\n分析領域："+names[d]+"\n使用モデル："+data.model;
-  $("#expertViews").innerHTML='<article class="expert-card"><b>AIの回答</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article>';
+  $("#expertViews").innerHTML='<article class="expert-card"><b>AI 1｜回答担当</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article><article class="expert-card"><b>AI 2・3｜反証・根拠担当</b><p style="white-space:pre-wrap">'+escapeHTML(data.critique)+'</p></article>';
   $("#critique").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.critique)+'</div>';
   $("#synthesis").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(data.synthesis)+'</div>';
   $("#final").textContent=data.synthesis;
