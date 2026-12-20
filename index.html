@@ -839,6 +839,15 @@ main{background:#fff!important}
  body,html,.app,main{background:#fff!important;color:#202522!important}
 }
 
+
+/* Mobile decluttering: remove duplicate branding and decorative copy while preserving controls. */
+@media(max-width:560px){
+ .topbar{display:none!important}
+ .hero-kicker,.hero>p,.quick-start-label,.footer{display:none!important}
+ .hero{margin:4px 0 18px!important}
+ .hero h1{margin:0!important}
+ .ai-config>.ai-connection-help:not(#localAIProgress){display:none!important}
+}
 </style></head>
 <body>
 <div class="app">
