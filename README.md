@@ -64,16 +64,16 @@ BPEは日本語のUTF-8バイト列から頻出する部分列を学習し、同
 バイト単位トークナイザーで学習したモデル:
 
 ```bash
-python -m luminous.generate --checkpoint checkpoints/luminous.pt --prompt "人工知能とは"
+python -m luminous.generate --checkpoint checkpoints/luminous.pt --prompt "人工知能とは" --chat
 ```
 
 BPEトークナイザーで学習したモデルは、学習時と同じJSONを指定します:
 
 ```bash
-python -m luminous.generate --checkpoint checkpoints/luminous.pt --tokenizer tokenizers/luminous-bpe.json --prompt "人工知能とは" --max-new-tokens 120
+python -m luminous.generate --checkpoint checkpoints/luminous.pt --tokenizer tokenizers/luminous-bpe.json --prompt "人工知能とは" --chat --max-new-tokens 120
 ```
 
-生成CLIはチェックポイントの語彙数とトークナイザーの語彙数を照合します。違うトークナイザーを組み合わせるとトークンIDの意味が変わるため、実行を停止します。小規模モデルでは不自然な文章が出る場合があります。生成機能が動くことと、高い日本語能力があることは別です。
+`--chat` を付けると、system/user/assistantの会話形式で入力します。この形式のデータで学習したモデル向けです。通常の文章継続を試す場合は `--chat` を外します。生成CLIはチェックポイントの語彙数とトークナイザーの語彙数を照合します。違うトークナイザーを組み合わせるとトークンIDの意味が変わるため、実行を停止します。小規模モデルでは不自然な文章が出る場合があります。生成機能が動くことと、高い日本語能力があることは別です。
 
 
 ## 学習済みモデルの文章生成
