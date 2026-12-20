@@ -516,58 +516,93 @@ window.addEventListener("online",updateConnectionStatus);window.addEventListener
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
 <script type="module">
-const MODEL_ID="Llama-3.2-1B-Instruct-q4f16_1-MLC";
-let localEngine=null;
 const localStatus=document.getElementById("localAIProgress");
 const prepareButton=document.getElementById("prepareLocalAI");
-if(prepareButton)prepareButton.disabled=true;
-function localMessage(message){if(localStatus)localStatus.textContent=message}
-function setLocalReady(ready){
- const status=document.getElementById("aiStatus");
- if(status){status.textContent=ready?"端末内AI準備完了":"端末内AI未準備";status.style.color=ready?"#426b59":""}updateAIStatus(ready?"ready":"idle");
+let localWorker=null;
+let localReady=false;
+let pendingAnalysis=null;
+
+function localMessage(message){
+ if(localStatus)localStatus.textContent=message;
 }
-prepareButton?.addEventListener("click",async()=>{
- if(localEngine){localMessage("AIモデルは準備済みです。この端末内で推論します。");return}
- if(!window.isSecureContext){localMessage("安全なHTTPS接続が必要です。GitHub PagesのURLから開いてください。");return}
- if(!navigator.gpu){localMessage("このブラウザーまたは端末ではWebGPUを利用できません。AIサーバーへの切り替えはできません。WebGPUに対応したブラウザー・端末で利用してください。");return}
- prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";
- try{
-  localMessage("AIエンジンを読み込んでいます…");
-  const webllm=await import("https://esm.run/@mlc-ai/web-llm");
-  localEngine=await webllm.CreateMLCEngine(MODEL_ID,{
-   initProgressCallback:(p)=>{
-    const pct=typeof p.progress==="number"?Math.round(p.progress*100):null;
-    localMessage((p.text||"AIモデルを取得・初期化しています…")+(pct!==null?" ("+pct+"%)":""));
-   }
-  });
-  window.localAIEngine=localEngine;
+function setLocalReady(ready){
+ localReady=ready;
+ const status=document.getElementById("aiStatus");
+ if(status){
+  status.textContent=ready?"端末内AI準備完了":"端末内AI未準備";
+  status.style.color=ready?"#426b59":"";
+ }
+ updateAIStatus(ready?"ready":"idle");
+}
+function handleWorkerMessage(event){
+ const data=event.data||{};
+ if(data.type==="progress"||data.type==="stage"){
+  localMessage(data.message||"端末内AIを処理中…");
+  if(data.type==="stage"&&prepareButton)prepareButton.textContent=data.message;
+  return;
+ }
+ if(data.type==="ready"){
   setLocalReady(true);
   localMessage("準備完了。質問はこの端末内で処理され、外部AIサーバーには送信されません。");
-  prepareButton.textContent="端末内AI準備済み";
- }catch(error){
-  localEngine=null;window.localAIEngine=null;
-  localMessage("準備に失敗しました: "+(error?.message||String(error))+"。WebGPU対応状況と空きメモリを確認してください。");
-  prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
+  return;
  }
+ if(data.type==="result"){
+  if(pendingAnalysis){pendingAnalysis.resolve(data);pendingAnalysis=null;}
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
+  return;
+ }
+ if(data.type==="error"){
+  const message=data.message||"ローカルAIでエラーが発生しました。";
+  localMessage("処理に失敗しました: "+message);
+  if(data.operation==="init"){
+   localWorker?.terminate();
+   localWorker=null;
+   setLocalReady(false);
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+  }
+  if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+ }
+}
+function startLocalWorker(){
+ if(localWorker)return localWorker;
+ localWorker=new Worker(new URL("./local-ai-worker.js",import.meta.url),{type:"module"});
+ localWorker.addEventListener("message",handleWorkerMessage);
+ localWorker.addEventListener("error",event=>{
+  const message=event.message||"AIワーカーを起動できませんでした。";
+  localMessage("ローカルAIエラー: "+message);
+  if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+  localWorker?.terminate();
+  localWorker=null;
+  setLocalReady(false);
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+ });
+ return localWorker;
+}
+
+prepareButton?.addEventListener("click",()=>{
+ if(localReady){localMessage("AIモデルは準備済みです。この端末内で推論します。");return;}
+ if(!window.isSecureContext){
+  localMessage("安全なHTTPS接続が必要です。GitHub PagesのURLから開いてください。");
+  return;
+ }
+ if(!navigator.gpu){
+  localMessage("このブラウザーまたは端末ではWebGPUを利用できません。AIサーバーへの切り替えはできません。WebGPU対応端末で利用してください。");
+  return;
+ }
+ prepareButton.disabled=true;
+ prepareButton.textContent="モデルを準備中…";
+ localMessage("端末内AIワーカーを起動しています…");
+ startLocalWorker().postMessage({type:"init"});
 });
 if(prepareButton)prepareButton.disabled=false;
-window.runLocalAIAnalysis=async(question,domain,onStage)=>{
- const ask=async(system,user,maxTokens=700)=>{
-  const result=await localEngine.chat.completions.create({
-   messages:[{role:"system",content:system},{role:"user",content:user}],
-   temperature:0.35,max_tokens:maxTokens
-  });
-  return result.choices?.[0]?.message?.content?.trim()||"回答を生成できませんでした。";
- };
- const domainNames={business:"仕事・経営",study:"勉強・教育",finance:"投資・金融",science:"科学・研究",space:"宇宙開発",creative:"創作・趣味",daily:"日常・その他",auto:"自動判定"};
- const context="分析領域: "+(domainNames[domain]||domain)+"\n質問: "+question;
- onStage?.("ローカルAI：初期分析中…");
- const analysis=await ask("あなたは日本語で回答する分析AIです。事実と推測を分け、前提・論点・選択肢を整理してください。情報が不足する場合は明示してください。",context,750);
- onStage?.("ローカルAI：批判的レビュー中…");
- const critique=await ask("あなたは独立した批判的レビュアーです。先の分析を鵜呑みにせず、論理の飛躍、反証、見落とし、リスク、不明点を指摘してください。新しい事実を捏造しないでください。\n\n先の分析:\n"+analysis,context,650);
- onStage?.("ローカルAI：回答を統合中…");
- const synthesis=await ask("あなたは最終編集者です。初期分析と批判的レビューを統合し、実用的で読みやすい日本語の回答を作成してください。確認できない最新情報や出典を作らず、限界を明記してください。\n\n初期分析:\n"+analysis+"\n\n批判的レビュー:\n"+critique,context,850);
- return {analysis,critique,synthesis,model:MODEL_ID,notice:"ブラウザー内のローカルモデルによる生成結果です。Web検索・最新情報の取得は行っていません。モデルの知識や推論には限界があるため、重要事項は一次資料で確認してください。"};
-};
+
+window.runLocalAIAnalysis=(question,domain,onStage)=>new Promise((resolve,reject)=>{
+ if(!localReady||!localWorker){reject(new Error("端末内AIが準備されていません。"));return;}
+ if(pendingAnalysis){reject(new Error("別の分析が実行中です。"));return;}
+ pendingAnalysis={resolve,reject};
+ prepareButton&&(prepareButton.disabled=true);
+ localWorker.postMessage({type:"analyze",question,domain});
+});
 </script></body>
 </html>
