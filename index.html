@@ -1073,10 +1073,11 @@ async function searchPublicInformation(options={}){
  const thisSearch=++researchSearchVersion;
  const mode=automatic?"auto":($("#researchSource")?.value||"auto");
  const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命科学","生物学","がん","感染症","ワクチン","臨床","診断","治療","病原体","免疫","神経","疫学"];
+ // Automatic mode prioritizes evidence-bearing sources; catalog searches remain available in manual encyclopedia mode.
  const addWiki=mode==="auto"||mode==="encyclopedia";
- const addWikidata=mode==="auto"||mode==="encyclopedia";
- const addArchive=mode==="auto"||mode==="encyclopedia";
- const addBooks=mode==="auto"||mode==="encyclopedia";
+ const addWikidata=mode==="encyclopedia";
+ const addArchive=mode==="encyclopedia";
+ const addBooks=mode==="encyclopedia";
  const addCrossref=mode==="auto"||mode==="academic"||mode==="biomedical";
  const addOpenAlex=mode==="auto"||mode==="academic"||mode==="biomedical";
  const addEpmc=mode==="biomedical"||(mode==="auto"&&bioTerms.some(term=>q.includes(term)));
@@ -1094,7 +1095,7 @@ async function searchPublicInformation(options={}){
    try{
     return await Promise.race([
      task[1],
-     new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("検索時間の上限を超えました")),3500)})
+     new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("検索時間の上限を超えました")),2500)})
     ]);
    }finally{clearTimeout(timer)}
   }));
