@@ -422,7 +422,7 @@ function saveAIEndpoint(){
 async function testAIConnection(){
  const endpoint=currentAIEndpoint();
  if(!endpoint){showAppError(new Error("先にAI接続先URLを保存してください。"));return}
- const button=$("#testAIConnection");button.disabled=true;button.textContent="確認中…";
+ const button=$("#testAIConnection")||$("#connectAI");button.disabled=true;button.textContent="確認中…";
  try{
   const response=await fetch(endpoint+"/health",{headers:{"Accept":"application/json"}});
   const data=await response.json();
