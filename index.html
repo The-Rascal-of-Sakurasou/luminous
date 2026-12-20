@@ -291,20 +291,13 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
     <p>結論を急がず、論点と根拠を整理する。<br>必要な情報、反対意見、未確認事項を分けて考えます。</p>
   </section>
   <section class="ai-config" aria-label="AI設定">
-    <div class="ai-config-title"><strong>LUMINOUS AI ENGINE</strong><span id="aiStatus" class="pill">ローカルAI未準備</span></div>
+    <div class="ai-config-title"><strong>LUMINOUS AI ENGINE</strong><span id="aiStatus" class="pill">端末内AI未準備</span></div>
     <div class="local-ai-panel">
       <div><strong>ブラウザー内でAIを実行</strong><p>AIサーバー・APIキー不要。対応端末ではAIモデルを端末内で動かします。</p></div>
-      <button class="primary" id="prepareLocalAI">ローカルAIを準備</button>
+      <button class="primary" id="prepareLocalAI">端末内AIを準備</button>
     </div>
     <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">初回は大きなAIモデルデータのダウンロードが必要です。取得サイズ・速度は環境によって異なります。</div>
-    <details class="optional-cloud"><summary>別のAIサーバーを使う（任意）</summary>
-      <p>ローカルAIが動作しない端末向けの任意設定です。</p>
-      <div class="ai-config-row">
-        <input id="aiEndpoint" type="url" inputmode="url" autocomplete="url" placeholder="https://....workers.dev" aria-label="AIサーバーURL">
-        <button class="secondary" id="connectAI">保存して接続テスト</button>
-      </div>
-      <div id="aiConnectionHelp" class="ai-connection-help">接続先URLはこのブラウザーに保存されます。自分でサーバーを用意しない場合は空欄のままで構いません。</div>
-    </details>
+    <div class="ai-connection-help">AI推論はこの端末内だけで実行します。外部AIサーバーへの接続機能はありません。</div>
   </section>
   <section class="input-card">
     <textarea id="question" placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。&#10;例：月面基地の電力システムを設計する際、検討すべき要素は？"></textarea>
@@ -412,7 +405,7 @@ function restoreHistory(item){
 }
 function reset(){
  $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
- $("#empty").style.display="block";$("#empty").textContent="課題を入力すると、AIが分析・批判的レビュー・統合を実行します。";
+ $("#empty").style.display="block";$("#empty").textContent="課題を入力すると、端末内AIが分析・批判的レビュー・統合を実行します。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
 }
 function loadMarketWidget(){
@@ -433,22 +426,13 @@ async function render(){
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}
  $("#question").setCustomValidity("");
- const endpoint=localStorage.getItem("luminous-ai-endpoint")||"";
- if(!endpoint&&!window.localAIEngine){showAppError(new Error("先に「ローカルAIを準備」を実行してください。WebGPU非対応の場合は任意のAIサーバーを設定できます。"));return}
+ if(!window.localAIEngine){showAppError(new Error("ローカルAIを準備してください。モデルが未取得の場合は、インターネット接続と空き容量が必要です。"));return}
  const button=$("#analyze"), original=button.textContent;
- button.disabled=true;button.textContent="AIが3段階で分析中…";
- $("#empty").style.display="block";$("#empty").textContent="AIモデルが多角的な初期分析、批判的レビュー、統合回答を順番に実行しています。";
+ button.disabled=true;button.textContent="端末内AIが分析中…";
+ $("#empty").style.display="block";$("#empty").textContent="この端末のAIモデルが初期分析、批判的レビュー、統合回答を実行しています。";
  try{
-  let data;
-  if(window.localAIEngine){
-   button.textContent="ローカルAIが分析中…";
-   data=await window.runLocalAIAnalysis(q,$("#domain").value,(stage)=>{button.textContent=stage});
-  }else{
-   const response=await fetch(endpoint.replace(/\/+$/,"")+"/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,domain:$("#domain").value})});
-   data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||("AIサーバーエラー: "+response.status));
-   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("AIサーバーから必要な分析結果が返されませんでした。");
-  }
+  const data=await window.runLocalAIAnalysis(q,$("#domain").value,(stage)=>{button.textContent=stage});
+  if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
   $("#empty").style.display="none";$("#result").classList.add("show");
   $("#problem").textContent="入力された課題："+q+"\\n分析領域："+names[d]+"\\n使用モデル："+data.model;
@@ -461,49 +445,15 @@ async function render(){
   window.lastReport="課題："+q+"\\n領域："+names[d]+"\\nモデル："+data.model+"\\n\\n【多角的な初期分析】\\n"+data.analysis+"\\n\\n【批判的レビュー】\\n"+data.critique+"\\n\\n【統合回答】\\n"+data.synthesis+"\\n\\n注意："+(data.notice||"AI生成結果です。");
   try{saveHistory({question:q,domain:d,createdAt:Date.now(),report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""})}catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){$("#empty").textContent="AI分析を完了できませんでした。ローカルAIの準備状態、WebGPU、空きメモリ、または任意の接続先を確認してください。";showAppError(error)}
+ }catch(error){$("#empty").textContent="AI分析を完了できませんでした。ローカルAIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
  finally{button.disabled=false;button.textContent=original}
 }
-function currentAIEndpoint(){return (localStorage.getItem("luminous-ai-endpoint")||"").replace(/\/+$/,"")}
-function saveAIEndpoint(){
- const raw=$("#aiEndpoint").value.trim();
- try{
-  const url=new URL(raw);
-  if(url.protocol!=="https:")throw new Error("HTTPSのURLを入力してください。");
-  if(url.pathname!=="/"&&url.pathname!=="")throw new Error("WorkerのベースURLを入力してください。末尾にパスは不要です。");
-  localStorage.setItem("luminous-ai-endpoint",url.origin);
-  $("#aiEndpoint").value=url.origin;updateAIStatus("saved");
-  $("#aiConnectionHelp").textContent="URLを保存しました。接続を確認しています…";
-  return true;
- }catch(error){showAppError(error);return false}
-}
-async function testAIConnection(){
- const endpoint=currentAIEndpoint();
- if(!endpoint){showAppError(new Error("先にAI接続先URLを保存してください。"));return}
- const button=$("#testAIConnection")||$("#connectAI");button.disabled=true;button.textContent="確認中…";
- try{
-  const response=await fetch(endpoint+"/health",{headers:{"Accept":"application/json"}});
-  const data=await response.json();
-  if(!response.ok||data.status!=="ok")throw new Error("AI Workerから正常な応答がありません。");
-  updateAIStatus("connected");
-  $("#aiConnectionHelp").textContent="接続済み： "+data.model+" ／ "+data.pipeline+"。次回から自動でこの接続先を使用します。";
-  return true;
- }catch(error){updateAIStatus("error");showAppError(error);$("#aiConnectionHelp").textContent="接続できません。URLとAIサーバーの公開状態を確認してください。";return false}
- finally{button.disabled=false;button.textContent="接続を確認"}
-}
-async function connectAI(){
- const button=$("#connectAI");
- if(!saveAIEndpoint())return;
- button.disabled=true;button.textContent="接続確認中…";
- const ok=await testAIConnection();
- button.disabled=false;button.textContent=ok?"接続済み":"もう一度接続";
-}
-const savedEndpoint=currentAIEndpoint();
-if(savedEndpoint){$("#aiEndpoint").value=savedEndpoint;$("#aiConnectionHelp").textContent="前回の接続先を復元しました。ローカルAIを優先して使用します。";}
 function updateAIStatus(state){
  const el=$("#aiStatus");if(!el)return;
- const states={connected:["AI接続済み","#e9f0e9","#426b59"],saved:["URL保存済み","#f2f3ef","#666"],error:["接続エラー","#f8e9e4","#a34c35"],offline:["オフライン","#f5efe4","#92764b"],idle:["AI未接続","#f1f2ef","#747872"]};
- const s=states[state]||states.idle;el.textContent=s[0];el.style.background=s[1];el.style.color=s[2];
+ const ready=state==="ready";
+ el.textContent=ready?"端末内AI準備完了":"端末内AI未準備";
+ el.style.background=ready?"#e9f0e9":"#f1f2ef";
+ el.style.color=ready?"#426b59":"#747872";
 }
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
@@ -522,9 +472,6 @@ document.addEventListener("click",event=>{
    else button.textContent="この環境ではコピーできません";
    return;
   }
-  if(button.id==="connectAI"){connectAI();return}
-  if(button.id==="saveAIEndpoint"){saveAIEndpoint();return}
-  if(button.id==="testAIConnection"){testAIConnection();return}
   if(button.id==="showCouncil"){$("#council")?.scrollIntoView({behavior:"smooth"});return}
   if(button.id==="showPrinciples"){alert("LUMINOUSの検証原則\\n\\n1. 事実・推論・予測・意見を分離する\\n2. 主張と根拠資料を対応させる\\n3. 反対意見と失敗条件を探す\\n4. 数値・単位・前提を再確認する\\n5. 不明な点は不明と表示する\\n6. 重大な判断は人間の確認を必要とする");return}
   if(button.id==="exportHistory"){
@@ -550,7 +497,7 @@ function showAppError(error){
  if(notice){notice.textContent="処理に失敗しました。"+(error?.message?" "+error.message:"");notice.scrollIntoView({behavior:"smooth",block:"nearest"})}
 }
 window.addEventListener("error",event=>showAppError(event.error||new Error(event.message||"Unknown error")));
-function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり":"保存済みの画面とローカル機能を利用できます。Web検索やクラウドAIは利用できません。";if(!online){updateAIStatus("offline")}else if(currentAIEndpoint()&&$("#aiStatus")?.textContent==="オフライン"){updateAIStatus("saved")}}
+function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり。AIモデルが端末に保存済みならオフラインでも推論できます。":"オフライン。保存済みの画面・履歴・ダウンロード済みAIモデルを利用できます。";}
 window.addEventListener("online",updateConnectionStatus);window.addEventListener("offline",updateConnectionStatus);updateConnectionStatus();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
@@ -563,10 +510,10 @@ if(prepareButton)prepareButton.disabled=true;
 function localMessage(message){if(localStatus)localStatus.textContent=message}
 function setLocalReady(ready){
  const status=document.getElementById("aiStatus");
- if(status){status.textContent=ready?"ローカルAI準備完了":"ローカルAI未準備";status.style.color=ready?"#426b59":""}
+ if(status){status.textContent=ready?"端末内AI準備完了":"端末内AI未準備";status.style.color=ready?"#426b59":""}updateAIStatus(ready?"ready":"idle");
 }
 prepareButton?.addEventListener("click",async()=>{
- if(localEngine){localMessage("ローカルAIは準備済みです。この端末内で推論します。");return}
+ if(localEngine){localMessage("AIモデルは準備済みです。この端末内で推論します。");return}
  if(!window.isSecureContext){localMessage("安全なHTTPS接続が必要です。GitHub PagesのURLから開いてください。");return}
  if(!navigator.gpu){localMessage("このブラウザーまたは端末ではWebGPUを利用できません。最新の対応ブラウザー・端末を使用するか、任意のAIサーバーを設定してください。");return}
  prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";
@@ -576,13 +523,13 @@ prepareButton?.addEventListener("click",async()=>{
   localEngine=await webllm.CreateMLCEngine(MODEL_ID,{
    initProgressCallback:(p)=>{
     const pct=typeof p.progress==="number"?Math.round(p.progress*100):null;
-    localMessage((p.text||"AIモデルをダウンロード・初期化しています…")+(pct!==null?" ("+pct+"%)":""));
+    localMessage((p.text||"AIモデルを取得・初期化しています…")+(pct!==null?" ("+pct+"%)":""));
    }
   });
   window.localAIEngine=localEngine;
   setLocalReady(true);
-  localMessage("準備完了。質問はこの端末内で処理され、AIサーバーには送信されません。");
-  prepareButton.textContent="ローカルAI準備済み";
+  localMessage("準備完了。質問はこの端末内で処理され、外部AIサーバーには送信されません。");
+  prepareButton.textContent="端末内AI準備済み";
  }catch(error){
   localEngine=null;window.localAIEngine=null;
   localMessage("準備に失敗しました: "+(error?.message||String(error))+"。WebGPU対応状況と空きメモリを確認してください。");
