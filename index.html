@@ -909,7 +909,7 @@ function handleWorkerMessage(event){
  }
  if(data.type==="ready"){
   setLocalReady(true);
-  localMessage("準備完了："+(data.model||"モデル名を取得できません")+(data.build?" ・ "+data.build:"")+"。質問はこの端末内で処理され、外部AIサーバーには送信されません。");
+  localMessage("準備完了："+(data.model||"モデル名を取得できません")+(data.build?" ・ "+data.build:" ・ ビルド情報なし")+"。表示されたモデルが設定と異なる場合は、古いワーカーが動作している可能性があります。");
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
   return;
  }
