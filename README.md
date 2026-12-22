@@ -241,6 +241,10 @@ PWA installation prompts and offline behavior depend on the browser and operatin
 
 The browser UI stores up to 40 recent analysis prompts and their generated prototype report in the current browser's localStorage. Users can reopen an entry or export the history as JSON. The data is local to that browser profile and is not synchronized across devices; clearing site data or changing browsers can remove access to it. The history UI remains accessible on mobile through a horizontal strip.
 
+## Retrieval-based learning from prior conversations
+
+When a new question has sufficient keyword overlap, the browser searches user-authored messages in other saved conversations and may pass up to two relevant excerpts to the local or cloud response path. These excerpts are labelled as the user's prior statements, not verified facts. Existing conversation history is not modified. This is retrieval-augmented memory, not model-weight training or automatic validation of user claims. The feature uses the same browser-local history store, so it is not synchronized across devices and is lost if that local data is cleared.
+
 ## Structured specialist council engine
 
 `src/luminous/council.py` adds a deterministic, auditable review workflow that can be reused independently of the web page:
