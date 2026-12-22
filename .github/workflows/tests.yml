@@ -83,7 +83,7 @@ jobs:
               raise SystemExit("The worker must retain its emergency disable guard before init/analyze dispatch.")
           if "scheduleLocalAIWarmup" in page_module or "requestIdleCallback(scheduleLocalAIWarmup" in page_module:
               raise SystemExit("Automatic local model warmup must remain disabled.")
-          if "context_window_size: isMobile ? 1024 : 2048" not in worker:
+          if "context_window_size: isMobile ? 2048 : 3072" not in worker:
               raise SystemExit("Mobile and desktop context windows must remain bounded.")
           if "max_tokens: isMobileOrTabletDevice() ? 96 : 128" not in worker:
               raise SystemExit("Mobile output-token limits must remain in place.")
