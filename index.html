@@ -2033,7 +2033,7 @@ window.addEventListener("error",event=>showAppError(event.error||new Error(event
 function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり。AIモデルが端末に保存済みならオフラインでも推論できます。":"オフライン。保存済みの画面・履歴・ダウンロード済みAIモデルを利用できます。";}
 window.addEventListener("online",updateConnectionStatus);window.addEventListener("offline",updateConnectionStatus);updateConnectionStatus();
 
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>registration.update()).catch(()=>{}));}</script>
 <script type="module">
 const localStatus=document.getElementById("localAIProgress");
 const prepareButton=document.getElementById("prepareLocalAI");
