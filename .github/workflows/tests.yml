@@ -151,7 +151,7 @@ jobs:
           for key in ["science:", "society:", "human:", "learning:", "creative:"]:
               if key not in knowledge_registry:
                   raise SystemExit("Missing specialist starter-knowledge pack: " + key)
-          if "DOMAIN_KNOWLEDGE[key]" not in worker or ".slice(0, 1050)" not in worker or "最新事実の根拠ではない" not in worker:
+          if "DOMAIN_KNOWLEDGE[key]" not in worker or "text.slice(0, knowledgeBudgetPerDomain)" not in worker or "最新事実の根拠ではない" not in worker:
               raise SystemExit("Specialist knowledge must be relevant, bounded, and distinguished from current evidence.")
 
           if "function autoStoreResearchKnowledge(records,question)" not in app_script:
