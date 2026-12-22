@@ -1407,7 +1407,7 @@ function restoreHistory(item){
  window.lastReport=item.report;renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function reset(){
- currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;$("#followupQuestion").value="";$("#artifactEditor").hidden=true;
+ currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;if($("#followupQuestion"))$("#followupQuestion").value="";$("#artifactEditor").hidden=true;
  $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
  $("#empty").style.display="block";$("#empty").textContent="メッセージを入力すると、Luminousが回答します。続けて質問することもできます。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
@@ -1752,7 +1752,7 @@ function showFallbackAnswer(question,reason=""){
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:answer,createdAt:now}].slice(-40);
   saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:existing?.domain||"human",projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\n"+turn.content).join("\n\n"),analysis:answer,critique:"安全対策による代替応答。モデル推論なし。",synthesis:answer,model:"fallback",notice:"モデル推論は停止中です。",sources:sources.map(item=>({title:item.title,source:item.source,kind:item.kind,date:item.date,url:item.url}))});
-  currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
+  currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
  }catch(error){console.warn("代替応答の履歴保存に失敗",error)}
 }
 
@@ -1836,7 +1836,7 @@ async function renderCloudAI(q){
  window.lastReport="課題："+q+"\n担当領域："+formatDomains(domains)+"\nモデル："+(data.model||"Cloudflare Workers AI")+"\n\n"+answer+"\n\n"+critique;
  try{
   saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:domains,projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report,analysis:answer,critique,synthesis:answer,model:data.model||"Cloudflare Workers AI",notice:critique,sources:researchForAI.map(item=>({title:item.title,source:item.source,kind:item.kind,date:item.date,url:item.url}))});
-  currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
+  currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
  }catch(error){console.warn("履歴保存に失敗",error)}
  $("#result").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -1923,7 +1923,7 @@ async function render(){
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
    window.lastReport=turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n");
     saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||"",sources:researchForAI.map(item=>({title:item.title,source:item.source,kind:item.kind,date:item.date,url:item.url}))});
-   currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
+   currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
   }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){showFallbackAnswer(q,error?.message||"AI回答を生成できませんでした。")}
