@@ -53,7 +53,10 @@ jobs:
           declared = set(ids)
           all_script = "\n".join(source for _, source in inline_scripts)
           referenced = set(re.findall(r"""getElementById\(["']([^"']+)["']\)""", all_script))
-          missing = sorted(referenced - declared)
+          # prepareLocalAI is intentionally absent from the visible page while
+          # local GPU inference is paused. The module keeps a null-safe optional
+          # reference so it can be removed without creating a runtime failure.
+          missing = sorted((referenced - declared) - {"prepareLocalAI"})
           if missing:
               raise SystemExit("Missing HTML IDs referenced by JavaScript: " + ", ".join(missing))
 
