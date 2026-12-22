@@ -1339,7 +1339,8 @@ function readHistory(){try{const value=JSON.parse(localStorage.getItem(HISTORY_K
 function topicTerms(value){
  const text=String(value||"").normalize("NFKC").toLocaleLowerCase("ja");
  const latin=text.match(/[a-z0-9][a-z0-9._-]{1,}/g)||[];
- const japanese=text.match(/[一-龯々ぁ-んァ-ヶー]{2,}/g)||[];
+ const chunks=text.match(/[一-龯々ぁ-んァ-ヶー]{2,}/g)||[];
+ const japanese=chunks.flatMap(chunk=>Array.from({length:Math.max(0,chunk.length-1)},(_,i)=>chunk.slice(i,i+2)));
  const stop=new Set(["これ","それ","あれ","ここ","そこ","ため","こと","もの","よう","です","ます","する","した","して","ある","いる","なる","から","まで","について","として","など","また","今回","現在","現時点","ください","お願いします","教えて","知りたい","できる","できない","どう","何","どの","この","その","あの","自分","私","僕","それぞれ","具体的","詳しく","前回","先ほど","上記","場合","方法","必要","可能","情報","回答","質問"]);
  return new Set([...latin,...japanese].filter(word=>word.length>1&&!stop.has(word)).slice(0,40));
 }
@@ -1911,7 +1912,7 @@ async function renderCloudAI(q){
  const knowledgeContext=rememberedKnowledge.length?"過去に自動蓄積した参考資料（真偽の保証ではない）：\n"+rememberedKnowledge.slice(0,4).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+String(item.text||"").slice(0,220)+"\n出典："+item.source+" "+item.url).join("\n\n"):"";
  const domains=detectDomains(q,$("#domain").value);
  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
- const context=[projectContext,previousContext,knowledgeContext].filter(Boolean).join("\n\n").slice(0,6500);
+ const context=[projectContext,topicState.shifted?"今回から話題が切り替わりました。以前の話題の前提を持ち込まず独立して回答してください。":"",previousContext,knowledgeContext].filter(Boolean).join("\n\n").slice(0,1800);
  const data=await requestCloudAI({question:q,domains:formatDomains(domains),context,research});
  const answer=data.answer.trim();
  const critique="この回答は単一のAIモデルによる生成です。独立した複数モデルによる検証は行っていません。検索資料は参考情報であり、真偽や最新性を自動保証するものではありません。重要な事実・数値は出典の原資料で確認してください。";
