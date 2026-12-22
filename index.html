@@ -1282,7 +1282,7 @@ async function render(){
   }
   const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
   const existing=readHistory().find(item=>item.id===currentConversationId);
-  const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-4):[];
+  const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-3):[];
   const activeProjectId=existing?.projectId||currentProjectId;
   const project=readProjects().find(item=>item.id===activeProjectId);
   const projectContext=project?.instructions?.trim()?"このプロジェクトの共通指示（ユーザーが設定）：\\n"+project.instructions.trim().slice(0,1200):"";
@@ -1641,7 +1641,11 @@ function failPendingAnalysis(error){
  pending.reject(error instanceof Error?error:new Error(String(error||"AI処理に失敗しました。")));
 }
 function postPendingAnalysis(){
- if(!pendingAnalysis||!localWorker)return;
+ if(!pendingAnalysis)return;
+ if(!localWorker){
+  failPendingAnalysis(new Error("AIワーカーが利用できません。もう一度AIを準備してください。"));
+  return;
+ }
  pendingAnalysis.started=true;
  try{
   localWorker.postMessage({
