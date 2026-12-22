@@ -1705,7 +1705,6 @@ async function render(){
  if(!q){$("#question").setCustomValidity("メッセージを入力してください。");$("#question").reportValidity();$("#question").focus();return}
  $("#question").setCustomValidity("");
  if(window.localAIInferencePaused===true){
-  if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
   analysisInProgress=true;
   const button=$("#analyze"),original=button.textContent;button.disabled=true;button.textContent="応答を準備中…";
   const followupButton=$("#sendFollowup");if(followupButton)followupButton.disabled=true;
