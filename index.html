@@ -1161,12 +1161,7 @@ textarea{overflow-wrap:anywhere}
   
   <section class="ai-config" aria-label="AI設定">
     <div class="ai-config-title"><strong>Luminous AI ENGINE</strong><span id="aiStatus" class="pill">クラウドAI接続待ち</span></div>
-    <div class="local-ai-panel">
-      <div><strong>ブラウザー内でAIを実行</strong><p>AIサーバー・APIキー不要。対応端末ではAIモデルを端末内で動かします。</p></div>
-      <button class="primary" id="prepareLocalAI">端末内AIを準備</button>
-    </div>
-    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">省容量の0.5Bモデルを使用します。従来の1.5Bモデルよりモデルデータと実行時メモリを抑えますが、複雑な質問への回答品質は低下する場合があります。ダウンロード済みモデルはブラウザー内に保存されます。</div>
-    <div class="ai-connection-help">AI推論はこの端末内だけで実行します。外部AIサーバーへの接続機能はありません。</div>
+    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">クラウドAI接続を準備しています。接続が完了するまでAI回答生成は利用できません。端末内GPUによる推論は安全対策のため停止しています。</div>
   </section>
   <section class="input-card">
     <textarea id="question" placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。&#10;例：月面基地の電力システムを設計する際、検討すべき要素は？"></textarea>
@@ -2189,7 +2184,7 @@ function postPendingAnalysis(){
   failPendingAnalysis(error);
  }
 }
-const LOCAL_INFERENCE_SAFETY_PAUSE = false;
+const LOCAL_INFERENCE_SAFETY_PAUSE = true;
 window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;
 function prepareLocalAI(){
  if(LOCAL_INFERENCE_SAFETY_PAUSE){
