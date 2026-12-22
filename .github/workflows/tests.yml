@@ -89,6 +89,8 @@ jobs:
               "let localWorkerBlocked=false;",
               "if(data.cleanupCompleted===true)",
               "if(localWorkerBlocked)throw new Error",
+              'if(data.runtimeInvalidated===true){\n   initStarted=false;\n   localWorkerBlocked=true;',
+              'if(data.type==="recover"){\n  // Any GPU runtime failure blocks reinitialization until the browser is restarted.',
           ]
           missing_page_guards = [guard for guard in required_page_guards if guard not in page_module]
           forbidden_page_retry_logic = [
