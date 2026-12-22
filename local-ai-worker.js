@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-staged-start-48";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-reload-recovery-49";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -28,7 +28,7 @@ async function initialize() {
     send("error", {
       operation: "init",
       runtimeInvalidated: true,
-      message: "このWorkerでは初期化に失敗したため、同じセッション内でGPUを再初期化しません。ブラウザーを完全に終了してから再起動してください。"
+      message: "このWorkerでは初期化に失敗したため、同じセッション内でGPUを再初期化しません。このページを再読み込みしてから、もう一度AIを準備してください。"
     });
     return;
   }
@@ -158,7 +158,7 @@ async function initialize() {
         operation: "init",
         runtimeInvalidated: true,
         message: (error instanceof Error ? error.message : String(error)) +
-          " 初期化失敗後のGPU再試行は停止しました。ブラウザーを完全に終了してから再起動してください。"
+          " 初期化失敗後のGPU再試行は停止しました。このページを再読み込みしてから、もう一度AIを準備してください。"
       });
     } finally {
       initPromise = null;
@@ -453,7 +453,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
         cleanupCompleted: cleanup.completed,
         message: "GPUリソースの異常が再発しました。" +
           (cleanup.completed ? "旧モデルの解放は完了しました。" : "旧モデルの解放を完了できませんでした。") +
-          "ブラウザーを完全に終了してから再起動してください。" +
+          "このページを再読み込みしてから、もう一度AIを準備してください。" +
           (cleanup.message ? " 詳細: " + cleanup.message : "")
       });
       return;
