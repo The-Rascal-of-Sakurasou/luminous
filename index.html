@@ -1730,11 +1730,11 @@ function showFallbackAnswer(question,reason=""){
  if(short)lines.push("入力が短いため、質問の意図を特定できません。具体的な質問や希望する作業を入力してください。");
  if(sources.length){
   lines.push("参考資料として検索結果を取得しました。以下は検索結果であり、Luminousが内容を分析・検証した回答ではありません。");
-  sources.forEach((item,i)=>lines.push((i+1)+". "+item.title+(item.snippet?"\\n"+item.snippet:"")+"\\n"+item.url));
+  sources.forEach((item,i)=>lines.push((i+1)+". "+item.title+(item.snippet?"\n"+item.snippet:"")+"\n"+item.url));
   lines.push("結論を判断する前に、リンク先の原資料を確認してください。");
  }
  lines.push("現在は端末内AIが安全対策のため停止中で、クラウドAIも未接続です。そのため質問内容の解析・回答生成・事実確認は実行できません。");
- if(reason)lines.push("\\n接続・処理状態："+String(reason).slice(0,180));
+ if(reason)lines.push("\n接続・処理状態："+String(reason).slice(0,180));
  const answer=lines.join("\n\n");
  $("#empty").style.display="none";$("#result").classList.add("show");
  $("#problem").textContent="入力："+q+"\n状態：安全な代替応答";
