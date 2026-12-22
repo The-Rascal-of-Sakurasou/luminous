@@ -30,6 +30,13 @@ function json(data, status, origin) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const url = new URL(request.url);
+    // A direct browser visit to the non-sensitive health endpoint has no Origin header.
+    if (request.method === "GET" && url.pathname === "/health" && !origin) {
+      return Response.json({ ok: true, service: "Luminous Cloud AI", model: MODEL_ID }, {
+        headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+      });
+    }
     if (origin !== ALLOWED_ORIGIN) {
       return new Response("Forbidden", { status: 403, headers: { "Cache-Control": "no-store" } });
     }
@@ -47,7 +54,6 @@ export default {
       });
     }
 
-    const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "Luminous Cloud AI", model: MODEL_ID }, 200, ALLOWED_ORIGIN);
     }
