@@ -1786,7 +1786,6 @@ function handleWorkerMessage(event){
  }
  if(data.type==="ready"){
   initStarted=false;
-  forceCompactOnInit=false;
   initRecoveryCount=0;
   setLocalReady(true);
   const startup=typeof data.initMs==="number"?" ／ 起動 "+(data.initMs/1000).toFixed(2)+"秒":"";
@@ -1810,7 +1809,6 @@ function handleWorkerMessage(event){
   }
   pendingAnalysis.recoveryCount++;
   pendingAnalysis.started=false;
-  forceCompactOnInit=true;
   initStarted=true;
   setLocalReady(false);
   localMessage("GPUを安全に再初期化しています。古い処理を終了し、リソースの解放を待っています…");
@@ -1824,7 +1822,7 @@ function handleWorkerMessage(event){
     // Request the adapter inside the new worker; that is the context WebLLM uses.
     if(!navigator.gpu)throw new Error("このブラウザーではWebGPUを利用できません。");
     if(!pendingAnalysis)return;
-    startLocalWorker().postMessage({type:"init",forceCompact:forceCompactOnInit});
+    startLocalWorker().postMessage({type:"init"});
    }catch(error){
     initStarted=false;localWorker?.terminate();localWorker=null;
     const message="GPUを再初期化できませんでした: "+(error?.message||String(error));
@@ -1856,7 +1854,7 @@ function handleWorkerMessage(event){
    localMessage("GPUアダプターを取得できませんでした。古いAIワーカーを終了し、少し待ってから新しい処理環境で1回だけ再試行します…");
    setTimeout(()=>{
     if(!initStarted)return;
-    try{startLocalWorker().postMessage({type:"init",forceCompact:forceCompactOnInit});}
+    try{startLocalWorker().postMessage({type:"init"});}
     catch(error){
      initStarted=false;
      localWorker?.terminate();localWorker=null;
@@ -1907,7 +1905,7 @@ function startLocalWorker(){
 }
 
 let initStarted=false;
-let forceCompactOnInit=false;
+let
 let initRecoveryCount=0;
 function failPendingAnalysis(error){
  const pending=pendingAnalysis;
@@ -1954,7 +1952,7 @@ function prepareLocalAI(){
  // Ask the browser to retain model/cache data when its storage policy permits.
  navigator.storage?.persist?.()?.catch?.(()=>false);
  try{
-  startLocalWorker().postMessage({type:"init",forceCompact:forceCompactOnInit});
+  startLocalWorker().postMessage({type:"init"});
  }catch(error){
   initStarted=false;
   localWorker?.terminate();
