@@ -1713,7 +1713,7 @@ async function render(){
   analysisInProgress=true;
   const button=$("#analyze"),original=button.textContent;button.disabled=true;button.textContent="応答を準備中…";
   const followupButton=$("#sendFollowup");if(followupButton)followupButton.disabled=true;
-  try{if(q.length>=3)await searchPublicInformation({question:q,automatic:true});showFallbackAnswer(q,"端末内AIはPCの安定性を守るため一時停止中です。")}
+  try{if(q.length>=3){await searchPublicInformation({question:q,automatic:true});autoStoreResearchKnowledge(webResearchItems,q)}showFallbackAnswer(q,"端末内AIはPCの安定性を守るため一時停止中です。")}
   catch(error){showFallbackAnswer(q,error?.message||"検索を利用できませんでした。")}
   finally{analysisInProgress=false;button.disabled=false;button.textContent=original;if(followupButton)followupButton.disabled=false}
   return;
