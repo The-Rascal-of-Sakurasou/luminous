@@ -2074,7 +2074,7 @@ $("#projectSelect")?.addEventListener("change",()=>{
  if(currentConversationId&&currentProjectId){const item=readHistory().find(entry=>entry.id===currentConversationId);if(item){item.projectId=currentProjectId;item.updatedAt=Date.now();saveHistory(item)}}
  renderProjects();renderHistory();
 });
-$("#question")?.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")render().catch(showAppError)});
+$("#question")?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();render().catch(showAppError)}});
 $("#followupQuestion")?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("#sendFollowup")?.click()}});
 function showAppError(error){
  let notice=$("#appError");
