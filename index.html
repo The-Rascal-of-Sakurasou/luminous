@@ -1160,7 +1160,7 @@ textarea{overflow-wrap:anywhere}
 <div class="app">
 <aside class="sidebar">
   <div class="brand"><img class="logo-image" src="./icon.svg" alt="Luminous"><div><strong>Luminous</strong></div></div>
-  <button class="new" id="newSession">＋　新しいチャット</button>
+  <button class="new" id="newSession" type="button">＋　新しいチャット</button>
   <section class="project-switcher" aria-label="プロジェクト">
     <div class="project-heading"><span>プロジェクト</span><button type="button" id="createProject" aria-label="プロジェクトを作成">＋</button></div>
     <select id="projectSelect" aria-label="会話を絞り込むプロジェクト"><option value="">すべての会話</option></select>
@@ -1412,11 +1412,34 @@ function restoreHistory(item){
  window.lastReport=buildConversationText(item);renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#question").placeholder="この会話の続きを入力してください。";$("#question").focus();$("#question").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function reset(){
- currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;if($("#followupQuestion"))$("#followupQuestion").value="";$("#artifactEditor").hidden=true;
- $("#question").value="";$("#question").placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。\n例：月面基地の電力システムを設計する際、検討すべき要素は？";$("#domain").value="auto";$("#result").classList.remove("show");
- $("#empty").style.display="block";$("#empty").textContent="メッセージを入力すると、Luminousが回答します。続けて質問することもできます。";
- window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
+ // Start a clean conversation without deleting previously saved history.
+ currentConversationId=null;
+ renderHistory();
+ $("#conversationThread")?.replaceChildren();
+ $("#followupCard").hidden=true;
+ if($("#followupQuestion"))$("#followupQuestion").value="";
+ $("#artifactEditor").hidden=true;
+ if($("#artifactText"))$("#artifactText").value="";
+ $("#question").value="";
+ $("#question").placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。\\n例：月面基地の電力システムを設計する際、検討すべき要素は？";
+ $("#domain").value="auto";
+ $("#result").classList.remove("show");
+ $("#problem").textContent="";
+ $("#expertViews")?.replaceChildren();
+ $("#critique").textContent="";
+ $("#synthesis").textContent="";
+ $("#synthesis").hidden=false;
+ $("#final").textContent="";
+ $("#limits").textContent="";
+ renderAnswerSources([]);
+ $("#empty").style.display="block";
+ $("#empty").textContent="新しいチャットです。メッセージを入力してください。";
+ window.lastReport="";
+ const notice=$("#appError");if(notice)notice.remove();
+ $("#question").focus();
+ window.scrollTo({top:0,behavior:"smooth"});
 }
+
 renderProjects();
 // Paint the main workspace before reading and drawing saved conversations.
 requestAnimationFrame(()=>renderHistory());
@@ -1966,8 +1989,8 @@ document.addEventListener("click",event=>{
   if(button.id==="sendFollowup"){if(analysisInProgress)return;const value=$("#followupQuestion").value.trim();if(!value)return;$("#question").value=value;render().catch(showAppError);return}
   if(button.id==="analyze"){render().catch(showAppError);return}
   if(button.id==="searchWeb"){searchPublicInformation({force:true}).catch(showAppError);return}
-  if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
-  if(button.id==="newSession"||button.id==="reset"){reset();return}
+   if(button.id==="newSession"||button.id==="reset"){event.preventDefault();reset();return}
+   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
   if(button.id==="copyAnswer"){
    const item=readHistory().find(entry=>entry.id===currentConversationId);
    const latest=[...(item?.turns||[])].reverse().find(turn=>turn.role==="assistant");
