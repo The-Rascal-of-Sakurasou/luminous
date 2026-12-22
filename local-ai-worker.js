@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-speed-first-30";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-stability-31";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -88,17 +88,8 @@ async function initialize(silentFailure = false, forceCompact = false) {
       }
       // Hardware hints are approximate. Unknown or constrained devices stay on the compact model.
       // Reserve the 1.5B model for devices reporting unusually ample memory and CPU capacity.
-      const reportedMemory = navigator.deviceMemory;
-      const reportedCores = navigator.hardwareConcurrency;
-      const mobileDevice =
-        navigator.userAgentData?.mobile === true ||
-        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
-      // Mobile devices use the compact model even when hardware hints look strong.
-      // Browser memory/CPU hints do not reveal current free RAM or GPU memory.
-      // Speed and memory stability take priority for the default browser experience.
-      // Hardware hints do not reveal currently available RAM or GPU memory, so do not
-      // automatically select the heavier 1.5B model based only on reported device specs.
-      const preferQuality = false;
+      // Use the compact model by default. Reported hardware hints cannot reveal
+      // currently free RAM or GPU memory, so they are not safe model selectors.
       const candidates = [MODEL_CANDIDATES[1]];
       if (forceCompact) {
         send("progress", { message: "GPU障害からの復旧中です。軽量モデルで再起動しています…" });
@@ -131,6 +122,9 @@ async function initialize(silentFailure = false, forceCompact = false) {
                     (percent === null ? "" : " (" + percent + "%)")
                 });
               }
+            }, {
+              // Smaller KV cache reduces GPU memory use and the chance of device loss.
+              context_window_size: 3072
             });
             if (!candidate?.chat?.completions?.create) {
               throw new Error("モデルの推論APIを利用できません。");
