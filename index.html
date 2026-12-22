@@ -1806,7 +1806,7 @@ async function renderCloudAI(q){
  }
  autoStoreResearchKnowledge(researchForAI,q);
  const existing=readHistory().find(item=>item.id===currentConversationId);
- const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-4):[];
+ const previousTurns=Array.isArray(existing?.turns)?existing.turns.filter(turn=>turn&&["user","assistant"].includes(turn.role)&&!(turn.role==="assistant"&&String(turn.content||"").startsWith("AIによる回答はまだ生成されていません。"))).slice(-12):[];
  const activeProjectId=existing?.projectId||currentProjectId;
  const project=readProjects().find(item=>item.id===activeProjectId);
  const projectContext=project?.instructions?.trim()?"プロジェクト共通指示：\n"+project.instructions.trim().slice(0,900):"";
