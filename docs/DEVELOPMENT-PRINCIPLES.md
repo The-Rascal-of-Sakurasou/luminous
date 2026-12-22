@@ -29,6 +29,8 @@ Do not sacrifice answer reliability for superficial complexity or decorative fea
 
 ## Answer-quality requirements
 
+- Use a general, neutral, approachable assistant personality; do not force a fictional persona or specialist character.
+- Return a meaningful response for every non-empty input, including greetings, fragments, unclear text, and unsupported requests. If intent is unclear, acknowledge the input and ask a concise clarifying question instead of returning an empty answer or fabricating meaning.
 - Answer the actual question directly.
 - Separate verified facts, assumptions, estimates, opinions, and unknowns.
 - Never invent names, dates, figures, sources, quotations, or URLs.
@@ -41,6 +43,8 @@ Do not sacrifice answer reliability for superficial complexity or decorative fea
 - Do not call a claim verified merely because a URL is present; check the relevant passage and its context.
 - When evidence is missing, conflicting, undated, or stale, state the limitation instead of filling gaps with plausible-sounding detail.
 - Keep confidence proportional to evidence quality; do not attach fabricated numerical confidence scores.
+- Treat speed, factual accuracy, and usability as core product requirements; benchmark all three against ChatGPT, Gemini, and Claude without claiming superiority before comparative tests.
+- Translation must use DeepL where configured; call the DeepL API only through a secure server-side proxy, never expose its authentication key in browser code.
 - Explain important limitations, counterarguments, and conditions that could change the conclusion.
 - Route each question to one or more of five domains: science & technology, society & economy, human life, learning & work, and creativity & hobbies.
 - For cross-disciplinary questions, select only the relevant domains (up to three) and combine their criteria without forcing unrelated expertise.
