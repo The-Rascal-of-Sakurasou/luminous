@@ -1671,9 +1671,19 @@ function prepareLocalAI(){
 }
 prepareButton?.addEventListener("click",prepareLocalAI);
 if(prepareButton)prepareButton.disabled=false;
-// Keep model downloads and GPU initialization off the page startup path.
- // The model is loaded only when the user explicitly prepares it or submits a question.
- localMessage("ページ表示を優先しています。AIモデルは「端末内AIを準備」または最初の質問時に読み込みます。");
+// Warm up the local model automatically after the page becomes interactive.
+ // This keeps model initialization off the critical render path while avoiding
+ // a manual preparation step on each visit. Cached model weights can be reused.
+ localMessage("画面を表示しました。端末内AIを自動準備しています…");
+ const scheduleLocalAIWarmup=()=>{
+  if(localReady||initStarted)return;
+  prepareLocalAI();
+ };
+ if("requestIdleCallback" in window){
+  window.requestIdleCallback(scheduleLocalAIWarmup,{timeout:2500});
+ }else{
+  window.setTimeout(scheduleLocalAIWarmup,1200);
+ }
 
  window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
  if(pendingAnalysis){reject(new Error("別の分析を実行中です。"));return;}
