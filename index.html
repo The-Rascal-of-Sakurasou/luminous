@@ -1700,11 +1700,12 @@ function showFallbackAnswer(question,reason=""){
  }catch(error){console.warn("代替応答の履歴保存に失敗",error)}
 }
 async function render(){
- if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
+ if(window.localAIInferencePaused!==true&&analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("メッセージを入力してください。");$("#question").reportValidity();$("#question").focus();return}
  $("#question").setCustomValidity("");
  if(window.localAIInferencePaused===true){
+  if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
   analysisInProgress=true;
   const button=$("#analyze"),original=button.textContent;button.disabled=true;button.textContent="応答を準備中…";
   const followupButton=$("#sendFollowup");if(followupButton)followupButton.disabled=true;
