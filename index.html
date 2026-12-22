@@ -2366,6 +2366,7 @@ function setLocalReady(ready){
 function handleWorkerMessage(event){
  const data=event.data||{};
  if(data.type==="progress"||data.type==="stage"){
+  if(data.type==="progress"&&initStarted)armInitWatchdog();
   if(data.type==="progress")localMessage(data.message||"端末内AIを処理中…");
   if(data.type==="stage")stageCallback?.(data.message||"端末内AIを処理中…");
   return;
@@ -2387,6 +2388,8 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="ready"){
+  if(localWorkerBlocked)return;
+  clearInitWatchdog();
   initStarted=false;
   setLocalReady(true);
   const startup=typeof data.initMs==="number"?" ／ 起動 "+(data.initMs/1000).toFixed(2)+"秒":"";
@@ -2430,6 +2433,7 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="result"){
+  clearAnalysisWatchdog();
   stageCallback=null;
   deltaCallback=null;
   if(pendingAnalysis){pendingAnalysis.resolve(data);pendingAnalysis=null;}
@@ -2437,6 +2441,8 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="error"){
+  if(data.operation==="init"){clearInitWatchdog();initStarted=false;}
+  clearAnalysisWatchdog();
   const message=data.message||"ローカルAIでエラーが発生しました。";
   if(data.runtimeInvalidated===true){
    initStarted=false;
@@ -2480,6 +2486,7 @@ function startLocalWorker(){
  worker.addEventListener("error",event=>{
   if(localWorker!==worker)return;
   const message=event.message||"AIワーカーを起動できませんでした。";
+  clearInitWatchdog();clearAnalysisWatchdog();
   localMessage("ローカルAIエラー: "+message);
   failPendingAnalysis(new Error(message));
   initStarted=false;
@@ -2491,7 +2498,24 @@ function startLocalWorker(){
 }
 
 let initStarted=false;
+let initWatchdog=null;
+let analysisWatchdog=null;
+const INIT_TIMEOUT_MS=240000;
+const ANALYSIS_TIMEOUT_MS=150000;
+function clearInitWatchdog(){if(initWatchdog){clearTimeout(initWatchdog);initWatchdog=null}}
+function armInitWatchdog(){
+ clearInitWatchdog();
+ initWatchdog=setTimeout(()=>{
+  initWatchdog=null;initStarted=false;localWorkerBlocked=true;setLocalReady(false);
+  const message="AIモデルの準備が4分以内に完了しませんでした。初期化処理が応答していない可能性があります。GPUの安全のため自動再起動は行わず、ページを再読み込みしてください。";
+  localMessage(message);
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ページ再読み込み後に準備"}
+  failPendingAnalysis(new Error(message));
+ },INIT_TIMEOUT_MS);
+}
+function clearAnalysisWatchdog(){if(analysisWatchdog){clearTimeout(analysisWatchdog);analysisWatchdog=null}}
 function failPendingAnalysis(error){
+ clearAnalysisWatchdog();
  const pending=pendingAnalysis;
  if(!pending)return;
  pendingAnalysis=null;
@@ -2521,6 +2545,7 @@ function postPendingAnalysis(){
 const LOCAL_INFERENCE_SAFETY_PAUSE = false;
 window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;
 function prepareLocalAI(){
+  if(localWorkerBlocked){localMessage("AI環境が停止しています。GPUの安全のため、ページを再読み込みしてから準備してください。");return;}
   if(LOCAL_INFERENCE_SAFETY_PAUSE){
    initStarted=false;
    setLocalReady(false);
@@ -2546,6 +2571,7 @@ function prepareLocalAI(){
   return;
  }
  initStarted=true;
+ armInitWatchdog();
  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";}
  localMessage("端末の性能に合わせたモデルを準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
  // Ask the browser to retain model/cache data when its storage policy permits.
@@ -2593,9 +2619,22 @@ if(LOCAL_INFERENCE_SAFETY_PAUSE){
   started:false,
   recoveryCount:0
  };
+ clearAnalysisWatchdog();
+ analysisWatchdog=setTimeout(()=>{
+  const message="AIの回答生成が150秒以内に完了しませんでした。推論処理が停止した可能性があります。GPUの安全のため同じページ内で再実行せず、ページを再読み込みしてください。";
+  localWorkerBlocked=true;setLocalReady(false);initStarted=false;
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ページ再読み込み後に準備"}
+  localMessage(message);failPendingAnalysis(new Error(message));
+ },ANALYSIS_TIMEOUT_MS);
  stageCallback=onStage;
  deltaCallback=onDelta;
  if(localReady){
+  clearAnalysisWatchdog();
+  analysisWatchdog=setTimeout(()=>{
+   const message="AIの回答生成が150秒以内に完了しませんでした。ページを再読み込みしてから再試行してください。";
+   localWorkerBlocked=true;setLocalReady(false);localMessage(message);failPendingAnalysis(new Error(message));
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ページ再読み込み後に準備"}
+  },ANALYSIS_TIMEOUT_MS);
   postPendingAnalysis();
   return;
  }
