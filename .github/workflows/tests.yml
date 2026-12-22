@@ -87,7 +87,7 @@ jobs:
                   + ", ".join(missing_worker_guards + missing_page_guards + unsafe_retry_logic)
               )
 
-          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, and GPU cleanup/recovery guards.")
+          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, GPU cleanup guards, and fail-closed recovery policy.")
           PY
       - name: Validate web manifest JSON
         run: python -m json.tool manifest.webmanifest > /dev/null
