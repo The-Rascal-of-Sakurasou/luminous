@@ -1558,7 +1558,7 @@ async function searchPublicInformation(options={}){
  button.disabled=true;button.textContent=automatic?"自動検索中…":"検索中…";status.textContent=automatic?"質問に合わせて公開データベースを自動検索しています…":"複数の公開データベースを並行検索しています…";root.replaceChildren();webResearchItems=[];
  updateSearchLinks();
  const thisSearch=++researchSearchVersion;
- const mode=automatic?"auto":(settings.source||$("#researchSource")?.value||"auto");
+ const mode=settings.source||$("#researchSource")?.value||"auto";
  const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命科学","生物学","がん","感染症","ワクチン","臨床","診断","治療","病原体","免疫","神経","疫学"];
  // Automatic mode prioritizes evidence-bearing sources; catalog searches remain available in manual encyclopedia mode.
  const light=settings.load==="light";
