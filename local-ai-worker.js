@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-prompt-budget-54";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-prompt-budget-55";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -123,7 +123,7 @@ async function initialize() {
           });
         }
       }, {
-        context_window_size: 1024
+        context_window_size: 2048
       });
       if (!candidate?.chat?.completions?.create) {
         if (typeof candidate?.unload === "function") {
@@ -373,8 +373,8 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     // The model reports a 1024-token context limit on affected devices.
     // Keep the complete prompt deliberately compact instead of relying on a
     // larger requested window that may not be honored by the model package.
-    const questionContext = String(question).slice(-300);
-    const boundedResearch = String(researchContext || "").slice(0, 80);
+    const questionContext = String(question).slice(-220);
+    const boundedResearch = String(researchContext || "").slice(0, 60);
     const context = "質問：" + questionContext +
       (boundedResearch ? "\n参考資料（抜粋）：" + boundedResearch : "");
 
@@ -386,7 +386,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     };
     const selectedDomainNames = selectedDomains.map(key => domainNames[key]).join("・") || "質問に応じて判断";
     const knowledgeBudgetPerDomain = selectedDomains.length
-      ? Math.floor(100 / selectedDomains.length)
+      ? Math.floor(60 / selectedDomains.length)
       : 0;
     const domainKnowledge = selectedDomains
       .map(key => DOMAIN_KNOWLEDGE[key])
