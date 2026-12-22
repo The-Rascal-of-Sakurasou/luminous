@@ -44,7 +44,7 @@ jobs:
                   file.flush()
                   subprocess.run(["node", "--check", file.name], check=True)
 
-          ids = re.findall(r"\bid=['\\"]([^'\\"]+)['\\"]", html)
+          ids = re.findall(r"""\bid=['"]([^'"]+)['"]""", html)
           duplicates = sorted(value for value, count in Counter(ids).items() if count > 1)
           if duplicates:
               raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
