@@ -41,6 +41,8 @@ class ClaimReview:
     traceability: Literal["traceable", "incomplete", "not_required"]
     source_ids: tuple[str, ...]
     freshness: Literal["recent", "recheck", "undated", "not_applicable"]
+    publisher_count: int
+    primary_source_count: int
     warnings: tuple[str, ...]
 
 
@@ -120,6 +122,19 @@ def review_claims(
         if claim.kind == "unknown":
             warnings.append("主張の種類が未分類です")
 
+        # Publisher diversity is a transparency signal, not proof of independence.
+        publisher_count = len({s.publisher.strip().casefold() for s in resolved})
+        primary_source_count = sum(1 for s in resolved if s.is_primary)
+        if claim.kind in {"fact", "inference", "forecast"}:
+            if len(resolved) == 1:
+                warnings.append("出典は1件のみです。独立した裏付けは確認されていません")
+            elif publisher_count > 1:
+                warnings.append("複数の発行元が登録されていますが、情報源の独立性と主張への直接対応は未検証です")
+            elif len(resolved) > 1:
+                warnings.append("複数の出典が同一発行元です。独立した裏付けとはみなせません")
+            if resolved and primary_source_count == 0:
+                warnings.append("一次資料として登録された出典がありません")
+
         dated = [s for s in resolved if s.published_at is not None]
         if resolved and not dated:
             freshness: Literal["recent", "recheck", "undated", "not_applicable"] = "undated"
@@ -151,6 +166,8 @@ def review_claims(
             traceability=traceability,
             source_ids=tuple(s.id for s in resolved),
             freshness=freshness,
+            publisher_count=publisher_count,
+            primary_source_count=primary_source_count,
             warnings=tuple(warnings),
         ))
 
