@@ -1550,7 +1550,7 @@ async function render(){
   for(const item of evidenceResearch.slice(0,8)){
    const record={...item,evidenceText:item.evidenceText.trim().slice(0,420)};
    const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n本文抜粋: "+record.evidenceText+"\n出典URL: "+record.url;
-   if(researchLength+block.length+2>900)continue;
+   if(researchLength+block.length+2>700)continue;
    researchForAI.push(record);
    researchLength+=block.length+2;
   }
