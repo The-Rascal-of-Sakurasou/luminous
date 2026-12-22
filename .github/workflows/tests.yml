@@ -57,6 +57,21 @@ jobs:
           page_module = next(source for attrs, source in scripts if 'type="module"' in attrs)
           if "const LOCAL_INFERENCE_SAFETY_PAUSE = true;" not in page_module:
               raise SystemExit("Local inference safety pause must remain enabled.")
+          if "window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;" not in page_module:
+              raise SystemExit("The page must expose the local inference safety state to the UI.")
+          render_start = page_module.find("async function render(){")
+          render_guard = page_module.find("if(window.localAIInferencePaused===true)", render_start)
+          analysis_lock = page_module.find("if(analysisInProgress)", render_start)
+          auto_prepare = page_module.find('$("#prepareLocalAI")?.click();', render_start)
+          if render_start < 0 or render_guard < render_start or analysis_lock < render_guard or (auto_prepare >= 0 and render_guard > auto_prepare):
+              raise SystemExit("The analysis handler must stop before any automatic model preparation or research work.")
+          if "if (LOCAL_INFERENCE_DISABLED)" not in worker:
+              raise SystemExit("The worker must reject messages while local inference is disabled.")
+          worker_message_handler = worker.find('self.addEventListener("message"')
+          worker_pause_guard = worker.find("if (LOCAL_INFERENCE_DISABLED)", worker_message_handler)
+          worker_init_branch = worker.find('if (data.type === "init")', worker_message_handler)
+          if worker_message_handler < 0 or worker_pause_guard < worker_message_handler or worker_init_branch < worker_pause_guard:
+              raise SystemExit("The worker safety pause must run before init/analyze dispatch.")
           if "const LOCAL_INFERENCE_DISABLED = true;" not in worker:
               raise SystemExit("Worker-level local inference safety pause must remain enabled.")
           if "scheduleLocalAIWarmup" in page_module or "requestIdleCallback(scheduleLocalAIWarmup" in page_module:
