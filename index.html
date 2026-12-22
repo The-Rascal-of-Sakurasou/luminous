@@ -2477,7 +2477,7 @@ function handleWorkerMessage(event){
 function startLocalWorker(){
  if(localWorkerBlocked)throw new Error("GPUリソースの解放を確認できないため、このセッションではWorkerを再作成しません。このページを再読み込みしてから、もう一度AIを準備してください。");
  if(localWorker)return localWorker;
- const worker=new Worker(new URL("./local-ai-worker.js?build=luminous-local-ai-2026-12-22-evidence-research-59",import.meta.url),{type:"module"});
+ const worker=new Worker(new URL("./local-ai-worker.js?build=luminous-local-ai-2026-12-22-init-timeout-60",import.meta.url),{type:"module"});
  localWorker=worker;
  worker.addEventListener("message",event=>{
   if(localWorker!==worker)return;
@@ -2500,14 +2500,14 @@ function startLocalWorker(){
 let initStarted=false;
 let initWatchdog=null;
 let analysisWatchdog=null;
-const INIT_TIMEOUT_MS=240000;
+const INIT_TIMEOUT_MS=900000;
 const ANALYSIS_TIMEOUT_MS=150000;
 function clearInitWatchdog(){if(initWatchdog){clearTimeout(initWatchdog);initWatchdog=null}}
 function armInitWatchdog(){
  clearInitWatchdog();
  initWatchdog=setTimeout(()=>{
   initWatchdog=null;initStarted=false;localWorkerBlocked=true;setLocalReady(false);
-  const message="AIモデルの準備が4分以内に完了しませんでした。初期化処理が応答していない可能性があります。GPUの安全のため自動再起動は行わず、ページを再読み込みしてください。";
+  const message="AIモデルの準備が15分以内に完了しませんでした。通信またはモデル読み込みが停止した可能性があります。GPUの安全のため自動再起動は行わず、ページを再読み込みしてください。";
   localMessage(message);
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ページ再読み込み後に準備"}
   failPendingAnalysis(new Error(message));
