@@ -2065,14 +2065,14 @@ async function render(){
   await searchPublicInformation({question:q,automatic:true});
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
   // Prioritize sources that provide descriptive text or an abstract. Metadata-only search hits are excluded.
-  const sourcePriority=["Wikipedia","DuckDuckGo Instant Answer","Wikidata","Open Library","Internet Archive","GDELTニュース検索","Europe PMC","OpenAlex","Crossref"];
+  const sourcePriority=["PubMed","Europe PMC","Semantic Scholar","OpenAlex","arXiv","Crossref","Wikipedia","DuckDuckGo Instant Answer","GDELTニュース検索"];
   const balancedResearch=[];
   for(const source of sourcePriority){
    const matches=selectedResearch.filter(item=>item.source===source);
    const limit=1;
    balancedResearch.push(...matches.slice(0,limit));
   }
-  const evidenceResearch=balancedResearch.filter(item=>typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=50);
+  const evidenceResearch=balancedResearch.filter(item=>evidenceProfile(item).usable);
   const researchForAI=[];
   let researchLength=0;
   for(const item of evidenceResearch.slice(0,6)){
@@ -2082,7 +2082,7 @@ async function render(){
    researchForAI.push(record);
    researchLength+=block.length+2;
   }
-  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
+  const research=researchForAI.slice(0,3).map((item,i)=>"["+String(i+1)+"] "+item.source+"："+item.title.slice(0,34)+"／"+item.evidenceText.slice(0,80)).join("\n");
   autoStoreResearchKnowledge(researchForAI,q);
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const topicState=resolveConversationTopic(existing?.turns||[],q,Date.now());
