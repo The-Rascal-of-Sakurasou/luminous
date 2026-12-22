@@ -1798,49 +1798,19 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="recover"){
-  if(data.cleanupCompleted===false){
-   const message="旧GPUリソースを安全に解放できませんでした。別のGPU環境を重ねて起動せず、ブラウザーを完全に終了してから再起動してください。";
-   localMessage(message);
-   failPendingAnalysis(new Error(message));
-   stageCallback=null;deltaCallback=null;initStarted=false;
-   localWorker?.terminate();localWorker=null;setLocalReady(false);
-   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
-   return;
-  }
-  if(!pendingAnalysis||pendingAnalysis.recoveryCount>=1){
-   const message="GPUの自動復旧を1回試しましたが、端末側で再初期化できませんでした。ほかのGPU利用アプリを閉じ、ページを再読み込みしてからAIモデルを準備してください。";
-   localMessage(message);
-   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
-   stageCallback=null;deltaCallback=null;initStarted=false;
-   localWorker?.terminate();localWorker=null;setLocalReady(false);
-   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
-   return;
-  }
-  pendingAnalysis.recoveryCount++;
-  pendingAnalysis.started=false;
-  initStarted=true;
-  setLocalReady(false);
-  localMessage("GPUを安全に再初期化しています。古い処理を終了し、リソースの解放を待っています…");
-  const previousWorker=localWorker;
+  // Fail closed after any GPU runtime failure. Do not create another WebGPU
+  // device in the same browser session, even if unload reports success.
+  const cleanupMessage=data.cleanupCompleted===false
+   ?"GPUリソースの解放を確認できませんでした。ブラウザーを完全に終了してから再起動してください。"
+   :"GPU異常を検出しました。安全のため、このセッションではGPUを再初期化しません。ブラウザーを完全に終了してから再起動してください。";
+  localMessage(cleanupMessage+(data.cleanupMessage?" 詳細: "+data.cleanupMessage:""));
+  failPendingAnalysis(new Error(cleanupMessage));
+  stageCallback=null;deltaCallback=null;initStarted=false;
+  const failedWorker=localWorker;
   localWorker=null;
-  previousWorker?.terminate();
-  // Allow the browser to release the previous WebGPU device before requesting a new one.
-  setTimeout(async()=>{
-   if(!pendingAnalysis)return;
-   try{
-    // Request the adapter inside the new worker; that is the context WebLLM uses.
-    if(!navigator.gpu)throw new Error("このブラウザーではWebGPUを利用できません。");
-    if(!pendingAnalysis)return;
-    startLocalWorker().postMessage({type:"init"});
-   }catch(error){
-    initStarted=false;localWorker?.terminate();localWorker=null;
-    const message="GPUを再初期化できませんでした: "+(error?.message||String(error));
-    if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
-    stageCallback=null;deltaCallback=null;setLocalReady(false);
-    if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
-    localMessage(message);
-   }
-  },5000);
+  failedWorker?.terminate();
+  setLocalReady(false);
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
   return;
  }
  if(data.type==="result"){
@@ -1864,31 +1834,8 @@ function handleWorkerMessage(event){
    localMessage(message);
    return;
   }
-  if(data.operation==="init" && initRecoveryCount<1){
-   initRecoveryCount++;
-   initStarted=true;
-   setLocalReady(false);
-   const previousWorker=localWorker;
-   localWorker=null;
-   previousWorker?.terminate();
-   if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="GPUを再接続中…";}
-   localMessage("GPUアダプターを取得できませんでした。古いAIワーカーを終了し、少し待ってから新しい処理環境で1回だけ再試行します…");
-   setTimeout(()=>{
-    if(!initStarted)return;
-    try{startLocalWorker().postMessage({type:"init"});}
-    catch(error){
-     initStarted=false;
-     localWorker?.terminate();localWorker=null;
-     setLocalReady(false);
-     const retryMessage="GPUの再接続に失敗しました: "+(error?.message||String(error));
-     stageCallback=null;deltaCallback=null;
-     if(pendingAnalysis){pendingAnalysis.reject(new Error(retryMessage));pendingAnalysis=null;}
-     if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
-     localMessage(retryMessage);
-    }
-   },1200);
-   return;
-  }
+  // Initialization failures are not retried automatically. A second GPU
+  // acquisition in the same session could compound a driver/runtime failure.
   localMessage("処理に失敗しました: "+message);
   if(data.operation==="init"){
    initStarted=false;
