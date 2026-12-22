@@ -85,7 +85,7 @@ jobs:
               raise SystemExit("Automatic local model warmup must remain disabled.")
           if "context_window_size: 1024" not in worker:
               raise SystemExit("The bundled model context must use its confirmed 1024-token limit.")
-          for prompt_guard in ["String(question).slice(-420)", "String(researchContext || \"\").slice(0, 60)", "Math.floor(60 / selectedDomains.length)", "luminous-local-ai-2026-12-22-topic-research-58"]:
+          for prompt_guard in ["String(question).slice(-420)", "String(researchContext || \"\").slice(0, 240)", "Math.floor(60 / selectedDomains.length)", "luminous-local-ai-2026-12-22-topic-research-58"]:
               if prompt_guard not in worker:
                   raise SystemExit("The compact prompt budget is incomplete: " + prompt_guard)
           if "max_tokens: isMobileOrTabletDevice() ? 384 : 512" not in worker:
