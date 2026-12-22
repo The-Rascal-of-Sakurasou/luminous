@@ -1287,7 +1287,7 @@ async function render(){
   const project=readProjects().find(item=>item.id===activeProjectId);
   const projectContext=project?.instructions?.trim()?"このプロジェクトの共通指示（ユーザーが設定）：\\n"+project.instructions.trim().slice(0,1200):"";
   const previousContext=previousTurns.length
-   ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-320)).join("\\n")
+   ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-220)).join("\\n")
    :"";
   const conversationContext=[projectContext,previousContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n");
   const d=detectDomain(q,$("#domain").value);
@@ -1518,16 +1518,7 @@ function handleWorkerMessage(event){
   localMessage("準備完了："+(data.model||"モデル名を取得できません")+startup+runtime+modelLoad+(data.build?" ・ "+data.build:" ・ ビルド情報なし")+"。時間はこの端末での実測値です。");
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="端末内AI準備済み";}
   // If the user requested an answer before the model was ready, start it now.
-  if(pendingAnalysis && !pendingAnalysis.started){
-   pendingAnalysis.started=true;
-   localWorker?.postMessage({
-    type:"analyze",
-    question:pendingAnalysis.question,
-    domain:pendingAnalysis.domain,
-    researchContext:pendingAnalysis.researchContext,
-    recoveryAttempt:pendingAnalysis.recoveryCount>0
-   });
-  }
+  if(pendingAnalysis && !pendingAnalysis.started)postPendingAnalysis();
   return;
  }
  if(data.type==="recover"){
@@ -1641,6 +1632,29 @@ function startLocalWorker(){
 let initStarted=false;
 let forceCompactOnInit=false;
 let initRecoveryCount=0;
+function failPendingAnalysis(error){
+ const pending=pendingAnalysis;
+ if(!pending)return;
+ pendingAnalysis=null;
+ stageCallback=null;
+ deltaCallback=null;
+ pending.reject(error instanceof Error?error:new Error(String(error||"AI処理に失敗しました。")));
+}
+function postPendingAnalysis(){
+ if(!pendingAnalysis||!localWorker)return;
+ pendingAnalysis.started=true;
+ try{
+  localWorker.postMessage({
+   type:"analyze",
+   question:pendingAnalysis.question,
+   domain:pendingAnalysis.domain,
+   researchContext:pendingAnalysis.researchContext,
+   recoveryAttempt:pendingAnalysis.recoveryCount>0
+  });
+ }catch(error){
+  failPendingAnalysis(error);
+ }
+}
 function prepareLocalAI(){
  if(!initStarted && !localReady)initRecoveryCount=0;
  if(localReady){localMessage("AIモデルは準備済みです。このページを開いている間はそのまま利用できます。");return;}
@@ -1667,6 +1681,7 @@ function prepareLocalAI(){
   setLocalReady(false);
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
   localMessage("AIワーカーを起動できませんでした: "+(error?.message||String(error)));
+  failPendingAnalysis(error);
  }
 }
 prepareButton?.addEventListener("click",prepareLocalAI);
@@ -1706,8 +1721,7 @@ if(prepareButton)prepareButton.disabled=false;
  stageCallback=onStage;
  deltaCallback=onDelta;
  if(localReady){
-  pendingAnalysis.started=true;
-  localWorker.postMessage({type:"analyze",question,domain,researchContext});
+  postPendingAnalysis();
   return;
  }
  prepareLocalAI();
