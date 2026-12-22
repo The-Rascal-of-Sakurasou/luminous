@@ -52,6 +52,12 @@ Do not sacrifice answer reliability for superficial complexity or decorative fea
 
 - Keep the current browser-local inference path and avoid sending prompts to an external AI service unless a future design explicitly and transparently changes this.
 - External public research requests may send search terms to the relevant public service; make this clear to users.
+- Give users controls for automatic research, source category, and a bounded light/standard request budget.
+- Distinguish full search-result APIs from instant-answer/summary APIs; never claim that a summary endpoint returns a complete search-results page.
+- Do not scrape or proxy search-engine result pages in the static browser app when access rights, CORS, or provider terms do not permit it.
+- Never auto-promote generated answers or unverified retrieved passages into persistent knowledge.
+- Persistent knowledge must require explicit user review, source links, and bounded storage; retrieve only a small number of relevant entries and allow deletion.
+- Describe user-confirmed memory as reviewed input, not guaranteed truth or model-weight training.
 - Do not embed private API keys or secrets in GitHub Pages client-side code.
 - Make network failures isolated and recoverable; failure of a research source should not silently become evidence.
 - Keep inference, research retrieval, evidence selection, and presentation responsibilities clearly separated.
