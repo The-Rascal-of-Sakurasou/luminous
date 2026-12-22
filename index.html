@@ -1193,7 +1193,7 @@ textarea{overflow-wrap:anywhere}
   <section class="research-panel" id="webResearch" aria-label="Web情報検索">
     <div class="research-heading"><div><h2>情報検索</h2><p>公開情報を検索し、確認できる資料を回答の参考にします。</p></div><span class="pill">APIキー不要</span></div>
     <div class="research-controls">
-      <select id="researchSource" aria-label="検索対象" class="research-source"><option value="auto">自動横断検索（知識・書籍・学術情報）</option><option value="encyclopedia">百科事典</option><option value="academic">学術論文</option><option value="biomedical">医学・生命科学</option></select>
+      <select id="researchSource" aria-label="検索対象" class="research-source"><option value="auto">自動横断検索（知識・書籍・学術情報）</option><option value="encyclopedia">百科事典・書籍</option><option value="academic">学術・技術研究</option><option value="biomedical">医学・生命科学</option><option value="official">政府・公的資料</option></select>
       <button class="secondary" id="searchWeb">複数ソースを検索</button>
       <a class="secondary research-link" id="googleSearch" href="https://www.google.com/search?q=" target="_blank" rel="noopener noreferrer">Google</a>
       <a class="secondary research-link" id="bingSearch" href="https://www.bing.com/search?q=" target="_blank" rel="noopener noreferrer">Bing</a>
@@ -1206,12 +1206,12 @@ textarea{overflow-wrap:anywhere}
     </div>
     <div class="research-settings">
       <label><input id="researchAuto" type="checkbox" checked> 質問ごとに自動検索する</label>
-      <label>検索負荷 <select id="researchLoad"><option value="light">軽量（最大6ソース）</option><option value="standard" selected>標準（最大9ソース）</option></select></label>
-      <span>複数の公開データベースを横断検索します。取得できる情報源は質問内容・通信状況により変わります。</span>
+      <label>検索負荷 <select id="researchLoad"><option value="light">軽量（最大8接続）</option><option value="standard" selected>標準（最大16接続）</option></select></label>
+      <span>国内外の検索・学術・政府・書籍・ニュース情報源を横断します。接続失敗や取得制限は個別に表示します。</span>
     </div>
     <div id="researchStatus" class="research-status" role="status" aria-live="polite">自動検索が有効です。検索対象と負荷はここで変更できます。</div>
     <div id="researchResults" class="research-results"></div>
-    <div class="research-disclaimer">自動取得元：DuckDuckGo Instant Answer（概要情報のみ）、Wikipedia、GDELTニュース、OpenAlex、Crossref、必要に応じてEurope PMC。DuckDuckGoのAPIは通常の検索結果一覧を返しません。Google・Bing・Yahoo! JAPANは検索ページへのリンクです。各検索エンジンの結果一覧を直接取り込むには、公式APIや中継サーバーが必要になる場合があります。取得情報は未検証の参考資料であり、記事全文の取得や正確性は保証されません。検索語は各公開サービスに送信されます。</div>
+    <div class="research-disclaimer">自動取得候補：Wikipedia、Wikidata、GDELT、OpenAlex、Crossref、Semantic Scholar、PubMed、Europe PMC、arXiv、Google Books、Open Library、Internet Archive、国立国会図書館サーチ、日本政府データカタログ。APIの公開状況・CORS・利用制限により一部取得できない場合があります。書誌情報・検索結果・抄録は原著本文と同じではありません。検索語は各公開サービスに送信されます。</div>
   </section>
   <section class="research-panel" id="deeplPanel" aria-label="DeepL翻訳">
     <div class="research-heading"><div><h2>翻訳</h2><p>翻訳エンジンはDeepLを使用します。</p></div><span class="pill">DeepL</span></div>
@@ -1499,7 +1499,7 @@ $("#saveDeepLSettings").addEventListener("click",saveDeepLSettings);
 $("#translateDeepL").addEventListener("click",translateWithDeepL);
 $("#openDeepL").addEventListener("click",()=>openDeepLWeb($("#deeplInput").value,$("#deeplTarget").value));
 function readResearchSettings(){
- try{const x=JSON.parse(localStorage.getItem(RESEARCH_SETTINGS_KEY)||"{}");return {enabled:x.enabled!==false,load:x.load==="light"?"light":"standard",source:["auto","encyclopedia","academic","biomedical"].includes(x.source)?x.source:"auto"}}
+ try{const x=JSON.parse(localStorage.getItem(RESEARCH_SETTINGS_KEY)||"{}");return {enabled:x.enabled!==false,load:x.load==="light"?"light":"standard",source:["auto","encyclopedia","academic","biomedical","official"].includes(x.source)?x.source:"auto"}}
  catch{return {enabled:true,load:"standard"}}
 }
 function saveResearchSettings(value){try{localStorage.setItem(RESEARCH_SETTINGS_KEY,JSON.stringify(value))}catch{}}
@@ -1696,6 +1696,87 @@ async function searchInternetArchive(q){
  if(!Array.isArray(items))throw new Error("Internet Archiveの応答形式が不正です");
  return items.filter(x=>x.identifier&&x.title).map(item=>{const description=typeof item.description==="string"?item.description:Array.isArray(item.description)?item.description[0]:"";return {source:"Internet Archive",title:String(item.title),snippet:[item.creator,item.year,item.mediatype,description].filter(Boolean).join(" ・ ").slice(0,1000),evidenceText:String(description||"").slice(0,700),url:"https://archive.org/details/"+encodeURIComponent(item.identifier),date:item.year||"",kind:"公開アーカイブ"};});
 }
+
+async function searchSemanticScholar(q){
+ const params=new URLSearchParams({query:q,limit:"6",fields:"title,abstract,year,authors,venue,url,externalIds,publicationDate,citationCount,openAccessPdf"});
+ const response=await fetch("https://api.semanticscholar.org/graph/v1/paper/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(7000)});
+ if(!response.ok)throw new Error("Semantic Scholar HTTP "+response.status);
+ const data=await response.json(),items=data?.data;
+ if(!Array.isArray(items))throw new Error("Semantic Scholarの応答形式が不正です");
+ return items.filter(x=>x.title).map(item=>({source:"Semantic Scholar",title:String(item.title),snippet:[item.abstract||"",item.authors?.slice(0,3).map(a=>a.name).join(", "),item.venue,item.year].filter(Boolean).join(" ・ ").slice(0,1400),evidenceText:String(item.abstract||"").slice(0,1200),url:item.url||("https://www.semanticscholar.org/"),date:item.publicationDate||String(item.year||""),kind:"学術論文・抄録",doi:item.externalIds?.DOI||"",publisher:item.venue||"出版元未確認"}));
+}
+async function searchPubMed(q){
+ const searchParams=new URLSearchParams({db:"pubmed",term:q,retmode:"json",retmax:"5",sort:"relevance"});
+ const searchResponse=await fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"+searchParams.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(7000)});
+ if(!searchResponse.ok)throw new Error("PubMed検索 HTTP "+searchResponse.status);
+ const searchData=await searchResponse.json(),ids=searchData?.esearchresult?.idlist||[];
+ if(!ids.length)return [];
+ const fetchParams=new URLSearchParams({db:"pubmed",id:ids.join(","),retmode:"xml"});
+ const fetchResponse=await fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"+fetchParams.toString(),{headers:{Accept:"application/xml"},signal:AbortSignal.timeout(7000)});
+ if(!fetchResponse.ok)throw new Error("PubMed本文情報 HTTP "+fetchResponse.status);
+ const xml=new DOMParser().parseFromString(await fetchResponse.text(),"application/xml");
+ if(xml.querySelector("parsererror"))throw new Error("PubMed XMLを解析できません");
+ return [...xml.querySelectorAll("PubmedArticle")].map(article=>{
+  const textOf=selector=>article.querySelector(selector)?.textContent?.replace(/\s+/g," ").trim()||"";
+  const title=textOf("ArticleTitle"),abstract=[...article.querySelectorAll("AbstractText")].map(x=>x.textContent||"").join(" ").replace(/\s+/g," ").trim();
+  const doi=[...article.querySelectorAll("ELocationID")].find(x=>x.getAttribute("EIdType")==="doi")?.textContent||"";
+  const pmid=textOf("PMID"),date=textOf("PubDate");
+  return {source:"PubMed",title,snippet:[abstract,textOf("Journal Title"),textOf("AuthorList")].filter(Boolean).join(" ・ ").slice(0,1400),evidenceText:abstract.slice(0,1200),url:pmid?"https://pubmed.ncbi.nlm.nih.gov/"+encodeURIComponent(pmid)+"/":"https://pubmed.ncbi.nlm.nih.gov/",date,kind:"医学・生命科学論文・抄録",doi,publisher:textOf("Journal Title")};
+ }).filter(x=>x.title);
+}
+async function searchArxiv(q){
+ const params=new URLSearchParams({search_query:"all:"+q,start:"0",max_results:"5",sortBy:"relevance",sortOrder:"descending"});
+ const response=await fetch("https://export.arxiv.org/api/query?"+params.toString(),{headers:{Accept:"application/atom+xml"},signal:AbortSignal.timeout(7000)});
+ if(!response.ok)throw new Error("arXiv HTTP "+response.status);
+ const xml=new DOMParser().parseFromString(await response.text(),"application/xml");
+ if(xml.querySelector("parsererror"))throw new Error("arXiv XMLを解析できません");
+ return [...xml.querySelectorAll("entry")].map(entry=>{
+  const get=name=>entry.getElementsByTagNameNS("*",name)[0]?.textContent?.replace(/\s+/g," ").trim()||"";
+  const title=get("title"),abstract=get("summary"),url=get("id"),date=get("published");
+  const authors=[...entry.getElementsByTagNameNS("*","author")].slice(0,3).map(a=>a.getElementsByTagNameNS("*","name")[0]?.textContent||"").filter(Boolean).join(", ");
+  return {source:"arXiv",title,snippet:[abstract,authors].filter(Boolean).join(" ・ ").slice(0,1400),evidenceText:abstract.slice(0,1200),url,date,kind:"プレプリント・研究概要",doi:"",publisher:"arXiv"};
+ }).filter(x=>x.title&&x.url);
+}
+async function searchGoogleBooks(q){
+ const params=new URLSearchParams({q,maxResults:"6",printType:"books"});
+ const response=await fetch("https://www.googleapis.com/books/v1/volumes?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(7000)});
+ if(!response.ok)throw new Error("Google Books HTTP "+response.status);
+ const data=await response.json(),items=data?.items||[];
+ return items.map(item=>{
+  const info=item.volumeInfo||{},description=String(info.description||"");
+  return {source:"Google Books",title:String(info.title||"書名不明"),snippet:[(info.authors||[]).join(", "),info.publisher,info.publishedDate,description].filter(Boolean).join(" ・ ").slice(0,1000),evidenceText:"",url:info.infoLink||("https://books.google.com/books?id="+encodeURIComponent(item.id||"")),date:info.publishedDate||"",kind:"書籍書誌情報（本文の根拠ではありません）",doi:"",publisher:info.publisher||""};
+ }).filter(x=>x.title);
+}
+async function searchDataGoJp(q){
+ const params=new URLSearchParams({q,rows:"6"});
+ const response=await fetch("https://www.data.go.jp/data/api/3/action/package_search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(7000)});
+ if(!response.ok)throw new Error("政府データカタログ HTTP "+response.status);
+ const data=await response.json(),items=data?.result?.results;
+ if(data?.success!==true||!Array.isArray(items))throw new Error("政府データカタログの応答形式が不正です");
+ return items.map(item=>({source:"日本政府データカタログ",title:String(item.title||"データセット名不明"),snippet:[item.organization?.title,item.notes].filter(Boolean).join(" ・ ").slice(0,900),evidenceText:"",url:item.url||("https://www.data.go.jp/data/dataset/"+encodeURIComponent(item.name||"")),date:item.metadata_modified||item.metadata_created||"",kind:"政府公開データセットのカタログ情報（統計値は原資料で確認）",doi:"",publisher:item.organization?.title||"政府データカタログ"})).filter(x=>x.title);
+}
+async function searchNdl(q){
+ const params=new URLSearchParams({operation:"searchRetrieve",version:"1.2",query:'anywhere="'+q.replace(/"/g," ")+'"',maximumRecords:"5",recordSchema:"dcndl"});
+ const response=await fetch("https://ndlsearch.ndl.go.jp/api/sru?"+params.toString(),{headers:{Accept:"application/xml"},signal:AbortSignal.timeout(7000)});
+ if(!response.ok)throw new Error("国立国会図書館サーチ HTTP "+response.status);
+ const xml=new DOMParser().parseFromString(await response.text(),"application/xml");
+ if(xml.querySelector("parsererror"))throw new Error("国立国会図書館のXMLを解析できません");
+ return [...xml.getElementsByTagNameNS("*","record")].map(record=>{
+  const values=name=>[...record.getElementsByTagNameNS("*",name)].map(x=>x.textContent?.replace(/\s+/g," ").trim()).filter(Boolean);
+  const title=values("title")[0]||"",creator=values("creator").slice(0,3).join(", "),description=values("description")[0]||"",identifier=values("identifier")[0]||"";
+  return {source:"国立国会図書館サーチ",title,snippet:[creator,description].filter(Boolean).join(" ・ ").slice(0,900),evidenceText:"",url:/^https?:\/\//.test(identifier)?identifier:"https://ndlsearch.ndl.go.jp/search?keyword="+encodeURIComponent(q),date:values("date")[0]||"",kind:"図書・資料の書誌情報（本文の根拠ではありません）",doi:"",publisher:"国立国会図書館"};
+ }).filter(x=>x.title);
+}
+function evidenceProfile(item){
+ const text=String(item?.evidenceText||"").trim(),source=String(item?.source||"");
+ if(text.length<80)return {usable:false,label:"書誌・検索概要のみ／事実根拠として未採用",rank:0};
+ if(["PubMed","Europe PMC","Semantic Scholar","OpenAlex"].includes(source))return {usable:true,label:"研究抄録あり／原著本文・研究品質は未確認",rank:4};
+ if(source==="arXiv")return {usable:true,label:"プレプリント概要あり／査読状況を要確認",rank:3};
+ if(source==="Wikipedia")return {usable:true,label:"百科事典本文あり／一次資料での裏付けが必要",rank:2};
+ if(source==="DuckDuckGo Instant Answer")return {usable:true,label:"検索概要あり／一次資料での裏付けが必要",rank:1};
+ return {usable:true,label:"本文抜粋あり／発行元と原資料を要確認",rank:2};
+}
+
 async function searchPublicInformation(options={}){
  const q=String(options.question||$("#question")?.value.trim()||"").trim();
  const automatic=options.automatic===true;
@@ -1714,7 +1795,7 @@ async function searchPublicInformation(options={}){
  const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命科学","生物学","がん","感染症","ワクチン","臨床","診断","治療","病原体","免疫","神経","疫学"];
  // Automatic mode prioritizes evidence-bearing sources; catalog searches remain available in manual encyclopedia mode.
  const light=settings.load==="light";
- const addDuck=mode==="auto";
+ const addDuck=mode==="auto"||mode==="encyclopedia";
  const addWiki=mode==="auto"||mode==="encyclopedia";
  const addNews=mode==="auto";
  const addWikidata=mode==="auto"||mode==="encyclopedia";
@@ -1722,7 +1803,7 @@ async function searchPublicInformation(options={}){
  const addBooks=!light&&(mode==="auto"||mode==="encyclopedia");
  const addCrossref=mode==="academic"||mode==="biomedical"||mode==="auto";
  const addOpenAlex=mode==="academic"||mode==="biomedical"||mode==="auto";
- const addEpmc=mode==="biomedical"||(mode==="auto"&&!light&&bioTerms.some(term=>q.includes(term)));
+ const addEpmc=mode==="biomedical"||(mode==="auto"&&bioTerms.some(term=>q.includes(term)));
  const tasks=[];
  if(addDuck)tasks.push(["DuckDuckGo Instant Answer",()=>searchDuckDuckGoInstant(q)]);
  if(addWiki)tasks.push(["Wikipedia",()=>searchWikipedia(q)]);
@@ -1733,7 +1814,15 @@ async function searchPublicInformation(options={}){
  if(addArchive)tasks.push(["Internet Archive",()=>searchInternetArchive(q)]);
  if(addOpenAlex)tasks.push(["OpenAlex",()=>searchOpenAlex(q)]);
  if(addCrossref)tasks.push(["Crossref",()=>searchCrossref(q)]);
- const taskLimit=light?6:9;if(tasks.length>taskLimit)tasks.length=taskLimit;
+
+ if(mode==="auto"||mode==="academic"||mode==="biomedical")tasks.push(["Semantic Scholar",()=>searchSemanticScholar(q)]);
+ if(mode==="auto"||mode==="biomedical")tasks.push(["PubMed",()=>searchPubMed(q)]);
+ if(mode==="auto"||mode==="academic")tasks.push(["arXiv",()=>searchArxiv(q)]);
+ if(mode==="auto"||mode==="encyclopedia")tasks.push(["Google Books",()=>searchGoogleBooks(q)]);
+ if(mode==="auto"||mode==="official")tasks.push(["日本政府データカタログ",()=>searchDataGoJp(q)]);
+ if(mode==="auto"||mode==="official"||mode==="encyclopedia")tasks.push(["国立国会図書館サーチ",()=>searchNdl(q)]);
+
+ const taskLimit=light?8:16;if(tasks.length>taskLimit)tasks.length=taskLimit;
  try{
   const settled=await Promise.allSettled(tasks.map(async task=>{
    let timer;
@@ -1748,7 +1837,7 @@ async function searchPublicInformation(options={}){
   const failures=[];
   settled.forEach((result,index)=>{if(result.status==="fulfilled")webResearchItems.push(...result.value);else failures.push(tasks[index][0]+": "+(result.reason?.message||"取得失敗"))});
   const seen=new Set();
-  webResearchItems=webResearchItems.filter(item=>{const key=(item.doi||item.url||item.title).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,30).map(item=>({...item,selected:true}));
+  webResearchItems=webResearchItems.filter(item=>{const key=(item.doi||item.url||item.title).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,60).map(item=>({...item,selected:true}));
   if(!webResearchItems.length){status.textContent="自動取得できる資料はありませんでした。"+(failures.length?" 取得失敗："+failures.join(" / "):"")+" ローカルAIの回答は続行できます。Google・Bing・DuckDuckGo・Yahoo! JAPANは下のリンクから検索できます。";return}
   status.textContent=webResearchItems.length+"件を自動取得しました（最大30件表示）。対象：百科事典・知識グラフ・ニュース・学術論文・書籍・公開アーカイブ。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":"")+" 選択中の資料をローカルAIの分析材料に含めます。";
   for(const item of webResearchItems){
