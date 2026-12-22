@@ -2606,6 +2606,7 @@ if(LOCAL_INFERENCE_SAFETY_PAUSE){
 }
 
  window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
+ if(localWorkerBlocked){reject(new Error("AI環境が停止しています。ページを再読み込みしてから、もう一度AIを準備してください。"));return;}
  if(LOCAL_INFERENCE_SAFETY_PAUSE){
   reject(new Error("端末内AIは未準備です。準備ボタンを押してから再度質問してください。"));
   return;
