@@ -55,16 +55,17 @@ jobs:
 
           worker = Path("local-ai-worker.js").read_text(encoding="utf-8")
           page_module = next(source for attrs, source in scripts if 'type="module"' in attrs)
+          app_script = next(source for attrs, source in scripts if 'type="module"' not in attrs)
           if "const LOCAL_INFERENCE_SAFETY_PAUSE = true;" not in page_module:
               raise SystemExit("Local inference safety pause must remain enabled.")
           if "window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;" not in page_module:
               raise SystemExit("The page must expose the local inference safety state to the UI.")
-          render_start = page_module.find("async function render(){")
-          render_guard = page_module.find("if(window.localAIInferencePaused===true)", render_start)
-          analysis_lock = page_module.find("if(analysisInProgress)", render_start)
-          auto_prepare = page_module.find('$("#prepareLocalAI")?.click();', render_start)
-          if render_start < 0 or render_guard < render_start or analysis_lock < render_guard or (auto_prepare >= 0 and render_guard > auto_prepare):
-              raise SystemExit("The analysis handler must stop before any automatic model preparation or research work.")
+          render_start = app_script.find("async function render(){")
+          render_guard = app_script.find("if(window.localAIInferencePaused===true)", render_start)
+          analysis_lock = app_script.find("if(analysisInProgress)", render_start)
+          auto_prepare = app_script.find('$("#prepareLocalAI")?.click();', render_start)
+          if render_start < 0 or render_guard < render_start or analysis_lock < render_start or analysis_lock > render_guard or (auto_prepare >= 0 and render_guard > auto_prepare):
+              raise SystemExit("The app must serialize requests and handle the safety pause before attempting local model initialization.")
           if "if (LOCAL_INFERENCE_DISABLED)" not in worker:
               raise SystemExit("The worker must reject messages while local inference is disabled.")
           worker_message_handler = worker.find('self.addEventListener("message"')
