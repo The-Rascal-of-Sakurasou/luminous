@@ -149,7 +149,7 @@ jobs:
 
           # Verify all five specialist starter-knowledge packs exist and are routed.
           knowledge_start = worker.find("const DOMAIN_KNOWLEDGE = {")
-          knowledge_end = worker.find("\\n};", knowledge_start)
+          knowledge_end = worker.find("\n};", knowledge_start)
           if knowledge_start < 0 or knowledge_end < 0:
               raise SystemExit("Specialist starter-knowledge registry is missing.")
           knowledge_registry = worker[knowledge_start:knowledge_end]
