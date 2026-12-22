@@ -1196,7 +1196,7 @@ textarea{overflow-wrap:anywhere}
   </section>
   <section class="research-panel" id="knowledgePanel" aria-label="検証済み知識の蓄積">
     <div class="research-heading"><div><h2>KNOWLEDGE BASE</h2><p>確認した知識を端末内に蓄積し、関連する質問で再利用します。</p></div><span class="pill" id="knowledgeCount">0件</span></div>
-    <p class="research-disclaimer">回答を自動で知識として保存することはありません。誤情報の蓄積を防ぐため、内容を読み、独立した2つの資料で同じ主張を確認した場合だけ登録してください。保存先はこのブラウザー内です。</p>
+    <p class="research-disclaimer">回答を自動で知識として保存することはありません。登録には、内容を読み、独立した2つの資料で同じ主張を確認したという利用者の確認が必要です。システムは資料本文や独立性を自動判定できず、異なるドメインだけで独立性が保証されるわけではありません。保存先はこのブラウザー内で、モデル本体の再学習ではありません。</p>
     <label class="knowledge-label" for="knowledgeText">確認済みの知識（短く、1つの主張に絞る）</label>
     <textarea id="knowledgeText" maxlength="700" placeholder="確認した知識をここに記入"></textarea>
     <div class="knowledge-sources"><input id="knowledgeSourceA" type="url" placeholder="確認資料1のURL"><input id="knowledgeSourceB" type="url" placeholder="独立した確認資料2のURL"></div>
