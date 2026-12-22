@@ -267,9 +267,21 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 @media(max-width:560px){.research-source{width:100%;min-height:40px}}
 .research-controls{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 8px}
 .research-link{display:inline-flex;align-items:center;text-decoration:none}
-.research-toggle{display:flex;align-items:center;gap:7px;font-size:12px;color:#50584f;margin:8px 0}
-.research-toggle input{accent-color:#315f49;width:16px;height:16px}
+.research-settings{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:#69736a;font-size:11px;margin:10px 0}
+.research-settings label{display:flex;align-items:center;gap:6px}
+.research-settings select{background:#fff;border:1px solid #d9dfd7;border-radius:7px;padding:6px;color:#344237}
+.research-settings input,.knowledge-confirm input{accent-color:#315f49}
 .research-status{font-size:11px;color:#69736a;margin:8px 0}
+.knowledge-label{display:block;color:#465348;font-size:11px;margin:10px 0 5px}
+#knowledgeText{width:100%;min-height:76px;resize:vertical;background:#fbfcfa;border:1px solid #d9dfd7;border-radius:8px;padding:9px;color:#27332a;font:inherit;font-size:12px}
+.knowledge-sources{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.knowledge-sources input{min-width:0;background:#fbfcfa;border:1px solid #d9dfd7;border-radius:8px;padding:9px;color:#27332a;font-size:11px}
+.knowledge-confirm{display:flex;gap:7px;align-items:flex-start;color:#59645b;font-size:11px;margin:9px 0}
+.knowledge-item{border:1px solid #e2e6df;background:#fbfcfa;border-radius:9px;padding:9px;font-size:11px}
+.knowledge-item p{margin:4px 0;color:#3f4a40}
+.knowledge-item small{color:#818980}
+.knowledge-item button{margin-top:5px}
+@media(max-width:560px){.knowledge-sources{grid-template-columns:1fr}}
 .research-results{display:grid;gap:8px;margin-top:10px}
 .research-result{padding:10px 12px;border:1px solid #e7eae5;border-radius:8px;background:#fbfcfa}
 .research-result a{font-size:12px;font-weight:650;color:#315f49;text-decoration:none}
@@ -278,9 +290,6 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 .research-result small{display:block;color:#8a9088;font-size:10px;margin-top:5px}
 .research-disclaimer{font-size:10px;color:#858b83;line-height:1.6;margin-top:10px}
 @media(max-width:560px){.research-panel{padding:13px}.research-heading{align-items:start}.research-controls>*{flex:1;justify-content:center;min-height:40px}}
-
-/* Hide the public web research panel from the main interface. */
-#webResearch{display:none!important}
 
 /* Skip off-screen result rendering until it approaches the viewport. */
 @supports (content-visibility:auto){
@@ -1176,10 +1185,25 @@ textarea{overflow-wrap:anywhere}
       <a class="secondary research-link" id="jstageSearch" href="https://www.jstage.jst.go.jp/result/global/-char/ja?globalSearchKey=" target="_blank" rel="noopener noreferrer">J-STAGE</a>
       <a class="secondary research-link" id="ciniiSearch" href="https://cir.nii.ac.jp/all?q=" target="_blank" rel="noopener noreferrer">CiNii</a>
     </div>
-    <div class="research-toggle"><span>自動取得した公開情報をAI分析に含めます（オンライン時）。個別の選択操作は不要です。</span></div>
-    <div id="researchStatus" class="research-status" role="status" aria-live="polite">質問を送信すると、オンライン時は公開データベースを自動検索します。</div>
+    <div class="research-settings">
+      <label><input id="researchAuto" type="checkbox" checked> 質問ごとに自動検索する</label>
+      <label>検索負荷 <select id="researchLoad"><option value="light">軽量（最大3ソース）</option><option value="standard" selected>標準（最大5ソース）</option></select></label>
+      <span>通信量と待ち時間を抑えるため、検索先と件数を制限します。</span>
+    </div>
+    <div id="researchStatus" class="research-status" role="status" aria-live="polite">自動検索が有効です。検索対象と負荷はここで変更できます。</div>
     <div id="researchResults" class="research-results"></div>
-    <div class="research-disclaimer">自動検索ではWikipedia・Wikidata・Internet Archive・OpenAlex・Crossrefを横断し、質問に応じてEurope PMCも検索します。各ソースから複数件を取得し、重複を整理して一覧表示します。Google・Bing・DuckDuckGo・Yahoo! JAPANは各検索エンジンの検索ページを開きます。国立国会図書館・政府統計・J-STAGE・CiNiiも専用検索ページを開けます。外部公開APIには検索語が送信されますが、AI推論自体は端末内で実行されます。検索APIの利用制限・通信状況・公開範囲により取得件数は変わり、全文取得や網羅性は保証されません。取得情報は参考資料であり、正確性・最新性を保証しません。</div>
+    <div class="research-disclaimer">自動取得元：Wikipedia、Wikidata、GDELTニュース、OpenAlex、Crossref、Open Library、必要に応じてEurope PMC。Google・Bing・DuckDuckGo・Yahoo! JAPANは検索ページへのリンクです。検索エンジンの検索結果を直接取り込むには各社のAPIや中継サーバーが必要な場合があり、このAPIキー不要・静的サイト構成では検索ページを開く方式です。取得情報は未検証の参考資料であり、記事全文の取得や正確性は保証されません。検索語は各公開サービスに送信されます。</div>
+  </section>
+  <section class="research-panel" id="knowledgePanel" aria-label="検証済み知識の蓄積">
+    <div class="research-heading"><div><h2>KNOWLEDGE BASE</h2><p>確認した知識を端末内に蓄積し、関連する質問で再利用します。</p></div><span class="pill" id="knowledgeCount">0件</span></div>
+    <p class="research-disclaimer">回答を自動で知識として保存することはありません。誤情報の蓄積を防ぐため、内容を読み、独立した2つの資料で同じ主張を確認した場合だけ登録してください。保存先はこのブラウザー内です。</p>
+    <label class="knowledge-label" for="knowledgeText">確認済みの知識（短く、1つの主張に絞る）</label>
+    <textarea id="knowledgeText" maxlength="700" placeholder="確認した知識をここに記入"></textarea>
+    <div class="knowledge-sources"><input id="knowledgeSourceA" type="url" placeholder="確認資料1のURL"><input id="knowledgeSourceB" type="url" placeholder="独立した確認資料2のURL"></div>
+    <label class="knowledge-confirm"><input id="knowledgeConfirm" type="checkbox"> 2つの資料の本文を確認し、同じ内容を独立して裏付けていることを確認しました。</label>
+    <div class="research-controls"><button class="secondary" id="saveKnowledge">検証済み知識として登録</button><button class="secondary" id="clearKnowledge">蓄積した知識をすべて削除</button></div>
+    <div id="knowledgeStatus" class="research-status" role="status" aria-live="polite">登録した知識は関連する質問のときだけ少量をAIに渡します。</div>
+    <div id="knowledgeList" class="research-results"></div>
   </section>
   <div class="hint">ローカルAIでは質問を端末内で処理します。初回のモデル取得にはインターネット接続が必要です。</div>
 
@@ -1331,6 +1355,61 @@ renderProjects();
 requestAnimationFrame(()=>renderHistory());
 $("#historySearch")?.addEventListener("input",renderHistory);
 
+const RESEARCH_SETTINGS_KEY="luminous-research-settings-v1";
+const KNOWLEDGE_KEY="luminous-verified-knowledge-v1";
+function readResearchSettings(){
+ try{const x=JSON.parse(localStorage.getItem(RESEARCH_SETTINGS_KEY)||"{}");return {enabled:x.enabled!==false,load:x.load==="light"?"light":"standard"}}
+ catch{return {enabled:true,load:"standard"}}
+}
+function saveResearchSettings(value){try{localStorage.setItem(RESEARCH_SETTINGS_KEY,JSON.stringify(value))}catch{}}
+function readKnowledge(){
+ try{const x=JSON.parse(localStorage.getItem(KNOWLEDGE_KEY)||"[]");return Array.isArray(x)?x.filter(v=>v&&typeof v.id==="string"&&typeof v.text==="string"&&Array.isArray(v.sources)).slice(0,80):[]}
+ catch{return []}
+}
+function knowledgeTerms(value){
+ const text=String(value||"").toLocaleLowerCase("ja").replace(/[\s、。,.!?！？「」『』（）()【】［］:：;；・/\\_-]+/g,"");
+ const terms=new Set();for(let i=0;i<text.length-1;i++)terms.add(text.slice(i,i+2));return terms;
+}
+function findRelevantKnowledge(question){
+ const query=knowledgeTerms(question);if(!query.size)return [];
+ return readKnowledge().map(item=>{
+  const terms=knowledgeTerms(item.text);let hits=0;for(const term of query)if(terms.has(term))hits++;
+  return {item,score:hits/Math.max(1,Math.min(query.size,terms.size))};
+ }).filter(x=>x.score>=0.08).sort((a,b)=>b.score-a.score).slice(0,2).map(x=>x.item);
+}
+function renderKnowledge(){
+ const items=readKnowledge(),count=$("#knowledgeCount"),list=$("#knowledgeList");
+ if(count)count.textContent=items.length+"件";if(!list)return;list.replaceChildren();
+ if(!items.length){const p=document.createElement("p");p.className="research-status";p.textContent="登録された知識はありません。";list.append(p);return}
+ items.forEach(item=>{
+  const card=document.createElement("article");card.className="knowledge-item";
+  const body=document.createElement("p");body.textContent=item.text;
+  const meta=document.createElement("small");meta.textContent="確認資料："+item.sources.map(url=>{try{return new URL(url).hostname}catch{return "URL不明"}}).join(" / ");
+  const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="削除";remove.addEventListener("click",()=>{localStorage.setItem(KNOWLEDGE_KEY,JSON.stringify(readKnowledge().filter(x=>x.id!==item.id)));renderKnowledge()});
+  card.append(body,meta,remove);list.append(card);
+ });
+}
+function saveVerifiedKnowledge(){
+ const textValue=$("#knowledgeText")?.value.trim()||"",raw=[$("#knowledgeSourceA")?.value.trim(),$("#knowledgeSourceB")?.value.trim()];
+ if(textValue.length<12){$("#knowledgeStatus").textContent="知識の内容を12文字以上で入力してください。";return}
+ let urls=[];try{urls=raw.map(value=>{const u=new URL(value);if(u.protocol!=="https:")throw Error();return u.href})}catch{$("#knowledgeStatus").textContent="2つのHTTPS資料URLを正しく入力してください。";return}
+ const hosts=urls.map(url=>new URL(url).hostname.replace(/^www\./,""));
+ if(hosts[0]===hosts[1]){$("#knowledgeStatus").textContent="同じドメインの資料2件は独立した裏付けとして登録できません。";return}
+ if(!$("#knowledgeConfirm")?.checked){$("#knowledgeStatus").textContent="2つの資料の本文を確認したことをチェックしてください。";return}
+ const items=readKnowledge();
+ if(items.some(item=>item.text.trim().toLocaleLowerCase("ja")===textValue.toLocaleLowerCase("ja"))){$("#knowledgeStatus").textContent="同じ内容はすでに登録されています。";return}
+ items.unshift({id:"knowledge-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),text:textValue.slice(0,700),sources:urls,createdAt:Date.now(),status:"user-confirmed"});
+ try{localStorage.setItem(KNOWLEDGE_KEY,JSON.stringify(items.slice(0,80)));$("#knowledgeText").value="";$("#knowledgeSourceA").value="";$("#knowledgeSourceB").value="";$("#knowledgeConfirm").checked=false;$("#knowledgeStatus").textContent="登録しました。関連する質問で最大2件を参照します。";renderKnowledge()}
+ catch{$("#knowledgeStatus").textContent="保存できませんでした。ブラウザーの保存容量を確認してください。"}
+}
+const initialResearchSettings=readResearchSettings();
+$("#researchAuto").checked=initialResearchSettings.enabled;$("#researchLoad").value=initialResearchSettings.load;
+$("#researchAuto").addEventListener("change",()=>{const x=readResearchSettings();x.enabled=$("#researchAuto").checked;saveResearchSettings(x);$("#researchStatus").textContent=x.enabled?"質問ごとの自動検索を有効にしました。":"自動検索を停止しました。手動検索は引き続き利用できます。"});
+$("#researchLoad").addEventListener("change",()=>{const x=readResearchSettings();x.load=$("#researchLoad").value==="light"?"light":"standard";saveResearchSettings(x);$("#researchStatus").textContent=x.load==="light"?"軽量検索に設定しました。":"標準検索に設定しました。"});
+$("#saveKnowledge").addEventListener("click",saveVerifiedKnowledge);
+$("#clearKnowledge").addEventListener("click",()=>{if(!confirm("端末内に蓄積した知識をすべて削除しますか？"))return;localStorage.removeItem(KNOWLEDGE_KEY);renderKnowledge();$("#knowledgeStatus").textContent="蓄積した知識を削除しました。"});
+renderKnowledge();
+
 let webResearchItems=[];
 function updateSearchLinks(){
  const q=$("#question")?.value.trim()||"";
@@ -1452,6 +1531,8 @@ async function searchInternetArchive(q){
 async function searchPublicInformation(options={}){
  const q=String(options.question||$("#question")?.value.trim()||"").trim();
  const automatic=options.automatic===true;
+ const settings=readResearchSettings();
+ if(automatic&&!settings.enabled){$("#researchStatus").textContent="自動検索は停止中です。検索結果なしで回答します。必要な場合は手動検索してください。";webResearchItems=[];return}
  if(!q){$("#researchStatus").textContent="先に質問欄へ検索したい内容を入力してください。";$("#question")?.focus();return}
  const button=$("#searchWeb"),status=$("#researchStatus"),root=$("#researchResults");
  webResearchItems=[];
@@ -1464,15 +1545,15 @@ async function searchPublicInformation(options={}){
  const mode=automatic?"auto":($("#researchSource")?.value||"auto");
  const bioTerms=["医学","医療","薬","病気","疾患","細胞","遺伝子","タンパク質","生命科学","生物学","がん","感染症","ワクチン","臨床","診断","治療","病原体","免疫","神経","疫学"];
  // Automatic mode prioritizes evidence-bearing sources; catalog searches remain available in manual encyclopedia mode.
+ const light=settings.load==="light";
  const addWiki=mode==="auto"||mode==="encyclopedia";
  const addNews=mode==="auto";
- // Expand automatic research across knowledge graphs and public catalogs as well as papers/news.
  const addWikidata=mode==="auto"||mode==="encyclopedia";
- const addArchive=mode==="auto"||mode==="encyclopedia";
- const addBooks=mode==="auto"||mode==="encyclopedia";
- const addCrossref=mode==="auto"||mode==="academic"||mode==="biomedical";
+ const addArchive=!light&&mode==="encyclopedia";
+ const addBooks=!light&&mode==="encyclopedia";
+ const addCrossref=!light&&(mode==="auto"||mode==="academic"||mode==="biomedical");
  const addOpenAlex=mode==="auto"||mode==="academic"||mode==="biomedical";
- const addEpmc=mode==="biomedical"||(mode==="auto"&&bioTerms.some(term=>q.includes(term)));
+ const addEpmc=mode==="biomedical"||(mode==="auto"&&!light&&bioTerms.some(term=>q.includes(term)));
  const tasks=[];
  if(addWiki)tasks.push(["Wikipedia",searchWikipedia(q)]);
  if(addNews)tasks.push(["GDELTニュース検索",searchNews(q)]);
@@ -1482,6 +1563,7 @@ async function searchPublicInformation(options={}){
  if(addCrossref)tasks.push(["Crossref",searchCrossref(q)]);
  if(addOpenAlex)tasks.push(["OpenAlex",searchOpenAlex(q)]);
  if(addEpmc)tasks.push(["Europe PMC",searchEuropePmc(q)]);
+ const taskLimit=light?3:5;if(tasks.length>taskLimit)tasks.length=taskLimit;
  try{
   const settled=await Promise.allSettled(tasks.map(async task=>{
    let timer;
@@ -1571,7 +1653,9 @@ async function render(){
   const previousContext=previousTurns.length
    ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-220)).join("\\n")
    :"";
-  const conversationContext=[projectContext,previousContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n");
+  const rememberedKnowledge=findRelevantKnowledge(q);
+  const knowledgeContext=rememberedKnowledge.length?"過去に利用者が2つの異なるドメインの資料で確認したとして登録した知識（参考情報。現在も正しいかは必要に応じて再確認）：\\n"+rememberedKnowledge.map((item,i)=>"["+String(i+1)+"] "+item.text+"\\n確認資料："+item.sources.join(" / ")).join("\\n\\n"):"";
+  const conversationContext=[projectContext,previousContext,knowledgeContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n");
   const d=detectDomains(q,$("#domain").value);
   const data=await window.runLocalAIAnalysis(conversationContext,d,(stage)=>{button.textContent=stage},(delta,restart=false)=>{if(restart){$("#empty").textContent="";return;}$("#empty").style.display="block";if($("#empty").textContent==="この端末のAIモデルが回答を生成しています…")$("#empty").textContent="";$("#empty").textContent+=delta},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
@@ -1630,7 +1714,7 @@ document.addEventListener("click",event=>{
   }
   if(button.id==="sendFollowup"){if(analysisInProgress)return;const value=$("#followupQuestion").value.trim();if(!value)return;$("#question").value=value;render().catch(showAppError);return}
   if(button.id==="analyze"){render().catch(showAppError);return}
-  if(button.id==="searchWeb"){searchPublicInformation().catch(showAppError);return}
+  if(button.id==="searchWeb"){searchPublicInformation({force:true}).catch(showAppError);return}
   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
   if(button.id==="newSession"||button.id==="reset"){reset();return}
   if(button.dataset.copyTurnIndex!==undefined){
