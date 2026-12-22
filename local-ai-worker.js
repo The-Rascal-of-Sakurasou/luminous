@@ -4,7 +4,7 @@
 const WORKER_BUILD = "luminous-local-ai-2026-12-22-domain-knowledge-47";
 // GPU inference is enabled only after an explicit user action in the page.
 // Keep one compact model, serialized requests, and fail-closed recovery guards.
-const LOCAL_INFERENCE_DISABLED = true;
+const LOCAL_INFERENCE_DISABLED = false;
 const MODEL_CONFIG = {
   f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
   f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
