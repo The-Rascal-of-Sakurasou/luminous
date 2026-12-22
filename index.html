@@ -1404,7 +1404,7 @@ function saveVerifiedKnowledge(){
 }
 const initialResearchSettings=readResearchSettings();
 $("#researchAuto").checked=initialResearchSettings.enabled;$("#researchLoad").value=initialResearchSettings.load;$("#researchSource").value=initialResearchSettings.source;
-$("#researchAuto").addEventListener("change",()=>{const x=readResearchSettings();x.enabled=$("#researchAuto").checked;saveResearchSettings(x);$("#researchStatus").textContent=x.enabled?"質問ごとの自動検索を有効にしました。":"自動検索を停止しました。手動検索は引き続き利用できます。"});
+$("#researchAuto").addEventListener("change",()=>{const x=readResearchSettings();x.enabled=$("#researchAuto").checked;saveResearchSettings(x);invalidateResearchResults();$("#researchStatus").textContent=x.enabled?"質問ごとの自動検索を有効にしました。":"自動検索を停止しました。手動検索は引き続き利用できます。"});
 $("#researchLoad").addEventListener("change",()=>{const x=readResearchSettings();x.load=$("#researchLoad").value==="light"?"light":"standard";saveResearchSettings(x);$("#researchStatus").textContent=x.load==="light"?"軽量検索に設定しました。":"標準検索に設定しました。"});
 $("#researchSource").addEventListener("change",()=>{const x=readResearchSettings();x.source=$("#researchSource").value;saveResearchSettings(x);invalidateResearchResults()});
 $("#saveKnowledge").addEventListener("click",saveVerifiedKnowledge);
@@ -1548,7 +1548,7 @@ async function searchPublicInformation(options={}){
  const q=String(options.question||$("#question")?.value.trim()||"").trim();
  const automatic=options.automatic===true;
  const settings=readResearchSettings();
- if(automatic&&!settings.enabled){$("#researchStatus").textContent="自動検索は停止中です。検索結果なしで回答します。必要な場合は手動検索してください。";webResearchItems=[];return}
+ if(automatic&&!settings.enabled){webResearchItems=[];$("#researchResults")?.replaceChildren();$("#researchStatus").textContent="自動検索は停止中です。検索結果なしで回答します。必要な場合は手動検索してください。";return}
  if(!q){$("#researchStatus").textContent="先に質問欄へ検索したい内容を入力してください。";$("#question")?.focus();return}
  const button=$("#searchWeb"),status=$("#researchStatus"),root=$("#researchResults");
  webResearchItems=[];
