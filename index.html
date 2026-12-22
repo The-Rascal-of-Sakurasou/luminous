@@ -1206,7 +1206,7 @@ textarea{overflow-wrap:anywhere}
     </div>
     <div class="research-settings">
       <label><input id="researchAuto" type="checkbox" checked> 質問ごとに自動検索する</label>
-      <label>検索負荷 <select id="researchLoad"><option value="light">軽量（最大8接続）</option><option value="standard" selected>標準（最大16接続）</option></select></label>
+      <label>検索負荷 <select id="researchLoad"><option value="light">軽量（最大10接続）</option><option value="standard" selected>標準（最大16接続）</option></select></label>
       <span>国内外の検索・学術・政府・書籍・ニュース情報源を横断します。接続失敗や取得制限は個別に表示します。</span>
     </div>
     <div id="researchStatus" class="research-status" role="status" aria-live="polite">自動検索が有効です。検索対象と負荷はここで変更できます。</div>
@@ -1805,24 +1805,23 @@ async function searchPublicInformation(options={}){
  const addOpenAlex=mode==="academic"||mode==="biomedical"||mode==="auto";
  const addEpmc=mode==="biomedical"||(mode==="auto"&&bioTerms.some(term=>q.includes(term)));
  const tasks=[];
- if(addDuck)tasks.push(["DuckDuckGo Instant Answer",()=>searchDuckDuckGoInstant(q)]);
- if(addWiki)tasks.push(["Wikipedia",()=>searchWikipedia(q)]);
- if(addNews)tasks.push(["GDELTニュース検索",()=>searchNews(q)]);
+ // Evidence-bearing scholarly sources first, then public catalogues and general discovery.
+ if(addOpenAlex)tasks.push(["OpenAlex",()=>searchOpenAlex(q)]);
+ if(addCrossref)tasks.push(["Crossref",()=>searchCrossref(q)]);
+ if(mode==="auto"||mode==="academic"||mode==="biomedical")tasks.push(["Semantic Scholar",()=>searchSemanticScholar(q)]);
+ if(mode==="auto"||mode==="biomedical")tasks.push(["PubMed",()=>searchPubMed(q)]);
  if(addEpmc)tasks.push(["Europe PMC",()=>searchEuropePmc(q)]);
+ if(mode==="auto"||mode==="academic")tasks.push(["arXiv",()=>searchArxiv(q)]);
+ if(mode==="auto"||mode==="official")tasks.push(["日本政府データカタログ",()=>searchDataGoJp(q)]);
+ if(mode==="auto"||mode==="official"||mode==="encyclopedia")tasks.push(["国立国会図書館サーチ",()=>searchNdl(q)]);
+ if(mode==="auto"||mode==="encyclopedia")tasks.push(["Google Books",()=>searchGoogleBooks(q)]);
+ if(addWiki)tasks.push(["Wikipedia",()=>searchWikipedia(q)]);
+ if(addDuck)tasks.push(["DuckDuckGo Instant Answer",()=>searchDuckDuckGoInstant(q)]);
+ if(addNews)tasks.push(["GDELTニュース検索",()=>searchNews(q)]);
  if(addWikidata)tasks.push(["Wikidata",()=>searchWikidata(q)]);
  if(addBooks)tasks.push(["Open Library",()=>searchOpenLibrary(q)]);
  if(addArchive)tasks.push(["Internet Archive",()=>searchInternetArchive(q)]);
- if(addOpenAlex)tasks.push(["OpenAlex",()=>searchOpenAlex(q)]);
- if(addCrossref)tasks.push(["Crossref",()=>searchCrossref(q)]);
-
- if(mode==="auto"||mode==="academic"||mode==="biomedical")tasks.push(["Semantic Scholar",()=>searchSemanticScholar(q)]);
- if(mode==="auto"||mode==="biomedical")tasks.push(["PubMed",()=>searchPubMed(q)]);
- if(mode==="auto"||mode==="academic")tasks.push(["arXiv",()=>searchArxiv(q)]);
- if(mode==="auto"||mode==="encyclopedia")tasks.push(["Google Books",()=>searchGoogleBooks(q)]);
- if(mode==="auto"||mode==="official")tasks.push(["日本政府データカタログ",()=>searchDataGoJp(q)]);
- if(mode==="auto"||mode==="official"||mode==="encyclopedia")tasks.push(["国立国会図書館サーチ",()=>searchNdl(q)]);
-
- const taskLimit=light?8:16;if(tasks.length>taskLimit)tasks.length=taskLimit;
+ const taskLimit=light?10:16;if(tasks.length>taskLimit)tasks.length=taskLimit;
  try{
   const settled=await Promise.allSettled(tasks.map(async task=>{
    let timer;
@@ -1836,19 +1835,27 @@ async function searchPublicInformation(options={}){
   if(thisSearch!==researchSearchVersion||$("#question")?.value.trim()!==q)return;
   const failures=[];
   settled.forEach((result,index)=>{if(result.status==="fulfilled")webResearchItems.push(...result.value);else failures.push(tasks[index][0]+": "+(result.reason?.message||"取得失敗"))});
-  const seen=new Set();
-  webResearchItems=webResearchItems.filter(item=>{const key=(item.doi||item.url||item.title).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,60).map(item=>({...item,selected:true}));
+  const merged=new Map();
+  for(const item of webResearchItems){
+   const doi=String(item.doi||"").replace(/^https?:\/\/doi\.org\//i,"").toLowerCase();
+   const key=doi?"doi:"+doi:"url:"+String(item.url||item.title).toLowerCase();
+   const prior=merged.get(key);
+   if(!prior){merged.set(key,{...item,providers:[String(item.source||"不明")]});continue}
+   prior.providers=[...new Set([...(prior.providers||[prior.source]),String(item.source||"不明")])];
+   if(String(item.evidenceText||"").length>String(prior.evidenceText||"").length){prior.evidenceText=item.evidenceText;prior.snippet=item.snippet||prior.snippet;prior.source=item.source;prior.kind=item.kind}
+  }
+  webResearchItems=[...merged.values()].slice(0,60).map(item=>({...item,selected:true}));
   if(!webResearchItems.length){status.textContent="自動取得できる資料はありませんでした。"+(failures.length?" 取得失敗："+failures.join(" / "):"")+" ローカルAIの回答は続行できます。Google・Bing・DuckDuckGo・Yahoo! JAPANは下のリンクから検索できます。";return}
-  status.textContent=webResearchItems.length+"件を自動取得しました（最大30件表示）。対象：百科事典・知識グラフ・ニュース・学術論文・書籍・公開アーカイブ。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":"")+" 選択中の資料をローカルAIの分析材料に含めます。";
+  status.textContent=webResearchItems.length+"件を取得しました（最大60件表示）。同じDOIの資料は統合しています。取得件数は正確性の証明ではありません。"+(failures.length?" 一部ソースは利用できませんでした（"+failures.join(" / ")+"）。":"")+" 抜粋がある資料だけをAIの検討候補にします。";
   for(const item of webResearchItems){
    const card=document.createElement("article");card.className="research-result";
    const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title;
    const snippet=document.createElement("p");snippet.textContent=item.snippet||"概要情報は取得されませんでした。";
-   const meta=document.createElement("small");meta.textContent="出典："+item.source+" ・"+item.kind+(item.date?" ・公開/更新日："+formatResearchDate(item.date):"")+(item.doi?" ・DOI："+item.doi:"");
+   const meta=document.createElement("small");const profile=evidenceProfile(item);meta.textContent="取得元："+item.source+" ・"+item.kind+" ・"+profile.label+(item.providers?.length>1?" ・書誌照合DB："+item.providers.join("／")+"（同一資料のため独立根拠には数えません）":"")+(item.date?" ・公開/更新日："+formatResearchDate(item.date):"")+(item.doi?" ・DOI："+item.doi:"");
    const choose=document.createElement("label");choose.className="research-select";
    const check=document.createElement("input");check.type="checkbox";check.checked=true;check.setAttribute("aria-label","AI分析に含める："+item.title);
    check.addEventListener("change",()=>{item.selected=check.checked;card.classList.toggle("is-excluded",!check.checked);const count=webResearchItems.filter(x=>x.selected!==false).length;status.textContent="取得："+webResearchItems.length+"件／AI分析に含める："+count+"件。選択した資料だけがローカルAIに渡されます。"});
-   const chooseText=document.createElement("span");chooseText.textContent=(item.evidenceText&&item.evidenceText.trim().length>=50?"本文抜粋あり":"書誌・概要情報のみ（根拠資料としては使用しません）")+" ／ AI分析に含める";
+   const chooseText=document.createElement("span");chooseText.textContent=(profile.usable?"抜粋あり（未検証・原資料確認が必要）":"書誌・検索情報のみ（事実根拠としてAIへ渡しません）")+" ／ AI分析に含める";
    choose.append(check,chooseText);card.append(link,snippet,meta,choose);root.append(card);
   }
  }catch(error){if(thisSearch===researchSearchVersion)status.textContent="検索できませんでした。"+(error?.message||"ネットワークまたはブラウザーの接続制限を確認してください。")}
@@ -1980,7 +1987,7 @@ async function renderCloudAI(q){
   try{await searchPublicInformation({question:q,automatic:true})}
   catch(error){console.warn("公開情報検索をスキップ",error)}
  }
- const selectedResearch=webResearchItems.filter(item=>item&&item.selected!==false&&typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=40).slice(0,8);
+ const selectedResearch=webResearchItems.filter(item=>item&&item.selected!==false&&evidenceProfile(item).usable).sort((a,b)=>evidenceProfile(b).rank-evidenceProfile(a).rank).slice(0,5);
  const researchForAI=[];
  let researchLength=0;
  for(const item of selectedResearch){
