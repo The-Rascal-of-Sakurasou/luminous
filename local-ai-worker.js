@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-evidence-discipline-44";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-evidence-discipline-45";
 // Defense in depth: the worker itself refuses all model initialization and
 // inference while the system-level freeze investigation is unresolved.
 const LOCAL_INFERENCE_DISABLED = true;
@@ -340,8 +340,8 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     // imitate visible metadata such as "分析領域" and "解析過程" in their answers.
     // Keep the complete prompt comfortably inside the compact model's context window.
     // Preserve the end of the conversation, where the current question is stored.
-    const questionContext = String(question).slice(-1100);
-    const boundedResearch = String(researchContext || "").slice(0, 1800);
+    const questionContext = String(question).slice(-900);
+    const boundedResearch = String(researchContext || "").slice(0, 1200);
     const context = "質問：" + questionContext +
       (boundedResearch ? "\n\n参考資料（未検証の本文抜粋）：\n" + boundedResearch : "");
 
