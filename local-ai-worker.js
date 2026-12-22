@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-audit-38";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-gpu-lifecycle-39";
 const MODEL_CONFIG = {
   f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
   f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
@@ -219,6 +219,40 @@ function hasInvalidCitation(answer, researchContext) {
   return false;
 }
 
+async function releaseEngineAfterRuntimeFailure() {
+  const failedEngine = engine;
+  engine = null;
+  MODEL_ID = "";
+  if (!failedEngine || typeof failedEngine.unload !== "function") {
+    return { attempted: false, completed: false };
+  }
+
+  // WebLLM also starts an asynchronous unload when its GPUDevice is lost.
+  // Give that internal cleanup a short head start, then await the public unload
+  // API before asking the main thread to create another WebGPU context.
+  await new Promise(resolve => setTimeout(resolve, 500));
+  let timeoutId;
+  try {
+    const unload = Promise.resolve().then(() => failedEngine.unload());
+    const timeout = new Promise((_, reject) => {
+      timeoutId = setTimeout(
+        () => reject(new Error("WebLLMのGPUリソース解放がタイムアウトしました。")),
+        5000
+      );
+    });
+    await Promise.race([unload, timeout]);
+    return { attempted: true, completed: true };
+  } catch (error) {
+    return {
+      attempted: true,
+      completed: false,
+      message: error instanceof Error ? error.message : String(error)
+    };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
 async function generateAnswer(messages, onToken = null) {
   const generationStartedAt = performance.now();
   let firstTokenMs = null;
@@ -343,18 +377,31 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const disposed = /already been disposed|object.*disposed|device.*lost|GPU.*lost/i.test(message);
-    if (disposed && !recoveryAttempt) {
-      // A disposed WebGPU device may invalidate every resource owned by this worker.
-      // Ask the main thread to terminate this worker and create a fresh one.
-      send("recover", { message: "GPUリソースが無効になりました。AI処理環境を作り直しています…" });
+    if (disposed) {
+      // Do not terminate this worker while WebLLM still owns GPU resources.
+      // Explicitly unload the failed engine first; only then may the page create
+      // a replacement worker and request another GPU device.
+      const cleanup = await releaseEngineAfterRuntimeFailure();
+      if (!recoveryAttempt) {
+        send("recover", {
+          message: "GPUリソースの異常を検出しました。旧モデルの解放後にAI環境を再構築します…",
+          cleanupCompleted: cleanup.completed,
+          cleanupMessage: cleanup.message || ""
+        });
+        return;
+      }
+      send("error", {
+        operation: "analyze",
+        runtimeInvalidated: true,
+        cleanupCompleted: cleanup.completed,
+        message: "GPUリソースの異常が再発しました。" +
+          (cleanup.completed ? "旧モデルの解放は完了しました。" : "旧モデルの解放を完了できませんでした。") +
+          "ブラウザーを完全に終了してから再起動してください。" +
+          (cleanup.message ? " 詳細: " + cleanup.message : "")
+      });
       return;
     }
-    send("error", {
-      operation: "analyze",
-      message: disposed
-        ? "GPUリソースが再度無効になりました。ページを再読み込みしてAIモデルを準備し直してください。"
-        : message
-    });
+    send("error", { operation: "analyze", message });
   } finally {
     busy = false;
   }
