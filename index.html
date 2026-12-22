@@ -1222,27 +1222,6 @@ const domainTerms={
  creative:["アニメ","映画","小説","音楽","デザイン","創作","ゲーム","趣味"]
 };
 function detectDomain(q,chosen){if(chosen!=="auto")return chosen;let best="daily",score=0;for(const [d,terms] of Object.entries(domainTerms)){const n=terms.reduce((s,t)=>s+(q.includes(t)?1:0),0);if(n>score){score=n;best=d}}return best}
-const profiles={
- logic:["目的・前提・制約を分離し、結論までの論理の飛躍を点検する。","定義が曖昧なままでは、異なる条件の案を同じ基準で比較してしまう。"],
- math:["定量化できる指標、必要なデータ、計算方法を先に決める。","入力値の出典・単位・期間が揃わない数値比較は誤った結論につながる。"],
- evidence:["主張ごとに一次資料・公的統計・査読研究などの根拠を対応させる。","現時点では外部資料を取得していないため、事実認定や最新性の確認は未実施。"],
- domain:["分野固有の標準、専門用語、実務上の制約を洗い出す。","専門家による確認が必要な規格・法令・安全要件を特定する。"],
- red:["最も強い反対仮説と、提案が失敗する条件を先に考える。","成功例だけを集める確証バイアスと、見落とされた代替案に注意する。"],
- risk:["発生可能性だけでなく、影響度・可逆性・早期警戒指標を評価する。","重大な影響がある場合は、小規模な検証と停止条件を設ける。"],
- idea:["既存案の改善だけでなく、異なる分野の方法を組み合わせた代替案を探索する。","新規性は実現可能性や検証可能性と分けて評価する。"],
- chair:["各専門家の合意点・不一致点・未検証事項を分けて統合する。","現段階で確定的な最適解を宣言せず、次に集めるべき証拠を明示する。"]
-};
-function specialized(d){
- const map={
- finance:["財務諸表・キャッシュフロー・企業価値評価・競争環境・市場価格の前提を分けて調べる。","将来リターンは不確実で、分析結果だけで売買判断を確定できない。"],
- space:["ミッション要求、軌道・環境条件、質量・電力・熱・通信・冗長性を整理する。","シミュレーションだけでは飛行・運用安全を証明できず、専門家レビューと試験が必要。"],
- science:["先行研究、仮説、測定可能な予測、再現性、対照条件を整理する。","相関と因果を混同せず、反証可能な実験に落とし込む。"],
- business:["顧客課題、市場規模、競争優位、費用構造、実行能力を確認する。","市場規模の推計と実際に獲得できる需要は区別する。"],
- study:["既有知識、つまずきの原因、学習目標、練習とフィードバックを設計する。","理解したつもりを避け、説明・応用・再現で理解度を確かめる。"],
- creative:["対象者、表現意図、制約、独自性、試作とフィードバックを検討する。","好みは一つの正解に集約できないため、複数案を比較する。"],
- daily:["目的、使える時間・予算、優先順位、負担や継続性を整理する。","個人の条件が不明な場合、一般論を最適解と断定しない。"]
- };return map[d]||map.daily
-}
 const HISTORY_KEY="luminous-analysis-history-v1";
 const PROJECTS_KEY="luminous-projects-v1";
 let currentConversationId=null;
@@ -1545,7 +1524,7 @@ async function render(){
  $("#question").setCustomValidity("");
  // Start model initialization alongside public-source retrieval. The first question
  // should not require a separate preparation click, and both tasks can overlap.
- if(!window.localAIEngine)$("#prepareLocalAI")?.click();
+ $("#prepareLocalAI")?.click();
  analysisInProgress=true;
  const button=$("#analyze"), original=button.textContent;
  const followupButton=$("#sendFollowup"), followupOriginal=followupButton?.textContent||"送信　↑";
