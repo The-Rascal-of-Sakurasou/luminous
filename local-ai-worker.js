@@ -372,10 +372,16 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     const domainGuidance = selectedDomains.length
       ? selectedDomains.map(key => DOMAIN_GUIDANCE[key]).join("\n")
       : "質問の内容に応じて適切な専門領域の知識を用いてください。";
-    // Inject only relevant starter knowledge; cap it to protect context size and latency.
-    const domainKnowledge = selectedDomains.length
-      ? selectedDomains.map(key => DOMAIN_KNOWLEDGE[key]).filter(Boolean).join("\n").slice(0, 1050)
-      : "";
+    // Give every selected domain a fair share of the knowledge budget.
+    // This avoids silently truncating later domains when several specialists are selected.
+    const knowledgeBudgetPerDomain = selectedDomains.length
+      ? Math.floor(2000 / selectedDomains.length)
+      : 0;
+    const domainKnowledge = selectedDomains
+      .map(key => DOMAIN_KNOWLEDGE[key])
+      .filter(Boolean)
+      .map(text => text.slice(0, knowledgeBudgetPerDomain))
+      .join("\n");
     const instruction = [
       "適用する専門領域：" + (selectedDomains.join("・") || "自動選択") + "。必要な領域を横断して考え、無関係な専門知識を無理に混ぜないでください。",
       domainGuidance,
