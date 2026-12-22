@@ -69,14 +69,22 @@ jobs:
           ]
           missing_worker_guards = [guard for guard in required_worker_guards if guard not in worker]
           required_page_guards = [
-              "data.cleanupCompleted===false",
+              'if(data.type==="recover")',
               "data.runtimeInvalidated===true",
+              "このセッションではGPUを再初期化しません",
+              "ブラウザーを完全に終了してから再起動してください",
           ]
           missing_page_guards = [guard for guard in required_page_guards if guard not in page_module]
-          if missing_worker_guards or missing_page_guards:
+          forbidden_page_retry_logic = [
+              "initRecoveryCount",
+              "GPUアダプターを取得できませんでした。古いAIワーカーを終了",
+              "GPUを安全に再初期化しています",
+          ]
+          unsafe_retry_logic = [guard for guard in forbidden_page_retry_logic if guard in page_module]
+          if missing_worker_guards or missing_page_guards or unsafe_retry_logic:
               raise SystemExit(
-                  "GPU recovery regression guards missing: "
-                  + ", ".join(missing_worker_guards + missing_page_guards)
+                  "GPU safety regression checks failed: "
+                  + ", ".join(missing_worker_guards + missing_page_guards + unsafe_retry_logic)
               )
 
           print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, and GPU cleanup/recovery guards.")
