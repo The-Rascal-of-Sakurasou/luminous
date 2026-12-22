@@ -1297,9 +1297,9 @@ async function render(){
    ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-500)).join("\\n")
    :"";
   const conversationContext=[projectContext,previousContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n");
-  const data=await window.runLocalAIAnalysis(conversationContext,$("#domain").value,(stage)=>{button.textContent=stage},(delta,restart=false)=>{if(restart){$("#empty").textContent="";return;}$("#empty").style.display="block";if($("#empty").textContent==="この端末のAIモデルが回答を生成しています…")$("#empty").textContent="";$("#empty").textContent+=delta},research);
-  if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   const d=detectDomain(q,$("#domain").value);
+  const data=await window.runLocalAIAnalysis(conversationContext,d,(stage)=>{button.textContent=stage},(delta,restart=false)=>{if(restart){$("#empty").textContent="";return;}$("#empty").style.display="block";if($("#empty").textContent==="この端末のAIモデルが回答を生成しています…")$("#empty").textContent="";$("#empty").textContent+=delta},research);
+  if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
   $("#empty").style.display="none";$("#result").classList.add("show");
   $("#problem").textContent="入力された課題："+q+"\n分析領域："+names[d]+"\n使用モデル："+data.model;
   $("#expertViews").innerHTML='<article class="expert-card"><b>ローカルAI｜回答</b><p style="white-space:pre-wrap">'+escapeHTML(data.analysis)+'</p></article>';
