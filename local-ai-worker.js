@@ -123,7 +123,7 @@ async function initialize() {
           });
         }
       }, {
-        context_window_size: isMobile ? 1024 : 2048
+        context_window_size: isMobile ? 2048 : 3072
       });
       if (!candidate?.chat?.completions?.create) {
         if (typeof candidate?.unload === "function") {
@@ -395,7 +395,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     // Give every selected domain a fair share of the knowledge budget.
     // This avoids silently truncating later domains when several specialists are selected.
     const knowledgeBudgetPerDomain = selectedDomains.length
-      ? Math.floor(2000 / selectedDomains.length)
+      ? Math.floor(500 / selectedDomains.length)
       : 0;
     const domainKnowledge = selectedDomains
       .map(key => DOMAIN_KNOWLEDGE[key])
