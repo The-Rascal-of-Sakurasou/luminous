@@ -925,6 +925,19 @@ main{max-width:1380px;padding:30px clamp(22px,5vw,72px) 56px}
 .local-ai-panel .primary{min-height:35px;padding:7px 12px;font-size:11px}
 #localAIProgress{font-size:10px;line-height:1.55;margin-top:5px}
 .ai-config>.ai-connection-help:last-child{display:none}
+/* Keep internal capabilities integrated into the assistant instead of separate panels. */
+#webResearch,#deeplPanel,#knowledgePanel,.hint,.input-bottom .select-wrap{display:none!important;}
+/* Preserve a clear, accessible interaction target on narrow screens. */
+#prepareLocalAI,#analyze{touch-action:manipulation;min-height:44px;}
+#localAIProgress{overflow-wrap:anywhere;line-height:1.6;}
+@media(max-width:560px){
+ .ai-config{padding:13px;}
+ .local-ai-panel{align-items:flex-start;gap:10px;flex-wrap:wrap;}
+ .local-ai-panel>div{min-width:0;flex:1 1 180px;}
+ #prepareLocalAI{width:100%;}
+ .input-card{padding:13px;}
+ #analyze{min-width:92px;}
+}
 /* Keep the only visible preparation feedback available on every screen size. */
 .ai-config #localAIProgress{display:block!important;visibility:visible!important;min-height:1.5em;color:#667268!important;}
 .input-card{
