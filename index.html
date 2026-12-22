@@ -1743,7 +1743,9 @@ async function searchPubMed(q){
   const title=textOf("ArticleTitle"),abstract=[...article.querySelectorAll("AbstractText")].map(x=>x.textContent||"").join(" ").replace(/\s+/g," ").trim();
   const doi=[...article.querySelectorAll("ELocationID")].find(x=>x.getAttribute("EIdType")==="doi")?.textContent||"";
   const pmid=textOf("PMID"),date=textOf("PubDate");
-  return {source:"PubMed",title,snippet:[abstract,textOf("Journal Title"),textOf("AuthorList")].filter(Boolean).join(" ・ ").slice(0,1400),evidenceText:abstract.slice(0,1200),url:pmid?"https://pubmed.ncbi.nlm.nih.gov/"+encodeURIComponent(pmid)+"/":"https://pubmed.ncbi.nlm.nih.gov/",date,kind:"医学・生命科学論文・抄録",doi,publisher:textOf("Journal Title")};
+  const publicationTypes=[...article.querySelectorAll("PublicationType")].map(x=>x.textContent||"");
+  const retracted=publicationTypes.some(x=>/retract/i.test(x));
+  return {source:"PubMed",title,snippet:[abstract,textOf("Journal Title"),textOf("AuthorList")].filter(Boolean).join(" ・ ").slice(0,1400),evidenceText:abstract.slice(0,1200),url:pmid?"https://pubmed.ncbi.nlm.nih.gov/"+encodeURIComponent(pmid)+"/":"https://pubmed.ncbi.nlm.nih.gov/",date,kind:"医学・生命科学論文・抄録",doi,publisher:textOf("Journal Title"),retracted};
  }).filter(x=>x.title);
 }
 async function searchArxiv(q){
@@ -1791,6 +1793,7 @@ async function searchNdl(q){
 }
 function evidenceProfile(item){
  const text=String(item?.evidenceText||"").trim(),source=String(item?.source||"");
+ if(item?.retracted===true)return {usable:false,label:"撤回論文としてAIの根拠候補から除外",rank:-1};
  if(text.length<80)return {usable:false,label:"書誌・検索概要のみ／事実根拠として未採用",rank:0};
  if(["PubMed","Europe PMC","Semantic Scholar","OpenAlex"].includes(source))return {usable:true,label:"研究抄録あり／原著本文・研究品質は未確認",rank:4};
  if(source==="arXiv")return {usable:true,label:"プレプリント概要あり／査読状況を要確認",rank:3};
@@ -2089,7 +2092,8 @@ async function render(){
   await searchPublicInformation({question:q,automatic:true});
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
   // Prioritize sources that provide descriptive text or an abstract. Metadata-only search hits are excluded.
-  const sourcePriority=["PubMed","Europe PMC","Semantic Scholar","OpenAlex","arXiv","Crossref","Wikipedia","DuckDuckGo Instant Answer","GDELTニュース検索"];
+  const sourceMode=readResearchSettings().source;
+  const sourcePriority=["academic","biomedical"].includes(sourceMode)?["PubMed","Europe PMC","Semantic Scholar","OpenAlex","arXiv","Crossref","Wikipedia","DuckDuckGo Instant Answer"]:["Wikipedia","DuckDuckGo Instant Answer","PubMed","Europe PMC","Semantic Scholar","OpenAlex","arXiv"];
   const balancedResearch=[];
   for(const source of sourcePriority){
    const matches=selectedResearch.filter(item=>item.source===source);
