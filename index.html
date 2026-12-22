@@ -108,7 +108,7 @@ main{padding-top:35px}
 .phase{margin-bottom:10px}
 .phase summary{font-weight:600}
 .phase-content{color:#4d534d;line-height:1.85}
-.final-card{background:#f0f3ef;border:1px solid #dfe6dd;border-radius:10px}
+.final-card{background:#f0f3ef;border:1px solid #dfe6dd;border-radius:10px}.answer-sources{margin-top:12px;padding:14px 16px;background:#fff;border:1px solid #e5e9e4;border-radius:9px}.answer-sources[hidden]{display:none}.answer-sources h3{font-size:13px;margin:0 0 9px;color:#4d6250}.answer-sources p{font-size:10px;color:#818981;margin:9px 0 0;line-height:1.6}.answer-sources-list{display:grid;gap:8px}.answer-source-item{display:grid;gap:2px}.answer-source-item a{font-size:12px;color:#315f49;text-decoration:none;overflow-wrap:anywhere}.answer-source-item a:hover{text-decoration:underline}.answer-source-item small{font-size:10px;color:#7d857d}
 .secondary{border:1px solid #dce1da;background:#fff;color:#414840;border-radius:7px}
 .secondary:hover{background:#f2f4f0}
 
@@ -1193,6 +1193,7 @@ textarea{overflow-wrap:anywhere}
       <div class="phase"><details open><summary>03　検査内容と限界</summary><div class="phase-content" id="critique"></div></details></div>
       <div id="synthesis" hidden></div>
       <div class="final-card"><h3>回答</h3><div id="final"></div><div class="disclaimer" id="limits"></div></div>
+      <section class="answer-sources" id="answerSources" hidden aria-label="回答の参考資料"><h3>参考資料</h3><div id="answerSourcesList"></div><p>表示する資料はAIに渡した本文抜粋・抄録の出典です。リンク先の全文を確認したことを意味しません。</p></section>
       <section class="artifact-editor" id="artifactEditor" hidden>
         <div class="artifact-editor-head"><strong>回答を編集</strong><span>編集内容はこの会話の履歴に保存されます。</span></div>
         <textarea id="artifactText" aria-label="回答の編集内容"></textarea>
@@ -1303,6 +1304,21 @@ function renderConversation(item){
   root.append(row);
  });
 }
+function renderAnswerSources(items){
+ const root=$("#answerSources"),list=$("#answerSourcesList");
+ if(!root||!list)return;
+ list.replaceChildren();
+ const valid=(Array.isArray(items)?items:[]).filter(item=>{
+  try{const url=new URL(String(item.url||""));return ["http:","https:"].includes(url.protocol)}catch{return false}
+ });
+ root.hidden=valid.length===0;
+ valid.forEach((item,index)=>{
+  const row=document.createElement("article");row.className="answer-source-item";
+  const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="["+String(index+1)+"] "+String(item.title||"資料タイトル不明");
+  const meta=document.createElement("small");meta.textContent=[item.source,item.kind,item.date?("公開・更新日："+formatResearchDate(item.date)):"日付確認できず"].filter(Boolean).join(" ・ ");
+  row.append(link,meta);list.append(row);
+ });
+}
 function restoreHistory(item){
  currentConversationId=item.id||null;currentProjectId=item.projectId||null;renderProjects();
  $("#question").value="";$("#domain").value=item.domain||"auto";
@@ -1314,6 +1330,7 @@ function restoreHistory(item){
  $("#final").textContent=item.synthesis||item.report;
  $("#final").style.whiteSpace="pre-wrap";
  $("#limits").textContent=item.notice||"これは過去の分析結果です。最新情報を反映するには再分析してください。";
+ renderAnswerSources(item.sources||[]);
  window.lastReport=item.report;renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function reset(){
@@ -1579,12 +1596,13 @@ async function render(){
   $("#final").textContent=data.synthesis;
   $("#final").style.whiteSpace="pre-wrap";
   $("#limits").textContent=data.notice||"AI生成結果です。重要な事実・数値・最新情報は一次資料で確認してください。";
+  renderAnswerSources(researchForAI);
   window.lastReport="課題："+q+"\n領域："+names[d]+"\nモデル："+data.model+"\n\n【AIの回答】\n"+data.analysis+"\n\n【検査内容と限界】\n"+data.critique+"\n\n【回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
   try{
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
    const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
    window.lastReport=turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n");
-    saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||""});
+    saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||"",sources:researchForAI.map(item=>({title:item.title,source:item.source,kind:item.kind,date:item.date,url:item.url}))});
    currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
   }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
