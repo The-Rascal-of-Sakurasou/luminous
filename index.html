@@ -1160,8 +1160,12 @@ textarea{overflow-wrap:anywhere}
   <header class="topbar"><div class="topbar-meta"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div></div></header>
   
   <section class="ai-config" aria-label="AI設定">
-    <div class="ai-config-title"><strong>Luminous AI ENGINE</strong><span id="aiStatus" class="pill">クラウドAI接続待ち</span></div>
-    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">クラウドAI接続を準備しています。接続が完了するまでAI回答生成は利用できません。端末内GPUによる推論は安全対策のため停止しています。</div>
+    <div class="ai-config-title"><strong>Luminous AI ENGINE</strong><span id="aiStatus" class="pill">端末内AI未準備</span></div>
+    <div class="local-ai-panel">
+      <div><strong>端末内AI</strong><p>モデルを起動する前に、ブラウザーの対応状況を安全に確認します。</p></div>
+      <button type="button" class="primary" id="prepareLocalAI">AIを準備する</button>
+    </div>
+    <div id="localAIProgress" class="ai-connection-help" role="status" aria-live="polite">AIモデルの起動は安全確認が完了するまで停止しています。</div>
   </section>
   <section class="input-card">
     <textarea id="question" placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。&#10;例：月面基地の電力システムを設計する際、検討すべき要素は？"></textarea>
@@ -2203,13 +2207,19 @@ function postPendingAnalysis(){
 const LOCAL_INFERENCE_SAFETY_PAUSE = true;
 window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;
 function prepareLocalAI(){
- if(LOCAL_INFERENCE_SAFETY_PAUSE){
-  initStarted=false;
-  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="AIを準備する";}
-  localMessage("端末内AIの準備は停止中です。準備ボタンまたは質問送信後に、小型モデルを手動操作で開始できます。");
-  setLocalReady(false);
-  return;
- }
+  if(LOCAL_INFERENCE_SAFETY_PAUSE){
+   initStarted=false;
+   setLocalReady(false);
+   if(!window.isSecureContext){
+    localMessage("安全確認：HTTPS接続が必要です。GitHub PagesのURLから開いてください。");
+   }else if(!navigator.gpu){
+    localMessage("安全確認：このブラウザーではWebGPU APIを確認できません。AIモデルは起動していません。");
+   }else{
+    localMessage("安全確認：WebGPU APIを確認しました。ただし、端末フリーズ再発防止のためAIモデルの起動はまだ停止しています。GPUへの負荷やモデルのダウンロードは発生していません。");
+   }
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="AIを準備する";}
+   return;
+  }
 
  if(localReady){localMessage("AIモデルは準備済みです。このページを開いている間はそのまま利用できます。");return;}
  if(initStarted){localMessage("端末内AIを準備中です。完了までお待ちください。");return;}
@@ -2246,7 +2256,7 @@ prepareButton?.addEventListener("click",prepareLocalAI);
 if(LOCAL_INFERENCE_SAFETY_PAUSE){
  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="AIを準備する";}
  setLocalReady(false);
- localMessage("端末内AIは未準備です。準備ボタンを押したときだけ、小型モデルの準備を開始します。");
+ localMessage("AIを準備するボタンから、モデル起動前の安全確認を実行できます。GPUモデルの起動はまだ停止中です。");
 }else{
  if(prepareButton)prepareButton.disabled=false;
  localMessage("端末内AIは未準備です。「AIを準備する」を押すと小型モデルを起動します。");
