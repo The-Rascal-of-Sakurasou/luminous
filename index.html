@@ -290,8 +290,8 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 }
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-<style>.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}</style>
+
+.logo-image{display:block;width:36px;height:36px;flex:0 0 36px;border-radius:9px}@media(max-width:560px){.logo-image{width:32px;height:32px;flex-basis:32px}}</style>
 <style>
 /* Conversation sidebar: persistent, spacious history like a chat workspace */
 @media(min-width:901px){
@@ -1736,8 +1736,8 @@ function showAppError(error){
 window.addEventListener("error",event=>showAppError(event.error||new Error(event.message||"Unknown error")));
 function updateConnectionStatus(){const el=$("#connectionStatus");if(!el)return;const online=navigator.onLine;el.textContent=online?"● オンライン":"● オフライン";el.style.color=online?"var(--green)":"var(--amber)";el.style.borderColor=online?"#315b4c":"#655338";el.title=online?"インターネット接続あり。AIモデルが端末に保存済みならオフラインでも推論できます。":"オフライン。保存済みの画面・履歴・ダウンロード済みAIモデルを利用できます。";}
 window.addEventListener("online",updateConnectionStatus);window.addEventListener("offline",updateConnectionStatus);updateConnectionStatus();
-</script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
+
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
 <script type="module">
 const localStatus=document.getElementById("localAIProgress");
 const prepareButton=document.getElementById("prepareLocalAI");
