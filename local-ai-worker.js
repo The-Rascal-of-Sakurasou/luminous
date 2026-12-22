@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-domain-guidance-27";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-gpu-retry-cleanup-28";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -36,8 +36,6 @@ async function initialize(silentFailure = false, forceCompact = false) {
       // high-performance adapter while its lower-power adapter remains usable.
       const adapterAttempts = [
         { powerPreference: "high-performance", label: "高性能GPU" },
-        { powerPreference: "high-performance", label: "高性能GPU" },
-        { powerPreference: "low-power", label: "省電力GPU" },
         { powerPreference: "low-power", label: "省電力GPU" }
       ];
       for (let attempt = 0; attempt < adapterAttempts.length && !adapter; attempt++) {
