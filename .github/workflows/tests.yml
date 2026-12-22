@@ -139,7 +139,7 @@ jobs:
           if fallback_start < 0 or fallback_end < 0:
               raise SystemExit("Universal fallback response handler is missing.")
           fallback_handler = app_script[fallback_start:fallback_end]
-          for phrase in ["AIによる回答を生成できませんでした。", "AIモデルによる解析・回答生成は完了していません。", "入力が短いため、質問の意図を特定できません。"]:
+          for phrase in ["AIによる回答を生成できませんでした。", "入力内容の整理", "重要語句の候補", "解析上の限界", "AIモデルによる推論なし"]:
               if phrase not in fallback_handler:
                   raise SystemExit("Fallback response contract is incomplete: " + phrase)
 
