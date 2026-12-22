@@ -233,6 +233,8 @@ The report contains six shared review roles (logic, quantitative checks, evidenc
 **Important:** these are deterministic checklists, not independent AI agents or model-generated findings. No web research, live data, or expert validation is performed. The engine is an orchestration and reporting foundation; model adapters and evidence retrieval must be added and evaluated separately.
 ## Evidence provenance and claim review
 
+Claim reviews report the number of distinct publishers and sources marked as primary. These are transparency signals only: publisher diversity does not establish independence, and a traceable source does not prove that the cited passage supports the claim.
+
 `src/luminous/evidence.py` provides a reusable evidence ledger for recording source metadata and checking whether claims are traceable:
 
 - Claims are classified as fact, inference, forecast, opinion, or unknown.
@@ -270,7 +272,7 @@ report = review_claims(claims, sources, as_of=now)
 print(report.to_dict())
 ```
 
-This module is a Python foundation and is not yet connected to the GitHub Pages browser interface or an automatic web-retrieval service. Source quality, context, independence, and the exact cited passage still need human or dedicated review.
+This module is a Python foundation and is not yet connected to the GitHub Pages browser interface. It checks source registration, dates, publisher diversity, and primary-source metadata, but does not prove a claim or source independence. Source quality, context, and the exact cited passage still need human or dedicated review.
 
 ## Offline/PWA behavior
 
