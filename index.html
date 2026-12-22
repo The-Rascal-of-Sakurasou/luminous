@@ -925,6 +925,8 @@ main{max-width:1380px;padding:30px clamp(22px,5vw,72px) 56px}
 .local-ai-panel .primary{min-height:35px;padding:7px 12px;font-size:11px}
 #localAIProgress{font-size:10px;line-height:1.55;margin-top:5px}
 .ai-config>.ai-connection-help:last-child{display:none}
+/* Keep the only visible preparation feedback available on every screen size. */
+.ai-config #localAIProgress{display:block!important;visibility:visible!important;min-height:1.5em;color:#667268!important;}
 .input-card{
  max-width:900px;margin:0 auto!important;padding:15px 16px 12px!important;
  border:1px solid #dfe5df!important;border-radius:12px!important;
@@ -1274,7 +1276,7 @@ document.addEventListener("click",event=>{
  }
  if(aiStatus)aiStatus.textContent="端末内AI未準備";
  button.disabled=false;
- button.textContent="AIを準備する";
+ button.textContent="もう一度確認する";
 },true);
 // Set this to the deployed Cloudflare Worker URL after the account owner deploys it.
 window.LUMINOUS_CLOUD_AI_ENDPOINT = "";
@@ -1828,6 +1830,10 @@ async function render(){
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("メッセージを入力してください。");$("#question").reportValidity();$("#question").focus();return}
  $("#question").setCustomValidity("");
+ if(window.localAIInferencePaused===true && !String(window.LUMINOUS_CLOUD_AI_ENDPOINT||"").trim()){
+  showFallbackAnswer(q,"端末内AIは安全対策のため停止中です。クラウドAIも未接続のため、モデルによる回答生成はまだ利用できません。");
+  return;
+ }
  if(window.localAIInferencePaused===true){
   analysisInProgress=true;
   const button=$("#analyze"),original=button.textContent;button.disabled=true;button.textContent="クラウドAIが回答を生成中…";
