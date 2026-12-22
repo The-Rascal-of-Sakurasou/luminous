@@ -1294,7 +1294,7 @@ function detectDomains(q,chosen){
  const scores=Object.entries(domainTerms).map(([domain,terms])=>({domain,score:terms.reduce((sum,term)=>sum+(text.includes(term.toLowerCase())?1:0),0)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score);
  if(!scores.length)return ["human"];
  const max=scores[0].score;
- return scores.filter(item=>item.score>=Math.max(1,max-1)).slice(0,3).map(item=>item.domain);
+ return scores.filter(item=>item.score>0).map(item=>item.domain);
 }
 function canonicalDomain(domain){return ({business:"learning",study:"learning",finance:"society",space:"science",daily:"human"})[domain]||domain}
 function formatDomains(domains){return (Array.isArray(domains)?domains:[domains]).map(domain=>names[domain]||names.daily).filter(Boolean).join("・")||names.daily}
