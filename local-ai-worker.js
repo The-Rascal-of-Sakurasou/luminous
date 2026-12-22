@@ -1,11 +1,12 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-audit-36";
-const MODEL_CANDIDATES = [
-  // Keep one compact model to avoid unused fallback configurations and duplicate model downloads.
-  { f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 0.5B（高速優先）" }
-];
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-audit-37";
+const MODEL_CONFIG = {
+  f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+  f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
+  label: "Qwen2.5 0.5B（高速優先）"
+};
 let MODEL_ID = "";
 let engine = null;
 let initPromise = null;
@@ -89,59 +90,54 @@ async function initialize() {
       // Reserve the 1.5B model for devices reporting unusually ample memory and CPU capacity.
       // Use the compact model by default. Reported hardware hints cannot reveal
       // currently free RAM or GPU memory, so they are not safe model selectors.
-      const candidates = [MODEL_CANDIDATES[0]];
+      const choice = MODEL_CONFIG;
+      // If the f16 build fails despite the feature being advertised, retry
+      // the same compact model with f32 before giving up.
+      const candidateIds = useF16 && choice.f16 !== choice.f32
+        ? [choice.f16, choice.f32]
+        : [choice.f32];
       let lastError = null;
-      for (let i = 0; i < candidates.length; i++) {
-        const choice = candidates[i];
-        // If the f16 build fails despite the feature being advertised, retry
-        // the same model with f32 before giving up or moving to a smaller model.
-        const candidateIds = useF16 && choice.f16 !== choice.f32
-          ? [choice.f16, choice.f32]
-          : [choice.f32];
-        for (let variant = 0; variant < candidateIds.length; variant++) {
-          const candidateId = candidateIds[variant];
-          send("progress", {
-            message: i === 0 && variant === 0
-              ? choice.label + "を準備しています。初回はモデルデータをダウンロードします…"
-              : variant > 0
-                ? "互換性を優先したGPU構成で再試行しています…"
-                : "容量を抑えたモデル構成で再試行しています…"
-          });
-          try {
-            const modelLoadStartedAt = performance.now();
-            const candidate = await webllm.CreateMLCEngine(candidateId, {
-              initProgressCallback(progress) {
-                const percent = typeof progress.progress === "number"
-                  ? Math.round(progress.progress * 100) : null;
-                send("progress", {
-                  message: (progress.text || choice.label + "を準備中…") +
-                    (percent === null ? "" : " (" + percent + "%)")
-                });
-              }
-            }, {
-              // Smaller KV cache reduces GPU memory use and the chance of device loss.
-              context_window_size: 3072
-            });
-            if (!candidate?.chat?.completions?.create) {
-              throw new Error("モデルの推論APIを利用できません。");
+      for (let variant = 0; variant < candidateIds.length; variant++) {
+        const candidateId = candidateIds[variant];
+        send("progress", {
+          message: variant === 0
+            ? choice.label + "を準備しています。初回はモデルデータをダウンロードします…"
+            : "互換性を優先したGPU構成で再試行しています…"
+        });
+        try {
+          const modelLoadStartedAt = performance.now();
+          const candidate = await webllm.CreateMLCEngine(candidateId, {
+            initProgressCallback(progress) {
+              const percent = typeof progress.progress === "number"
+                ? Math.round(progress.progress * 100) : null;
+              send("progress", {
+                message: (progress.text || choice.label + "を準備中…") +
+                  (percent === null ? "" : " (" + percent + "%)")
+              });
             }
-            engine = candidate;
-            MODEL_ID = candidateId;
-            send("ready", {
-              model: MODEL_ID,
-              build: WORKER_BUILD,
-              initMs: Math.round(performance.now() - initializationStartedAt),
-              runtimeImportMs,
-              modelLoadMs: Math.round(performance.now() - modelLoadStartedAt),
-              cachedInWorker: false
-            });
-            return;
-          } catch (error) {
-            lastError = error;
-            send("progress", {
-              message: choice.label + "のGPU構成で準備できませんでした。互換性を確認しています…"
-            });
+          }, {
+            // Smaller KV cache reduces GPU memory use and the chance of device loss.
+            context_window_size: 3072
+          });
+          if (!candidate?.chat?.completions?.create) {
+            throw new Error("モデルの推論APIを利用できません。");
           }
+          engine = candidate;
+          MODEL_ID = candidateId;
+          send("ready", {
+            model: MODEL_ID,
+            build: WORKER_BUILD,
+            initMs: Math.round(performance.now() - initializationStartedAt),
+            runtimeImportMs,
+            modelLoadMs: Math.round(performance.now() - modelLoadStartedAt),
+            cachedInWorker: false
+          });
+          return;
+        } catch (error) {
+          lastError = error;
+          send("progress", {
+            message: choice.label + "のGPU構成で準備できませんでした。互換性を確認しています…"
+          });
         }
       }
       throw lastError || new Error("利用可能なローカルモデルを読み込めませんでした。");
