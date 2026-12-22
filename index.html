@@ -1404,11 +1404,11 @@ function restoreHistory(item){
  $("#final").style.whiteSpace="pre-wrap";
  $("#limits").textContent=item.notice||"これは過去の分析結果です。最新情報を反映するには再分析してください。";
  renderAnswerSources(item.sources||[]);
- window.lastReport=item.report;renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#result").scrollIntoView({behavior:"smooth",block:"start"});
+ window.lastReport=item.report;renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#question").placeholder="この会話の続きを入力してください。";$("#question").focus();$("#question").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function reset(){
  currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;if($("#followupQuestion"))$("#followupQuestion").value="";$("#artifactEditor").hidden=true;
- $("#question").value="";$("#domain").value="auto";$("#result").classList.remove("show");
+ $("#question").value="";$("#question").placeholder="解決したい課題、調べたいこと、実現したい目標を入力してください。\n例：月面基地の電力システムを設計する際、検討すべき要素は？";$("#domain").value="auto";$("#result").classList.remove("show");
  $("#empty").style.display="block";$("#empty").textContent="メッセージを入力すると、Luminousが回答します。続けて質問することもできます。";
  window.lastReport="";const notice=$("#appError");if(notice)notice.remove();$("#question").focus();window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -1810,7 +1810,7 @@ async function renderCloudAI(q){
  const activeProjectId=existing?.projectId||currentProjectId;
  const project=readProjects().find(item=>item.id===activeProjectId);
  const projectContext=project?.instructions?.trim()?"プロジェクト共通指示：\n"+project.instructions.trim().slice(0,900):"";
- const previousContext=previousTurns.length?"同じ会話の直近の文脈：\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-450)).join("\n"):"";
+ const previousContext=previousTurns.length?"同じ会話の直近の文脈です。保存済み履歴から再開した場合も、会話の続きとして扱ってください。過去のユーザー発言とAI回答を区別してください。\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-600)).join("\n"):"";
  const rememberedKnowledge=findRelevantKnowledge(q);
  const knowledgeContext=rememberedKnowledge.length?"過去に自動蓄積した参考資料（真偽の保証ではない）：\n"+rememberedKnowledge.slice(0,4).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+String(item.text||"").slice(0,220)+"\n出典："+item.source+" "+item.url).join("\n\n"):"";
  const domains=detectDomains(q,$("#domain").value);
@@ -1892,7 +1892,7 @@ async function render(){
   const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
   autoStoreResearchKnowledge(researchForAI,q);
   const existing=readHistory().find(item=>item.id===currentConversationId);
-  const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-3):[];
+  const previousTurns=Array.isArray(existing?.turns)?existing.turns.filter(turn=>turn&&["user","assistant"].includes(turn.role)&&!(turn.role==="assistant"&&String(turn.content||"").startsWith("AIによる回答はまだ生成されていません。"))).slice(-12):[];
   const activeProjectId=existing?.projectId||currentProjectId;
   const project=readProjects().find(item=>item.id===activeProjectId);
   const projectContext=project?.instructions?.trim()?"このプロジェクトの共通指示（ユーザーが設定）：\\n"+project.instructions.trim().slice(0,1200):"";
