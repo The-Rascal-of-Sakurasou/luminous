@@ -121,6 +121,32 @@ jobs:
                   + ", ".join(missing_worker_guards + missing_page_guards + unsafe_worker_retry_logic + unsafe_retry_logic)
               )
 
+          # Guard the user-facing answer contract and neutral Japanese style.
+          required_answer_contract = [
+              "特定のキャラクターや専門家を演じず",
+              "現代の自然な日本語で",
+              "どのような入力でも、可能な範囲で必ず何らかの応答を返してください",
+              "意味が不明な場合は決めつけずに簡潔な確認をしてください",
+          ]
+          missing_answer_contract = [item for item in required_answer_contract if item not in worker]
+          if missing_answer_contract:
+              raise SystemExit("Missing neutral/universal response instructions: " + ", ".join(missing_answer_contract))
+          fallback_start = app_script.find("function showFallbackAnswer(question")
+          fallback_end = app_script.find("\\nfunction render()", fallback_start)
+          if fallback_start < 0 or fallback_end < 0:
+              raise SystemExit("Universal fallback response handler is missing.")
+          fallback_handler = app_script[fallback_start:fallback_end]
+          required_fallback_contract = [
+              "入力を受け取りました。",
+              "これはAIモデルによる回答ではなく",
+              "短い入力だけでは意図を判断できません",
+          ]
+          missing_fallback_contract = [item for item in required_fallback_contract if item not in fallback_handler]
+          if missing_fallback_contract:
+              raise SystemExit("Fallback response contract is incomplete: " + ", ".join(missing_fallback_contract))
+          if 'const CACHE_NAME = "luminous-shell-v114";' not in Path("sw.js").read_text(encoding="utf-8"):
+              raise SystemExit("The service-worker shell cache must be versioned when app files change.")
+
           print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, GPU cleanup guards, and fail-closed recovery policy.")
           PY
       - name: Validate web manifest JSON
