@@ -1,0 +1,67 @@
+# Luminous Product & Engineering Principles
+
+This document is the standing reference for all future Luminous development.
+
+## Product benchmarks
+
+Study the strengths of these products as ongoing benchmarks:
+
+- ChatGPT: natural conversation, reasoning workflows, tool use, file and conversation continuity, and a clear interface.
+- Google Gemini: multimodal interaction, integration with information services, and handling of broad context.
+- Anthropic Claude: clear long-form writing, careful handling of complex tasks, and coding/document workflows.
+
+Reference products:
+- https://chatgpt.com/ja-JP/
+- https://gemini.google.com/app?hl=ja
+- https://claude.ai/new
+
+Use these products to learn interaction patterns and product capabilities. Do not copy their names, logos, proprietary assets, exact layouts, or distinctive visual identity. Luminous must retain an independent identity.
+
+## Priority order
+
+1. Answer quality, factual reliability, and clear uncertainty.
+2. Stable operation across repeated turns and supported devices.
+3. Useful research, source traceability, and evidence quality.
+4. Speed, memory use, startup time, and download size.
+5. Interface clarity, accessibility, and visual refinement.
+
+Do not sacrifice answer reliability for superficial complexity or decorative features.
+
+## Answer-quality requirements
+
+- Answer the actual question directly.
+- Separate verified facts, assumptions, estimates, opinions, and unknowns.
+- Never invent names, dates, figures, sources, quotations, or URLs.
+- For time-sensitive claims, use dated sources and disclose when freshness cannot be verified.
+- Prefer primary sources, official documentation, public statistics, and peer-reviewed research where appropriate.
+- Distinguish source metadata and search snippets from evidence in the source text.
+- Cite only sources that directly support the associated claim.
+- Explain important limitations, counterarguments, and conditions that could change the conclusion.
+- Use the selected or detected subject domain to apply relevant evaluation criteria.
+- Never claim independent multi-model verification unless genuinely separate models have independently completed and recorded their reviews.
+- A single model's self-check must be labelled as a self-check, not independent verification.
+
+## Architecture and privacy
+
+- Keep the current browser-local inference path and avoid sending prompts to an external AI service unless a future design explicitly and transparently changes this.
+- External public research requests may send search terms to the relevant public service; make this clear to users.
+- Do not embed private API keys or secrets in GitHub Pages client-side code.
+- Make network failures isolated and recoverable; failure of a research source should not silently become evidence.
+- Keep inference, research retrieval, evidence selection, and presentation responsibilities clearly separated.
+
+## User experience
+
+- Keep the interface calm, minimal, responsive, and easy to understand.
+- Preserve clear conversation history and reliable multi-turn continuity.
+- Make loading, errors, model readiness, and source status understandable.
+- Avoid displaying internal reasoning traces or pretending that decorative expert cards represent separate running models.
+- Design for desktop, mobile, and tablet, with keyboard accessibility and reduced-motion support.
+
+## Engineering and release discipline
+
+- Make small, reviewable changes with clear commit messages.
+- Inspect the current implementation before editing; do not overwrite unrelated user work.
+- After changes, verify the edited source and check for syntax or integration risks.
+- Test first-load behavior, first inference, multiple consecutive turns, refresh/recovery, offline behavior where supported, and responsive layouts.
+- Do not describe a change as tested on real devices unless it has actually been tested on those devices.
+- Document known limitations rather than presenting goals as completed capabilities.
