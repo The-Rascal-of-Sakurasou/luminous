@@ -2268,7 +2268,7 @@ function postPendingAnalysis(){
   failPendingAnalysis(error);
  }
 }
-const LOCAL_INFERENCE_SAFETY_PAUSE = true;
+const LOCAL_INFERENCE_SAFETY_PAUSE = false;
 window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;
 function prepareLocalAI(){
   if(LOCAL_INFERENCE_SAFETY_PAUSE){
