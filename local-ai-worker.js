@@ -302,8 +302,8 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     // imitate visible metadata such as "分析領域" and "解析過程" in their answers.
     // Keep the complete prompt comfortably inside the compact model's context window.
     // Preserve the end of the conversation, where the current question is stored.
-    const questionContext = String(question).slice(-1100);
-    const boundedResearch = String(researchContext || "").slice(0, 900);
+    const questionContext = String(question).slice(-1000);
+    const boundedResearch = String(researchContext || "").slice(0, 700);
     const context = "質問：" + questionContext +
       (boundedResearch ? "\n\n参考資料（未検証の本文抜粋）：\n" + boundedResearch : "");
 
