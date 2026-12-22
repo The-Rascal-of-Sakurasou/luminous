@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-gpu-retry-cleanup-28";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-performance-balance-29";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -87,7 +87,7 @@ async function initialize(silentFailure = false, forceCompact = false) {
         throw new Error("WebLLMの初期化APIを読み込めません。ページを再読み込みしてください。");
       }
       // Hardware hints are approximate. Unknown or constrained devices stay on the compact model.
-      // Reserve the 1.5B model for devices reporting both ample memory and CPU capacity.
+      // Reserve the 1.5B model for devices reporting unusually ample memory and CPU capacity.
       const reportedMemory = navigator.deviceMemory;
       const reportedCores = navigator.hardwareConcurrency;
       const mobileDevice =
@@ -97,7 +97,7 @@ async function initialize(silentFailure = false, forceCompact = false) {
       // Browser memory/CPU hints do not reveal current free RAM or GPU memory.
       const preferQuality =
         !mobileDevice &&
-        typeof reportedMemory === "number" && reportedMemory >= 8 &&
+        typeof reportedMemory === "number" && reportedMemory >= 12 &&
         typeof reportedCores === "number" && reportedCores >= 8;
       // After a GPU device loss, never repeat the same memory-heavy startup path.
       // Recovery explicitly requests the compact model, even on high-spec desktops.
@@ -249,7 +249,7 @@ async function generateAnswer(messages, retry = false, onToken = null) {
     top_p: 0.9,
     repetition_penalty: retry ? 1.16 : 1.1,
     frequency_penalty: 0.15,
-    max_tokens: retry ? 220 : messages.reduce((n, m) => n + String(m.content || "").length, 0) > 4200 ? 440 : 320,
+    max_tokens: retry ? 160 : messages.reduce((n, m) => n + String(m.content || "").length, 0) > 4200 ? 240 : 220,
     stream: true
   });
   let answer = "";
