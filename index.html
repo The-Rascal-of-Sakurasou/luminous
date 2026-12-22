@@ -1752,7 +1752,7 @@ $("#researchSource")?.addEventListener("change",invalidateResearchResults);
 
 function analyzeInputWithoutAI(question){
  const q=String(question||"").trim();
- const compact=q.replace(/\\s+/g," ").trim();
+ const compact=q.replace(/\s+/g," ").trim();
  const sentences=compact.split(/[。！？!?；;]+/).map(x=>x.trim()).filter(Boolean);
  const words=compact.match(/[一-龯々〆ヵヶぁ-んァ-ヶーA-Za-z][一-龯々〆ヵヶぁ-んァ-ヶーA-Za-z0-9_-]{1,}/g)||[];
  const stop=new Set(["これ","それ","ため","こと","もの","よう","です","ます","する","した","して","ある","いる","なる","から","まで","について","として","など","また","そして","つまり","今回","現在","現時点","ください","お願いします","教えて","知りたい","できる","できない","どう","何","どの","この","その","あの","自分","私","僕"]);
