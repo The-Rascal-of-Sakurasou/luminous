@@ -48,7 +48,7 @@ Do not sacrifice answer reliability for superficial complexity or decorative fea
 - Use an AI proofreading service only when it supports the target language and can be called without disproportionate latency, downloads, memory use, or privacy exposure. Preserve the author’s meaning; do not silently change factual claims, names, figures, or uncertainty. If a reliable low-cost proofreader is unavailable, do not pretend that proofreading occurred.
 - Explain important limitations, counterarguments, and conditions that could change the conclusion.
 - Route each question to one or more of five domains: science & technology, society & economy, human life, learning & work, and creativity & hobbies.
-- For cross-disciplinary questions, select only the relevant domains (up to three) and combine their criteria without forcing unrelated expertise.
+- For cross-disciplinary questions, select every relevant domain without a fixed numeric limit and combine their criteria without forcing unrelated expertise.
 - Give each specialist a maintained starter-knowledge pack of durable concepts, definitions, core frameworks, and domain-specific checklists. Inject only the selected packs, keep the prompt budget bounded, and label these packs as background knowledge rather than current evidence.
 - Do not treat preloaded knowledge as current data. Verify changing facts, prices, laws, software versions, statistics, and recent research against dated primary sources. Record provenance for any later expanded knowledge pack and review it periodically.
 - Keep domain classification separate from evidence, logic, risk, and red-team review roles.
