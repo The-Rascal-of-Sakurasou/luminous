@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-gpu-stability-34";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-audit-35";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -358,7 +358,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
       throw new Error("回答の形式または出典番号を検証できませんでした。質問を短く具体的にして再試行してください。");
     }
 
-    const critique = "高速モード：回答・反証観点・根拠との整合性を1回のモデル推論内で確認する設計です。別モデルや独立した複数担当者による検証ではありません。重要な判断では原資料を確認してください。",
+    const critique = "高速モード：回答・反証観点・根拠との整合性を1回のモデル推論内で確認する設計です。別モデルや独立した複数担当者による検証ではありません。重要な判断では原資料を確認してください。";
     send("result", {
       analysis: answer,
       critique,
