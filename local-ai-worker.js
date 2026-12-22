@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-reload-recovery-49";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-mobile-profile-50";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -42,13 +42,25 @@ async function initialize() {
       const userAgent = String(navigator.userAgent || "");
       const memoryGb = Number(navigator.deviceMemory || 0);
       const cpuThreads = Number(navigator.hardwareConcurrency || 0);
-      // This first release is restricted to a known Windows desktop-class profile.
-      // Unknown memory reports and mobile/unsupported environments are rejected.
-      if (!/Windows NT/i.test(userAgent)) {
-        throw new Error("初回の端末内AI起動はWindows PCに限定しています。スマートフォン等では起動しません。");
-      }
-      if (!memoryGb || memoryGb < 8 || cpuThreads < 8) {
-        throw new Error("端末のメモリまたはCPU性能を十分に確認できません。安全のためモデルを起動しません。");
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent);
+      // Mobile uses the compact model with a smaller context window.
+      // Reject known-low-memory devices; an unavailable memory hint is not
+      // treated as proof of low memory. WebGPU support is still mandatory.
+      if (isMobile) {
+        if (memoryGb > 0 && memoryGb < 4) {
+          throw new Error("端末のメモリが少ないため、スマートフォンでのAI起動を停止しました。");
+        }
+        if (cpuThreads > 0 && cpuThreads < 4) {
+          throw new Error("端末のCPU性能を十分に確認できないため、AI起動を停止しました。");
+        }
+        send("progress", { message: "スマートフォン向けの軽量設定で対応状況を確認しています…" });
+      } else {
+        if (!/Windows NT|Macintosh|Linux/i.test(userAgent)) {
+          throw new Error("この端末環境はまだ対応確認できていません。");
+        }
+        if (!memoryGb || memoryGb < 8 || cpuThreads < 8) {
+          throw new Error("PCのメモリまたはCPU性能を十分に確認できません。安全のためモデルを起動しません。");
+        }
       }
       send("progress", { message: "WebGPUの対応状況を確認しています…" });
       if (!navigator.gpu || typeof navigator.gpu.requestAdapter !== "function") {
@@ -115,7 +127,7 @@ async function initialize() {
           });
         }
       }, {
-        context_window_size: 2048
+        context_window_size: isMobile ? 1024 : 2048
       });
       if (!candidate?.chat?.completions?.create) {
         if (typeof candidate?.unload === "function") {
@@ -277,7 +289,7 @@ async function generateAnswer(messages, onToken = null) {
     repetition_penalty: 1.1,
     frequency_penalty: 0.15,
     // Bound each GPU inference burst. Longer answers can be requested in a follow-up.
-    max_tokens: 128,
+    max_tokens: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? 96 : 128,
     stream: true
   });
   let answer = "";
