@@ -1,17 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
   <title id="title">Luminous</title>
   <defs>
-    <linearGradient id="top" x1="30" y1="12" x2="74" y2="66" gradientUnits="userSpaceOnUse"><stop stop-color="#18d8f4"/><stop offset=".52" stop-color="#2677f5"/><stop offset="1" stop-color="#3525c9"/></linearGradient>
-    <linearGradient id="right" x1="64" y1="32" x2="119" y2="84" gradientUnits="userSpaceOnUse"><stop stop-color="#16d9ed"/><stop offset=".5" stop-color="#2679f5"/><stop offset="1" stop-color="#3522c8"/></linearGradient>
-    <linearGradient id="bottom" x1="96" y1="64" x2="52" y2="118" gradientUnits="userSpaceOnUse"><stop stop-color="#3423c9"/><stop offset=".55" stop-color="#4165f2"/><stop offset="1" stop-color="#18d5e9"/></linearGradient>
-    <linearGradient id="left" x1="64" y1="96" x2="9" y2="43" gradientUnits="userSpaceOnUse"><stop stop-color="#1a9af3"/><stop offset=".5" stop-color="#5944ec"/><stop offset="1" stop-color="#a13cf2"/></linearGradient>
-    <radialGradient id="core" cx="0" cy="0" r="1" gradientTransform="matrix(0 33 -33 0 64 64)" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".7" stop-color="#effcff"/><stop offset="1" stop-color="#b9eaff"/></radialGradient>
+    <linearGradient id="north" x1="42" y1="12" x2="76" y2="66" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9AC9D4"/><stop offset=".58" stop-color="#789FCB"/><stop offset="1" stop-color="#777FAF"/>
+    </linearGradient>
+    <linearGradient id="east" x1="65" y1="43" x2="117" y2="80" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#91C4D0"/><stop offset=".55" stop-color="#829CC5"/><stop offset="1" stop-color="#8884B7"/>
+    </linearGradient>
+    <linearGradient id="south" x1="87" y1="65" x2="52" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8589B8"/><stop offset=".55" stop-color="#829BC4"/><stop offset="1" stop-color="#9AC4CF"/>
+    </linearGradient>
+    <linearGradient id="west" x1="63" y1="85" x2="11" y2="49" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#91B9C9"/><stop offset=".55" stop-color="#8C91BD"/><stop offset="1" stop-color="#A99BC8"/>
+    </linearGradient>
+    <radialGradient id="center" cx="0" cy="0" r="1" gradientTransform="matrix(0 28 -28 0 64 64)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset=".75" stop-color="#F5FAFC"/><stop offset="1" stop-color="#DCEBF0"/>
+    </radialGradient>
   </defs>
   <g>
-    <path d="M64 8C64 8 82 42 82 54c0 11-8 17-18 24-10-7-18-13-18-24C46 42 64 8 64 8Z" fill="url(#top)"/>
-    <path d="M120 64S86 82 74 82c-11 0-17-8-24-18 7-10 13-18 24-18 12 0 46 18 46 18Z" fill="url(#right)"/>
-    <path d="M64 120S46 86 46 74c0-11 8-17 18-24 10 7 18 13 18 24 0 12-18 46-18 46Z" fill="url(#bottom)"/>
-    <path d="M8 64s34-18 46-18c11 0 17 8 24 18-7 10-13 18-24 18C42 82 8 64 8 64Z" fill="url(#left)"/>
-    <path d="M64 38c7 11 15 19 26 26-11 7-19 15-26 26-7-11-15-19-26-26 11-7 19-15 26-26Z" fill="url(#core)"/>
+    <path d="M64 12C64 12 80 42 80 53c0 10-7 16-16 23-9-7-16-13-16-23 0-11 16-41 16-41Z" fill="url(#north)"/>
+    <path d="M116 64S86 80 75 80c-10 0-16-7-23-16 7-9 13-16 23-16 11 0 41 16 41 16Z" fill="url(#east)"/>
+    <path d="M64 116S48 86 48 75c0-10 7-16 16-23 9 7 16 13 16 23 0 11-16 41-16 41Z" fill="url(#south)"/>
+    <path d="M12 64s30-16 41-16c10 0 16 7 23 16-7 9-13 16-23 16-11 0-41-16-41-16Z" fill="url(#west)"/>
+    <path d="M64 40c6 10 14 18 24 24-10 6-18 14-24 24-6-10-14-18-24-24 10-6 18-14 24-24Z" fill="url(#center)"/>
   </g>
 </svg>
