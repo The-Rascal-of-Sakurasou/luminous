@@ -1392,6 +1392,11 @@ function renderAnswerSources(items){
   row.append(link,meta);list.append(row);
  });
 }
+function buildConversationText(item){
+ const turns=Array.isArray(item?.turns)?item.turns:[];
+ if(turns.length)return turns.filter(turn=>turn&&["user","assistant"].includes(turn.role)).map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+String(turn.content||"")).join("\\n\\n");
+ return String(item?.report||item?.synthesis||"");
+}
 function restoreHistory(item){
  currentConversationId=item.id||null;currentProjectId=item.projectId||null;renderProjects();
  $("#question").value="";const restoredDomain=Array.isArray(item.domain)?item.domain[0]:item.domain;$("#domain").value=restoredDomain?canonicalDomain(restoredDomain):"auto";
@@ -1404,7 +1409,7 @@ function restoreHistory(item){
  $("#final").style.whiteSpace="pre-wrap";
  $("#limits").textContent=item.notice||"これは過去の分析結果です。最新情報を反映するには再分析してください。";
  renderAnswerSources(item.sources||[]);
- window.lastReport=item.report;renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#question").placeholder="この会話の続きを入力してください。";$("#question").focus();$("#question").scrollIntoView({behavior:"smooth",block:"center"});
+ window.lastReport=buildConversationText(item);renderConversation(item);$("#followupCard").hidden=false;renderHistory();$("#question").placeholder="この会話の続きを入力してください。";$("#question").focus();$("#question").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function reset(){
  currentConversationId=null;renderHistory();$("#conversationThread")?.replaceChildren();$("#followupCard").hidden=true;if($("#followupQuestion"))$("#followupQuestion").value="";$("#artifactEditor").hidden=true;
@@ -1983,7 +1988,13 @@ document.addEventListener("click",event=>{
    const index=button.id==="regenerateAnswer"?(item?.turns||[]).map(turn=>turn.role).lastIndexOf("assistant"):Number(button.dataset.regenerateTurnIndex);
    const assistant=item?.turns?.[index],user=item?.turns?.[index-1];
    if(!item||assistant?.role!=="assistant"||user?.role!=="user")throw new Error("再生成する質問が見つかりません。");
-   const question=user.content;item.turns=item.turns.slice(0,index-1);item.updatedAt=Date.now();saveHistory(item);
+   if(analysisInProgress)throw new Error("別の回答を生成中です。完了してから再生成してください。");
+   if(window.localAIInferencePaused===true&&!String(window.LUMINOUS_CLOUD_AI_ENDPOINT||"").trim()){
+    showAppError(new Error("再生成できません。端末内AIは安全対策のため停止中で、クラウドAIも未接続です。元の会話は保持しました。"));
+    return;
+   }
+   const question=user.content;
+   item.turns=item.turns.slice(0,index-1);item.updatedAt=Date.now();saveHistory(item);
    $("#question").value=question;$("#question").focus();render().catch(showAppError);return;
   }
   if(button.id==="editAnswer"){
@@ -2001,12 +2012,14 @@ document.addEventListener("click",event=>{
    if(latest>=0)item.turns[latest]={...item.turns[latest],content:value,editedAt:Date.now()};
    else item.turns.push({role:"assistant",content:value,createdAt:Date.now()});
    item.synthesis=value;item.updatedAt=Date.now();
-   item.report=item.turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n");
-   saveHistory(item);window.lastReport=item.report;renderConversation(item);$("#final").textContent=value;$("#artifactEditor").hidden=true;return;
+   item.report=buildConversationText(item);
+   saveHistory(item);window.lastReport=item.report;renderConversation(item);$("#final").textContent=value;$("#synthesis").textContent=value;renderHistory();$("#artifactEditor").hidden=true;return;
   }
   if(button.id==="copyReport"){
-   if(!window.lastReport)return;
-   const text=window.lastReport;
+   const item=readHistory().find(entry=>entry.id===currentConversationId);
+   const text=buildConversationText(item)||window.lastReport||"";
+   if(!text.trim())throw new Error("コピーする会話がありません。");
+   window.lastReport=text;
    const fallbackCopy=()=>{
     const area=document.createElement("textarea");area.value=text;area.setAttribute("readonly","");area.style.cssText="position:fixed;left:-9999px;top:0";
     document.body.append(area);area.select();let copied=false;
@@ -2018,8 +2031,11 @@ document.addEventListener("click",event=>{
    return;
   }
   if(button.id==="downloadReport"){
-   if(!window.lastReport)return;
-   const blob=new Blob([window.lastReport],{type:"text/plain;charset=utf-8"});
+   const item=readHistory().find(entry=>entry.id===currentConversationId);
+   const report=buildConversationText(item)||window.lastReport||"";
+   if(!report.trim())throw new Error("保存する会話がありません。");
+   window.lastReport=report;
+   const blob=new Blob([report],{type:"text/plain;charset=utf-8"});
    const url=URL.createObjectURL(blob);const link=document.createElement("a");
    link.href=url;link.download="luminous-report-"+new Date().toISOString().slice(0,10)+".txt";
    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
