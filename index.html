@@ -1228,6 +1228,7 @@ function detectDomains(q,chosen){
  const max=scores[0].score;
  return scores.filter(item=>item.score>=Math.max(1,max-1)).slice(0,3).map(item=>item.domain);
 }
+function canonicalDomain(domain){return ({business:"learning",study:"learning",finance:"society",space:"science",daily:"human"})[domain]||domain}
 function formatDomains(domains){return (Array.isArray(domains)?domains:[domains]).map(domain=>names[domain]||names.daily).filter(Boolean).join("・")||names.daily}
 const HISTORY_KEY="luminous-analysis-history-v1";
 const PROJECTS_KEY="luminous-projects-v1";
@@ -1307,9 +1308,9 @@ function renderAnswerSources(items){
 }
 function restoreHistory(item){
  currentConversationId=item.id||null;currentProjectId=item.projectId||null;renderProjects();
- $("#question").value="";$("#domain").value=item.domain||"auto";
+ $("#question").value="";const restoredDomain=Array.isArray(item.domain)?item.domain[0]:item.domain;$("#domain").value=restoredDomain?canonicalDomain(restoredDomain):"auto";
  $("#empty").style.display="none";$("#result").classList.add("show");
- $("#problem").textContent="保存済みの分析履歴\\n"+new Date(item.createdAt||Date.now()).toLocaleString("ja-JP")+"\\n分析領域："+(names[item.domain]||"日常・その他")+"\\n使用モデル："+(item.model||"記録なし");
+ $("#problem").textContent="保存済みの分析履歴\\n"+new Date(item.createdAt||Date.now()).toLocaleString("ja-JP")+"\\n分析領域："+formatDomains(item.domain||"human")+"\\n使用モデル："+(item.model||"記録なし");
  $("#expertViews").innerHTML='<article class="expert-card"><b>ローカルAI｜回答</b><p style="white-space:pre-wrap">'+escapeHTML(item.analysis||"この履歴には回答が保存されていません。")+'</p></article>';
  $("#critique").textContent=item.critique||"この履歴には検査内容の記録がありません。";
  $("#synthesis").textContent=item.synthesis||item.report;
