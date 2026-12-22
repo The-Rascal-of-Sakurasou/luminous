@@ -55,6 +55,12 @@ jobs:
 
           worker = Path("local-ai-worker.js").read_text(encoding="utf-8")
           page_module = next(source for attrs, source in scripts if 'type="module"' in attrs)
+          if "const LOCAL_INFERENCE_SAFETY_PAUSE = true;" not in page_module:
+              raise SystemExit("Local inference safety pause must remain enabled.")
+          if "const LOCAL_INFERENCE_DISABLED = true;" not in worker:
+              raise SystemExit("Worker-level local inference safety pause must remain enabled.")
+          if "scheduleLocalAIWarmup" in page_module or "requestIdleCallback(scheduleLocalAIWarmup" in page_module:
+              raise SystemExit("Automatic local model warmup must remain disabled.")
           required_worker_guards = [
               "async function releaseEngineAfterRuntimeFailure()",
               "failedEngine.unload()",
