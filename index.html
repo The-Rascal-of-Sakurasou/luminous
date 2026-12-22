@@ -1257,6 +1257,25 @@ document.addEventListener("click",event=>{
  try{Promise.resolve(render()).catch(error=>showAppError(error))}
  catch(error){showAppError(error)}
 },true);
+// Keep the preparation control responsive even if the optional module script fails to load.
+document.addEventListener("click",event=>{
+ const target=event.target;
+ const button=target&&typeof target.closest==="function"?target.closest("#prepareLocalAI"):null;
+ if(!button)return;
+ event.preventDefault();
+ const status=document.getElementById("localAIProgress");
+ const aiStatus=document.getElementById("aiStatus");
+ if(!window.isSecureContext){
+  if(status)status.textContent="安全確認：HTTPS接続が必要です。GitHub PagesのURLから開いてください。";
+ }else if(!navigator.gpu){
+  if(status)status.textContent="安全確認：このブラウザーではWebGPU APIを確認できません。AIモデルは起動していません。";
+ }else{
+  if(status)status.textContent="安全確認：WebGPU APIを確認しました。端末フリーズ防止のため、AIモデルの起動は停止中です。GPU負荷・モデルのダウンロードは発生していません。";
+ }
+ if(aiStatus)aiStatus.textContent="端末内AI未準備";
+ button.disabled=false;
+ button.textContent="AIを準備する";
+},true);
 // Set this to the deployed Cloudflare Worker URL after the account owner deploys it.
 window.LUMINOUS_CLOUD_AI_ENDPOINT = "";
 const names={science:"科学・技術",society:"社会・経済",human:"人間・生活",learning:"学習・仕事",creative:"創作・趣味",business:"学習・仕事",study:"学習・仕事",finance:"社会・経済",space:"科学・技術",daily:"人間・生活"};
@@ -2250,7 +2269,7 @@ function prepareLocalAI(){
   failPendingAnalysis(error);
  }
 }
-prepareButton?.addEventListener("click",prepareLocalAI);
+// Preparation is handled by the resilient document-level click listener above.
 // Do not warm up the model automatically. GPU setup starts only after a user
 // submits a question or presses the preparation control.
 if(LOCAL_INFERENCE_SAFETY_PAUSE){
