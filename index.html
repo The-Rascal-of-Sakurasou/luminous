@@ -2185,21 +2185,34 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="recover"){
-  // Any GPU runtime failure blocks reinitialization until the browser is restarted.
+  // Retry once in the same Worker, but only after confirmed engine cleanup.
+  if(data.cleanupCompleted===true && pendingAnalysis && pendingAnalysis.recoveryCount===0 && localWorker){
+   pendingAnalysis.recoveryCount=1;
+   pendingAnalysis.started=false;
+   initStarted=true;
+   setLocalReady(false);
+   if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="AI環境を復旧中…";}
+   localMessage("GPUの一時的な異常を検出しました。旧モデルの解放を確認したため、このページ内で一度だけAI環境を再構築しています…");
+   try{
+    localWorker.postMessage({type:"init"});
+   }catch(error){
+    initStarted=false;
+    localWorkerBlocked=true;
+    failPendingAnalysis(error);
+    if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="このページ内で復旧できません";}
+    localMessage("AI環境の復旧に失敗しました。安全のためGPUの再初期化を停止しました。"+(error?.message?" 詳細: "+error.message:""));
+   }
+   return;
+  }
   const cleanupMessage=data.cleanupCompleted===false
-   ?"GPUリソースの解放を確認できませんでした。ブラウザーを完全に終了してから再起動してください。"
-   :"GPU異常を検出しました。安全のため、このセッションではGPUを再初期化しません。ブラウザーを完全に終了してから再起動してください。";
+   ?"GPUリソースの解放を確認できませんでした。安全のため、このページ内で再初期化しません。"
+   :"GPU異常からの復旧を一度試みましたが、再度の異常を検出しました。安全のため、このページ内での再初期化を停止しました。";
   localMessage(cleanupMessage+(data.cleanupMessage?" 詳細: "+data.cleanupMessage:""));
   failPendingAnalysis(new Error(cleanupMessage));
   stageCallback=null;deltaCallback=null;initStarted=false;
   localWorkerBlocked=true;
-  if(data.cleanupCompleted===true){
-   const failedWorker=localWorker;
-   localWorker=null;
-   failedWorker?.terminate();
-  }
   setLocalReady(false);
-  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="このページ内で復旧できません";}
   return;
  }
  if(data.type==="result"){
