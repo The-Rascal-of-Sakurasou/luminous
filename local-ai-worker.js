@@ -46,24 +46,17 @@ async function initialize() {
       send("progress", { message: "端末の対応状況を確認しています…" });
       const userAgent = String(navigator.userAgent || "");
       const memoryGb = Number(navigator.deviceMemory || 0);
-      const cpuThreads = Number(navigator.hardwareConcurrency || 0);
       const isMobile = isMobileOrTabletDevice();
-      // Mobile/tablet devices use the compact 0.5B model and a 1024-token
-      // context. Only a positively reported low-memory hint blocks startup;
-      // CPU thread counts are too inconsistent across mobile browsers to be
-      // a reliable safety gate. WebGPU and the single-init latch remain required.
+      // Use the compact model profile on mobile/tablet. Do not block devices
+      // merely because their UA, reported RAM, or CPU thread count is unknown.
+      // A positively reported memory hint below 4 GB is retained as a genuine
+      // resource-risk stop; WebGPU availability and one-shot GPU initialization
+      // checks below remain mandatory on every device.
+      if (memoryGb > 0 && memoryGb < 4) {
+        throw new Error("端末のメモリが少ないため、AIモデルの起動を停止しました。");
+      }
       if (isMobile) {
-        if (memoryGb > 0 && memoryGb < 4) {
-          throw new Error("端末のメモリが少ないため、スマートフォンでのAI起動を停止しました。");
-        }
         send("progress", { message: "スマートフォン・タブレット向けの軽量設定で対応状況を確認しています…" });
-      } else {
-        if (!/Windows NT|Macintosh|Linux/i.test(userAgent)) {
-          throw new Error("この端末環境はまだ対応確認できていません。");
-        }
-        if (!memoryGb || memoryGb < 8 || cpuThreads < 8) {
-          throw new Error("PCのメモリまたはCPU性能を十分に確認できません。安全のためモデルを起動しません。");
-        }
       }
       send("progress", { message: "WebGPUの対応状況を確認しています…" });
       if (!navigator.gpu || typeof navigator.gpu.requestAdapter !== "function") {
