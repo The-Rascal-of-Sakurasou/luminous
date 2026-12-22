@@ -85,10 +85,10 @@ jobs:
               raise SystemExit("Automatic local model warmup must remain disabled.")
           if "context_window_size: 1024" not in worker:
               raise SystemExit("The bundled model context must use its confirmed 1024-token limit.")
-          for prompt_guard in ["String(question).slice(-220)", "String(researchContext || \"\").slice(0, 60)", "Math.floor(60 / selectedDomains.length)", "luminous-local-ai-2026-12-22-prompt-budget-56"]:
+          for prompt_guard in ["String(question).slice(-220)", "String(researchContext || \"\").slice(0, 60)", "Math.floor(60 / selectedDomains.length)", "luminous-local-ai-2026-12-22-answer-length-57"]:
               if prompt_guard not in worker:
                   raise SystemExit("The compact prompt budget is incomplete: " + prompt_guard)
-          if "max_tokens: isMobileOrTabletDevice() ? 96 : 128" not in worker:
+          if "max_tokens: isMobileOrTabletDevice() ? 384 : 512" not in worker:
               raise SystemExit("Mobile output-token limits must remain in place.")
           if "Prompt tokens exceed context window size" not in worker or "slice(-120)" not in worker or "直近の質問だけに絞って再試行しています" not in worker:
               raise SystemExit("One-shot context-overflow compaction retry is missing.")
@@ -137,7 +137,7 @@ jobs:
               raise SystemExit("GPU safety regression checks failed: " + ", ".join(missing_worker_guards + missing_page_guards + unsafe_worker_retry_logic + unsafe_page_retry_logic))
 
           required_answer_contract = [
-              "特定のキャラクターや専門家を演じず", "現代の自然な日本語で",
+              "特定のキャラクターや専門家を演じず", "現代の自然な日本語で", "回答を不必要に短くせず",
               "どのような入力でも、可能な範囲で必ず何らかの応答を返してください",
               "意味が不明な場合は決めつけずに簡潔な確認をしてください",
           ]

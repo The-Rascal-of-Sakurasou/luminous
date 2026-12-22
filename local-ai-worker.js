@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-prompt-budget-56";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-answer-length-57";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -283,8 +283,8 @@ async function generateAnswer(messages, onToken = null) {
     top_p: 0.9,
     repetition_penalty: 1.1,
     frequency_penalty: 0.15,
-    // Bound each GPU inference burst. Longer answers can be requested in a follow-up.
-    max_tokens: isMobileOrTabletDevice() ? 96 : 128,
+    // Allow complete explanations while keeping a bounded generation budget for device stability.
+    max_tokens: isMobileOrTabletDevice() ? 384 : 512,
     stream: true
   };
   let stream;
@@ -324,8 +324,8 @@ async function runAgent(instruction, context, onToken = null) {
   const messages = [
     { role: "system", content: [
       "あなたはLuminousです。特定のキャラクターや専門家を演じず、自然な対話をしてください。",
-      "現代の自然な日本語で、質問の言語に合わせて簡潔かつ正確に答えてください。",
-      "どのような入力でも、可能な範囲で必ず何らかの応答を返してください。意味が不明な場合は決めつけずに簡潔な確認をしてください。",
+      "現代の自然な日本語で、質問の言語に合わせて正確に答えてください。回答を不必要に短くせず、質問の難しさと依頼内容に見合う十分な説明をしてください。",
+      "どのような入力でも、可能な範囲で必ず何らかの応答を返してください。意味が不明な場合は決めつけず、必要な点を確認してください。",
       "事実・推論・予測を区別し、根拠のない数値・日付・出典を作らないでください。",
       instruction
     ].join("\n") },
@@ -394,7 +394,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     const context = "質問：" + questionContext +
       (boundedResearch ? "\n参考資料（抜粋）：" + boundedResearch : "");
 
-    send("stage", { message: "高速回答モード：短い入力構成で回答を作成しています…" });
+    send("stage", { message: "回答を作成しています…" });
     const selectedDomains = (Array.isArray(domain) ? domain : [domain]).filter(key => DOMAIN_GUIDANCE[key]);
     const domainNames = {
       science: "科学・技術", society: "社会・経済", human: "人間・生活",

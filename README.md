@@ -377,3 +377,8 @@ The GitHub Pages interface uses the Luminous name and provides a local-first cha
 - Search queries are sent to the selected public providers, while model inference and knowledge storage stay in the browser. The browser interface does not require an account, a paid API key, or an AI inference server.
 
 Project data, conversation history, and edited answers are local to the browser profile. They are not synchronized between devices. The local model remains small and has limited reasoning capacity compared with hosted frontier models. The interface should present that limitation honestly.
+
+
+## Answer length policy (2026-12-22)
+
+The browser model no longer instructs itself to prefer terse answers. It should choose a level of detail appropriate to the question, explaining steps, assumptions, evidence, and caveats when useful. The generation budget is 384 tokens on mobile/tablet and 512 tokens on desktop. This is a maximum generation budget, not a guarantee that every answer will use it; the compact model and its 1,024-token context window still limit complex or lengthy responses. Device-side inference speed and stability may vary.
