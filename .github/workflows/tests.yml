@@ -9,10 +9,13 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  browser-static-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -20,6 +23,47 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check browser JavaScript syntax and HTML references
+        run: |
+          node --check local-ai-worker.js
+          python - <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b([^>]*)>(.*?)</script\\s*>", html, re.I | re.S)
+          inline_scripts = [(attrs, source) for attrs, source in scripts if source.strip()]
+          for index, (_, source) in enumerate(inline_scripts, start=1):
+              with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as file:
+                  file.write(source)
+                  file.flush()
+                  subprocess.run(["node", "--check", file.name], check=True)
+
+          ids = re.findall(r"\\bid=[\\\"']([^\\\"']+)[\\\"']", html)
+          duplicates = sorted(value for value, count in Counter(ids).items() if count > 1)
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+
+          declared = set(ids)
+          referenced = set(re.findall(r"getElementById\\([\\\"']([^\\\"']+)[\\\"']\\)", "\\n".join(source for _, source in inline_scripts)))
+          missing = sorted(referenced - declared)
+          if missing:
+              raise SystemExit("Missing HTML IDs referenced by JavaScript: " + ", ".join(missing))
+
+          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, and {len(referenced)} static ID references.")
+          PY
+      - name: Validate web manifest JSON
+        run: python -m json.tool manifest.webmanifest > /dev/null
+
+  python-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -30,22 +74,5 @@ jobs:
         run: python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"
       - name: Install project and test dependencies
         run: python -m pip install --disable-pip-version-check -e ".[dev]"
-      - name: Check browser JavaScript syntax
-        run: |
-          node --check local-ai-worker.js
-          python - <<'PY'
-          from pathlib import Path
-          import re, subprocess, tempfile
-          html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, re.I | re.S)
-          for index, (attrs, source) in enumerate(scripts):
-              if not source.strip():
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as file:
-                  file.write(source)
-                  file.flush()
-                  subprocess.run(["node", "--check", file.name], check=True)
-          print(f"Validated {sum(bool(source.strip()) for _, source in scripts)} inline script(s).")
-          PY
       - name: Run tests
         run: python -m pytest -q
