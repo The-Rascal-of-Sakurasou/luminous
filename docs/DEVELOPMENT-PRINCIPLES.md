@@ -45,6 +45,7 @@ Do not sacrifice answer reliability for superficial complexity or decorative fea
 - Keep confidence proportional to evidence quality; do not attach fabricated numerical confidence scores.
 - Treat speed, factual accuracy, and usability as core product requirements; benchmark all three against ChatGPT, Gemini, and Claude without claiming superiority before comparative tests.
 - Translation must use DeepL where configured; call the DeepL API only through a secure server-side proxy, never expose its authentication key in browser code.
+- Use an AI proofreading service only when it supports the target language and can be called without disproportionate latency, downloads, memory use, or privacy exposure. Preserve the author’s meaning; do not silently change factual claims, names, figures, or uncertainty. If a reliable low-cost proofreader is unavailable, do not pretend that proofreading occurred.
 - Explain important limitations, counterarguments, and conditions that could change the conclusion.
 - Route each question to one or more of five domains: science & technology, society & economy, human life, learning & work, and creativity & hobbies.
 - For cross-disciplinary questions, select only the relevant domains (up to three) and combine their criteria without forcing unrelated expertise.
