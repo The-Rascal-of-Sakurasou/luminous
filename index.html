@@ -1553,12 +1553,12 @@ async function render(){
   let researchLength=0;
   for(const item of evidenceResearch.slice(0,8)){
    const record={...item,evidenceText:item.evidenceText.trim().slice(0,420)};
-   const block="["+String(researchForAI.length+1)+"] "+record.title+"\\n情報源: "+record.source+" / "+record.kind+"\\n公開・更新日: "+(record.date||"確認できず")+"\\n本文抜粋: "+record.evidenceText+"\\n出典URL: "+record.url;
+   const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n本文抜粋: "+record.evidenceText+"\n出典URL: "+record.url;
    if(researchLength+block.length+2>2600)continue;
    researchForAI.push(record);
    researchLength+=block.length+2;
   }
-  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n情報源: "+item.source+" / "+item.kind+"\\n公開・更新日: "+(item.date||"確認できず")+"\\n本文抜粋: "+item.evidenceText+"\\n出典URL: "+item.url).join("\\n\\n");
+  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-3):[];
   const activeProjectId=existing?.projectId||currentProjectId;
