@@ -1844,10 +1844,9 @@ function handleWorkerMessage(event){
   localMessage("処理に失敗しました: "+message);
   if(data.operation==="init"){
    initStarted=false;
-   localWorker?.terminate();
-   localWorker=null;
+   localWorkerBlocked=true;
    setLocalReady(false);
-   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
   }
   stageCallback=null;
   deltaCallback=null;
@@ -1870,10 +1869,9 @@ function startLocalWorker(){
   localMessage("ローカルAIエラー: "+message);
   failPendingAnalysis(new Error(message));
   initStarted=false;
-  worker.terminate();
-  localWorker=null;
+  localWorkerBlocked=true;
   setLocalReady(false);
-  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
  });
  return worker;
 }
