@@ -1786,7 +1786,6 @@ function handleWorkerMessage(event){
  }
  if(data.type==="ready"){
   initStarted=false;
-  initRecoveryCount=0;
   setLocalReady(true);
   const startup=typeof data.initMs==="number"?" ／ 起動 "+(data.initMs/1000).toFixed(2)+"秒":"";
   const runtime=typeof data.runtimeImportMs==="number"?"（AIランタイム "+(data.runtimeImportMs/1000).toFixed(2)+"秒":"";
@@ -1873,7 +1872,6 @@ function startLocalWorker(){
 }
 
 let initStarted=false;
-let initRecoveryCount=0;
 function failPendingAnalysis(error){
  const pending=pendingAnalysis;
  if(!pending)return;
