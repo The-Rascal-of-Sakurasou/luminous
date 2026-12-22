@@ -139,8 +139,13 @@ jobs:
           if fallback_start < 0 or fallback_end < 0:
               raise SystemExit("Universal fallback response handler is missing.")
           fallback_handler = app_script[fallback_start:fallback_end]
+          analysis_start = app_script.find("function analyzeInputWithoutAI(question)")
+          analysis_end = app_script.find("\nfunction showFallbackAnswer(question", analysis_start)
+          if analysis_start < 0 or analysis_end < 0:
+              raise SystemExit("Detailed non-AI input analysis is missing.")
+          analysis_handler = app_script[analysis_start:analysis_end]
           for phrase in ["AIによる回答を生成できませんでした。", "入力内容の整理", "重要語句の候補", "解析上の限界", "AIモデルによる推論なし"]:
-              if phrase not in fallback_handler:
+              if phrase not in fallback_handler + analysis_handler:
                   raise SystemExit("Fallback response contract is incomplete: " + phrase)
 
           knowledge_start = worker.find("const DOMAIN_KNOWLEDGE = {")
