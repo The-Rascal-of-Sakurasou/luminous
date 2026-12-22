@@ -53,7 +53,27 @@ jobs:
           if missing:
               raise SystemExit("Missing HTML IDs referenced by JavaScript: " + ", ".join(missing))
 
-          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, and {len(referenced)} static ID references.")
+          worker = Path("local-ai-worker.js").read_text(encoding="utf-8")
+          page_module = next(source for attrs, source in scripts if 'type="module"' in attrs)
+          required_worker_guards = [
+              "async function releaseEngineAfterRuntimeFailure()",
+              "failedEngine.unload()",
+              "cleanupCompleted: cleanup.completed",
+              "runtimeInvalidated: true",
+          ]
+          missing_worker_guards = [guard for guard in required_worker_guards if guard not in worker]
+          required_page_guards = [
+              "data.cleanupCompleted===false",
+              "data.runtimeInvalidated===true",
+          ]
+          missing_page_guards = [guard for guard in required_page_guards if guard not in page_module]
+          if missing_worker_guards or missing_page_guards:
+              raise SystemExit(
+                  "GPU recovery regression guards missing: "
+                  + ", ".join(missing_worker_guards + missing_page_guards)
+              )
+
+          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, and GPU cleanup/recovery guards.")
           PY
       - name: Validate web manifest JSON
         run: python -m json.tool manifest.webmanifest > /dev/null
