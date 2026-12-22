@@ -1540,25 +1540,25 @@ async function render(){
   // A failed research source is isolated; the local answer can still proceed.
   await searchPublicInformation({question:q,automatic:true});
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
-  const sourcePriority=["OpenAlex","Crossref","Wikipedia","Europe PMC","GDELTニュース検索","Wikidata","Open Library","Internet Archive"];
+  // Prioritize sources that provide descriptive text or an abstract. Metadata-only search hits are excluded.
+  const sourcePriority=["OpenAlex","Europe PMC","Wikipedia","Wikidata","Open Library","Internet Archive"];
   const balancedResearch=[];
   for(const source of sourcePriority){
    const matches=selectedResearch.filter(item=>item.source===source);
-   const limit=source==="OpenAlex"||source==="Crossref"?4:source==="Wikipedia"||source==="GDELTニュース検索"?3:2;
+   const limit=source==="OpenAlex"||source==="Europe PMC"?3:2;
    balancedResearch.push(...matches.slice(0,limit));
   }
-  // Only pass sources with actual descriptive text or an abstract. Bibliographic-only metadata is not evidence.
   const evidenceResearch=balancedResearch.filter(item=>typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=50);
   const researchForAI=[];
   let researchLength=0;
-  for(const item of evidenceResearch.slice(0,18)){
-   const record={...item,evidenceText:item.evidenceText.trim().slice(0,650)};
-   const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n本文抜粋: "+record.evidenceText+"\n出典URL: "+record.url;
-   if(researchLength+block.length+2>4200)continue;
+  for(const item of evidenceResearch.slice(0,8)){
+   const record={...item,evidenceText:item.evidenceText.trim().slice(0,420)};
+   const block="["+String(researchForAI.length+1)+"] "+record.title+"\\n情報源: "+record.source+" / "+record.kind+"\\n公開・更新日: "+(record.date||"確認できず")+"\\n本文抜粋: "+record.evidenceText+"\\n出典URL: "+record.url;
+   if(researchLength+block.length+2>2600)continue;
    researchForAI.push(record);
    researchLength+=block.length+2;
   }
-  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
+  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\\n情報源: "+item.source+" / "+item.kind+"\\n公開・更新日: "+(item.date||"確認できず")+"\\n本文抜粋: "+item.evidenceText+"\\n出典URL: "+item.url).join("\\n\\n");
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-3):[];
   const activeProjectId=existing?.projectId||currentProjectId;
