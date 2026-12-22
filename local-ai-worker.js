@@ -35,8 +35,8 @@ async function initialize() {
       // Try both adapter preferences. A browser may be unable to expose its
       // high-performance adapter while its lower-power adapter remains usable.
       const adapterAttempts = [
-        { powerPreference: "high-performance", label: "高性能GPU" },
-        { powerPreference: "low-power", label: "省電力GPU" }
+        { powerPreference: "low-power", label: "省電力GPU" },
+        { powerPreference: "high-performance", label: "高性能GPU" }
       ];
       for (let attempt = 0; attempt < adapterAttempts.length && !adapter; attempt++) {
         const option = adapterAttempts[attempt];
@@ -116,8 +116,9 @@ async function initialize() {
               });
             }
           }, {
-            // Smaller KV cache reduces GPU memory use and the chance of device loss.
-            context_window_size: 3072
+            // Conservative limits for integrated-GPU laptops: a smaller KV cache
+            // reduces shared-memory pressure during inference.
+            context_window_size: 2048
           });
           if (!candidate?.chat?.completions?.create) {
             throw new Error("モデルの推論APIを利用できません。");
@@ -263,7 +264,8 @@ async function generateAnswer(messages, onToken = null) {
     top_p: 0.9,
     repetition_penalty: 1.1,
     frequency_penalty: 0.15,
-    max_tokens: messages.reduce((n, m) => n + String(m.content || "").length, 0) > 3000 ? 192 : 180,
+    // Bound each GPU inference burst. Longer answers can be requested in a follow-up.
+    max_tokens: 128,
     stream: true
   });
   let answer = "";
