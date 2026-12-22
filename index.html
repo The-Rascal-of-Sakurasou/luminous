@@ -1261,6 +1261,9 @@ textarea{overflow-wrap:anywhere}
 </div>
 <script>
 const $=s=>document.querySelector(s);
+// Initialize shared research state before registering any UI event handlers.
+let webResearchItems=[];
+let researchSearchVersion=0;
 // Register the primary send action before the rest of the application initializes.
 // This prevents unrelated optional UI initialization from leaving Send inert.
 document.addEventListener("click",event=>{
@@ -1505,7 +1508,6 @@ $("#saveKnowledge").addEventListener("click",saveVerifiedKnowledge);
 $("#clearKnowledge").addEventListener("click",()=>{if(!confirm("端末内に蓄積した知識をすべて削除しますか？"))return;localStorage.removeItem(KNOWLEDGE_KEY);renderKnowledge();$("#knowledgeStatus").textContent="蓄積した知識を削除しました。"});
 renderKnowledge();
 
-let webResearchItems=[];
 function updateSearchLinks(){
  const q=$("#question")?.value.trim()||"";
  const encoded=encodeURIComponent(q);
@@ -1707,7 +1709,6 @@ async function searchPublicInformation(options={}){
  }catch(error){if(thisSearch===researchSearchVersion)status.textContent="検索できませんでした。"+(error?.message||"ネットワークまたはブラウザーの接続制限を確認してください。")}
  finally{if(thisSearch===researchSearchVersion){button.disabled=false;button.textContent="複数ソースを検索"}}
 }
-let researchSearchVersion=0;
 function invalidateResearchResults(){
  researchSearchVersion++;
  const button=$("#searchWeb");if(button){button.disabled=false;button.textContent="複数ソースを検索"}
