@@ -1152,6 +1152,7 @@ textarea{overflow-wrap:anywhere}
  .actions{grid-template-columns:1fr}
 }
 
+#followupCard{display:none!important}
 /* Internal capabilities: keep them out of the user-facing workspace. */
 #webResearch,#deeplPanel,#knowledgePanel{display:none!important}
 </style></head>
@@ -1248,12 +1249,9 @@ textarea{overflow-wrap:anywhere}
         <textarea id="artifactText" aria-label="回答の編集内容"></textarea>
         <div class="artifact-editor-actions"><button class="primary" id="saveArtifact">変更を保存</button><button class="secondary" id="cancelArtifact">キャンセル</button></div>
       </section>
-      <div class="actions"><button class="secondary" id="editAnswer">回答を編集</button><button class="secondary" id="copyReport">会話をコピー</button><button class="secondary" id="downloadReport">会話を保存</button><button class="secondary" id="reset">新しいチャット</button></div>
+      <div class="actions"><button class="secondary" id="copyAnswer" type="button">回答をコピー</button><button class="secondary" id="regenerateAnswer" type="button">回答を再生成</button><button class="secondary" id="editAnswer" type="button">回答を編集</button><button class="secondary" id="downloadReport" type="button">会話を保存</button><button class="secondary" id="copyReport" type="button">会話をコピー</button><button class="secondary" id="reset" type="button">新しいチャット</button></div>
     </div>
-    <section class="followup-card" id="followupCard" hidden>
-      <textarea id="followupQuestion" rows="2" placeholder="続けて質問する…（Enterで送信、Shift+Enterで改行）" aria-label="続けて質問する"></textarea>
-      <button class="primary" id="sendFollowup">送信　↑</button>
-    </section>
+    <section class="followup-card" id="followupCard" hidden aria-hidden="true"></section>
   </section>
 
   
@@ -1968,18 +1966,28 @@ document.addEventListener("click",event=>{
   if(button.id==="searchWeb"){searchPublicInformation({force:true}).catch(showAppError);return}
   if(button.classList.contains("active")){window.scrollTo({top:0,behavior:"smooth"});return}
   if(button.id==="newSession"||button.id==="reset"){reset();return}
+  if(button.id==="copyAnswer"){
+   const item=readHistory().find(entry=>entry.id===currentConversationId);
+   const latest=[...(item?.turns||[])].reverse().find(turn=>turn.role==="assistant");
+   const text=String(latest?.content||$("#final")?.textContent||"");
+   if(!text.trim())throw new Error("コピーする回答がありません。");
+   const fallback=()=>{const area=document.createElement("textarea");area.value=text;area.setAttribute("readonly","");area.style.cssText="position:fixed;left:-9999px;top:0";document.body.append(area);area.select();let ok=false;try{ok=document.execCommand("copy")}catch{}area.remove();button.textContent=ok?"コピーしました":"コピーできませんでした"};
+   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>button.textContent="コピーしました").catch(fallback);else fallback();
+   return;
+  }
   if(button.dataset.copyTurnIndex!==undefined){
    const item=readHistory().find(entry=>entry.id===currentConversationId),turn=item?.turns?.[Number(button.dataset.copyTurnIndex)];if(!turn)return;
    const text=turn.content||"";
    const fallback=()=>{const area=document.createElement("textarea");area.value=text;area.setAttribute("readonly","");area.style.cssText="position:fixed;left:-9999px;top:0";document.body.append(area);area.select();let ok=false;try{ok=document.execCommand("copy")}catch{}area.remove();button.textContent=ok?"コピー済み":"コピー不可"};
    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>button.textContent="コピー済み").catch(fallback);else fallback();return;
   }
-  if(button.dataset.regenerateTurnIndex!==undefined){
-   const item=readHistory().find(entry=>entry.id===currentConversationId),index=Number(button.dataset.regenerateTurnIndex);
+  if(button.id==="regenerateAnswer"||button.dataset.regenerateTurnIndex!==undefined){
+   const item=readHistory().find(entry=>entry.id===currentConversationId);
+   const index=button.id==="regenerateAnswer"?(item?.turns||[]).map(turn=>turn.role).lastIndexOf("assistant"):Number(button.dataset.regenerateTurnIndex);
    const assistant=item?.turns?.[index],user=item?.turns?.[index-1];
-   if(!item||assistant?.role!=="assistant"||user?.role!=="user")return;
+   if(!item||assistant?.role!=="assistant"||user?.role!=="user")throw new Error("再生成する質問が見つかりません。");
    const question=user.content;item.turns=item.turns.slice(0,index-1);item.updatedAt=Date.now();saveHistory(item);
-   $("#question").value=question;render().catch(showAppError);return;
+   $("#question").value=question;$("#question").focus();render().catch(showAppError);return;
   }
   if(button.id==="editAnswer"){
    const item=readHistory().find(x=>x.id===currentConversationId);if(!item)return;
