@@ -1678,19 +1678,19 @@ function showFallbackAnswer(question,reason=""){
  if(short){
   lines.push("短い入力だけでは意図を判断できません。知りたいことや希望する作業を続けて入力してください。");
  }else if(sources.length){
-  lines.push("現在、端末内AIの回答生成は安全対策のため停止しています。代わりに、検索で取得できた参考情報を示します。これらは自動検証済みの回答ではありません。");
+  lines.push("現在、クラウドAIへの接続が完了していないため、AIによる回答生成は利用できません。代わりに、検索で取得できた参考情報を示します。これらは自動検証済みの回答ではありません。");
   sources.forEach((item,i)=>lines.push((i+1)+". "+item.title+(item.snippet?"\n"+item.snippet:"")+"\n"+item.url));
   lines.push("検索結果だけで結論を確定せず、リンク先の原資料を確認してください。");
  }else{
-  lines.push("現在、端末内AIの回答生成は安全対策のため停止しています。入力は受け付けましたが、内容の解析や正確な回答はまだ実行できません。");
-  lines.push("AI機能が復旧するまでは、質問の意図を確認したり、検索機能で資料を探したりできます。");
+  lines.push("現在、クラウドAIへの接続が完了していないため、AIによる回答生成は利用できません。入力は受け付けましたが、内容の解析や正確な回答はまだ実行できません。");
+  lines.push("クラウドAIの接続が完了するまでは、検索機能で参考資料を探すことができます。");
  }
  if(reason)lines.push("\n処理状況："+String(reason).slice(0,180));
  const answer=lines.join("\n\n");
  $("#empty").style.display="none";$("#result").classList.add("show");
  $("#problem").textContent="入力："+q+"\n状態：安全な代替応答";
  $("#expertViews").innerHTML='<article class="expert-card"><b>Luminous</b><p style="white-space:pre-wrap">'+escapeHTML(answer)+'</p></article>';
- $("#critique").textContent="端末内AIによる推論は実行していません。検索情報がある場合も、原資料の確認や独立した事実検証は未実施です。";
+ $("#critique").textContent="AIモデルによる推論は実行していません。検索情報がある場合も、原資料の確認や独立した事実検証は未実施です。";
  $("#synthesis").hidden=true;$("#final").textContent=answer;$("#final").style.whiteSpace="pre-wrap";
  $("#limits").textContent="これはAIモデルによる回答ではなく、入力を受け付けるための代替応答です。";
  renderAnswerSources(sources);
