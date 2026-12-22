@@ -192,7 +192,8 @@ The repository root now includes `index.html`, the GitHub Pages entry point for 
 
 - Responsive workspace UI for general problem-solving and conversation history
 - One local-model answer per request, with bounded recent-turn context
-- Domain guidance for business, education, finance, science, space, creative work, and daily tasks
+- Five specialist domains: science & technology, society & economy, human life, learning & work, and creativity & hobbies
+- Automatic selection of up to three relevant domains for cross-disciplinary questions
 - Optional public-source discovery with selected source snippets and a reference list
 
 ### Implementation status
@@ -223,11 +224,11 @@ The browser UI stores up to 40 recent analysis prompts and their generated proto
 ```python
 from luminous.council import analyze, format_report
 
-report = analyze("月面基地の電力システムを検討したい", domain="auto")
+report = analyze("半導体企業への投資を技術と経済の両面から評価したい", domain="auto")
 print(format_report(report))
 ```
 
-The report contains seven role-based reviews (logic, quantitative checks, evidence, red-team critique, risk, synthesis, and a domain review), shared requirements, unresolved questions, and next verification steps. `CouncilReport.to_dict()` provides a JSON-serializable structure.
+The report contains six shared review roles (logic, quantitative checks, evidence, red-team critique, risk, and synthesis), plus one domain-specific review for each of up to three selected domains. The five domains are science & technology, society & economy, human life, learning & work, and creativity & hobbies. Legacy domain names are mapped to their new categories for compatibility. `CouncilReport.to_dict()` provides a JSON-serializable structure.
 
 **Important:** these are deterministic checklists, not independent AI agents or model-generated findings. No web research, live data, or expert validation is performed. The engine is an orchestration and reporting foundation; model adapters and evidence retrieval must be added and evaluated separately.
 ## Evidence provenance and claim review
