@@ -1,7 +1,10 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-gpu-lifecycle-39";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-safety-pause-40";
+// Defense in depth: the worker itself refuses all model initialization and
+// inference while the system-level freeze investigation is unresolved.
+const LOCAL_INFERENCE_DISABLED = true;
 const MODEL_CONFIG = {
   f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
   f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
@@ -411,6 +414,14 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
 
 self.addEventListener("message", event => {
   const data = event.data || {};
+  if (LOCAL_INFERENCE_DISABLED) {
+    send("error", {
+      operation: data.type === "init" ? "init" : "analyze",
+      safetyPaused: true,
+      message: "安全対策のため端末内AIを停止しています。GPUを使う処理は実行されません。"
+    });
+    return;
+  }
   if (data.type === "init") {
     initialize();
   } else if (data.type === "analyze") {
