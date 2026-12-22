@@ -1365,7 +1365,7 @@ function renderConversation(item){
   if(!turn||!["user","assistant"].includes(turn.role)||typeof turn.content!=="string")return;
   const turnIndex=turns.length-visibleTurns.length+visibleIndex;
   const row=document.createElement("article");row.className="chat-turn "+turn.role;
-  const role=document.createElement("div");role.className="chat-role";role.textContent=turn.role==="user"?"あなた":"Luminous";
+  const role=document.createElement("div");role.className="chat-role";role.textContent=turn.role==="user"?"あなた":(item?.model==="fallback"?"状態通知":"Luminous");
   const bubble=document.createElement("div");bubble.className="chat-bubble";bubble.textContent=turn.content;
   row.append(role,bubble);
   if(turn.role==="assistant"&&turnIndex===turns.length-1){
@@ -1726,18 +1726,15 @@ function showFallbackAnswer(question,reason=""){
  const q=String(question||"").trim();
  const short=q.length<3;
  const sources=webResearchItems.filter(item=>item&&typeof item.title==="string").slice(0,3);
- const lines=["入力を受け取りました。"];
- if(short){
-  lines.push("短い入力だけでは意図を判断できません。知りたいことや希望する作業を続けて入力してください。");
- }else if(sources.length){
-  lines.push("現在、クラウドAIへの接続が完了していないため、AIによる回答生成は利用できません。代わりに、検索で取得できた参考情報を示します。これらは自動検証済みの回答ではありません。");
-  sources.forEach((item,i)=>lines.push((i+1)+". "+item.title+(item.snippet?"\n"+item.snippet:"")+"\n"+item.url));
-  lines.push("検索結果だけで結論を確定せず、リンク先の原資料を確認してください。");
- }else{
-  lines.push("現在、クラウドAIへの接続が完了していないため、AIによる回答生成は利用できません。入力は受け付けましたが、内容の解析や正確な回答はまだ実行できません。");
-  lines.push("クラウドAIの接続が完了するまでは、検索機能で参考資料を探すことができます。");
+ const lines=["AIによる回答はまだ生成されていません。","質問の入力と会話履歴への保存は完了しました。"];
+ if(short)lines.push("入力が短いため、質問の意図を特定できません。具体的な質問や希望する作業を入力してください。");
+ if(sources.length){
+  lines.push("参考資料として検索結果を取得しました。以下は検索結果であり、Luminousが内容を分析・検証した回答ではありません。");
+  sources.forEach((item,i)=>lines.push((i+1)+". "+item.title+(item.snippet?"\\n"+item.snippet:"")+"\\n"+item.url));
+  lines.push("結論を判断する前に、リンク先の原資料を確認してください。");
  }
- if(reason)lines.push("\n処理状況："+String(reason).slice(0,180));
+ lines.push("現在は端末内AIが安全対策のため停止中で、クラウドAIも未接続です。そのため質問内容の解析・回答生成・事実確認は実行できません。");
+ if(reason)lines.push("\\n接続・処理状態："+String(reason).slice(0,180));
  const answer=lines.join("\n\n");
  $("#empty").style.display="none";$("#result").classList.add("show");
  $("#problem").textContent="入力："+q+"\n状態：安全な代替応答";
@@ -1752,7 +1749,7 @@ function showFallbackAnswer(question,reason=""){
   const existing=readHistory().find(item=>item.id===currentConversationId);
   const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:answer,createdAt:now}].slice(-40);
   saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:existing?.domain||"human",projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\n"+turn.content).join("\n\n"),analysis:answer,critique:"安全対策による代替応答。モデル推論なし。",synthesis:answer,model:"fallback",notice:"モデル推論は停止中です。",sources:sources.map(item=>({title:item.title,source:item.source,kind:item.kind,date:item.date,url:item.url}))});
-  currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
+  currentConversationId=id;renderHistory();renderConversation({turns,model:"fallback"});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
  }catch(error){console.warn("代替応答の履歴保存に失敗",error)}
 }
 
