@@ -139,7 +139,7 @@ jobs:
           required_answer_contract = [
               "特定のキャラクターや専門家を演じず", "現代の自然な日本語で", "回答を不必要に短くせず",
               "どのような入力でも、可能な範囲で必ず何らかの応答を返してください",
-              "意味が不明な場合は決めつけずに簡潔な確認をしてください",
+              "意味が不明な場合は決めつけず、必要な点を確認してください",
           ]
           missing_answer_contract = [item for item in required_answer_contract if item not in worker]
           if missing_answer_contract:
