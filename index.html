@@ -1700,7 +1700,7 @@ function showFallbackAnswer(question,reason=""){
  }catch(error){console.warn("代替応答の履歴保存に失敗",error)}
 }
 async function render(){
- if(window.localAIInferencePaused!==true&&analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
+ if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("メッセージを入力してください。");$("#question").reportValidity();$("#question").focus();return}
  $("#question").setCustomValidity("");
@@ -1714,10 +1714,6 @@ async function render(){
   finally{analysisInProgress=false;button.disabled=false;button.textContent=original;if(followupButton)followupButton.disabled=false}
   return;
  }
- if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
- const q=$("#question").value.trim();
- if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}
- $("#question").setCustomValidity("");
  // Start model initialization alongside public-source retrieval. The first question
  // should not require a separate preparation click, and both tasks can overlap.
  $("#prepareLocalAI")?.click();
