@@ -1,10 +1,9 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-audit-35";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-audit-36";
 const MODEL_CANDIDATES = [
-  // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
-  { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
+  // Keep one compact model to avoid unused fallback configurations and duplicate model downloads.
   { f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 0.5B（高速優先）" }
 ];
 let MODEL_ID = "";
@@ -14,7 +13,7 @@ let busy = false;
 let analysisQueue = Promise.resolve();
 const send = (type, payload = {}) => self.postMessage({ type, ...payload });
 
-async function initialize(silentFailure = false, forceCompact = false) {
+async function initialize() {
   const initializationStartedAt = performance.now();
   if (engine) {
     send("ready", { model: MODEL_ID, build: WORKER_BUILD, initMs: 0, cachedInWorker: true });
@@ -90,10 +89,7 @@ async function initialize(silentFailure = false, forceCompact = false) {
       // Reserve the 1.5B model for devices reporting unusually ample memory and CPU capacity.
       // Use the compact model by default. Reported hardware hints cannot reveal
       // currently free RAM or GPU memory, so they are not safe model selectors.
-      const candidates = [MODEL_CANDIDATES[1]];
-      if (forceCompact) {
-        send("progress", { message: "GPU障害からの復旧中です。軽量モデルで再起動しています…" });
-      }
+      const candidates = [MODEL_CANDIDATES[0]];
       let lastError = null;
       for (let i = 0; i < candidates.length; i++) {
         const choice = candidates[i];
@@ -151,12 +147,10 @@ async function initialize(silentFailure = false, forceCompact = false) {
       throw lastError || new Error("利用可能なローカルモデルを読み込めませんでした。");
     } catch (error) {
       engine = null;
-      if (!silentFailure) {
-        send("error", {
-          operation: "init",
-          message: error instanceof Error ? error.message : String(error)
-        });
-      }
+      send("error", {
+        operation: "init",
+        message: error instanceof Error ? error.message : String(error)
+      });
     } finally {
       initPromise = null;
     }
@@ -388,7 +382,7 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
 self.addEventListener("message", event => {
   const data = event.data || {};
   if (data.type === "init") {
-    initialize(false, data.forceCompact === true);
+    initialize();
   } else if (data.type === "analyze") {
     if (typeof data.question !== "string" || !data.question.trim()) {
       send("error", { operation: "analyze", message: "質問が空です。" });
