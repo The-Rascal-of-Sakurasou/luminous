@@ -2105,13 +2105,13 @@ function postPendingAnalysis(){
   failPendingAnalysis(error);
  }
 }
-const LOCAL_INFERENCE_SAFETY_PAUSE = true;
+const LOCAL_INFERENCE_SAFETY_PAUSE = false;
 window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;
 function prepareLocalAI(){
  if(LOCAL_INFERENCE_SAFETY_PAUSE){
   initStarted=false;
-  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="ローカルAI一時停止中";}
-  localMessage("安全対策のため、端末内GPUを使うAI推論を一時停止しています。PC全体のフリーズ原因を調査中です。");
+  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="AIを準備する";}
+  localMessage("端末内AIの準備は停止中です。準備ボタンまたは質問送信後に、小型モデルを手動操作で開始できます。");
   setLocalReady(false);
   return;
  }
@@ -2146,13 +2146,12 @@ function prepareLocalAI(){
  }
 }
 prepareButton?.addEventListener("click",prepareLocalAI);
-// Safety pause is intentionally fail-closed: do not warm up, retry, create a
-// Worker, or request a WebGPU adapter automatically while the device freeze is
-// under investigation.
+// Do not warm up the model automatically. GPU setup starts only after a user
+// submits a question or presses the preparation control.
 if(LOCAL_INFERENCE_SAFETY_PAUSE){
  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="ローカルAI一時停止中";}
  setLocalReady(false);
- localMessage("安全対策のため端末内AIを停止しています。GPUを使うモデル準備・回答生成は実行されません。");
+ localMessage("端末内AIは未準備です。準備ボタンを押したときだけ、小型モデルの準備を開始します。");
 }else{
  if(prepareButton)prepareButton.disabled=false;
  localMessage("端末内AIは未準備です。準備ボタンから手動で開始できます。");
@@ -2160,7 +2159,7 @@ if(LOCAL_INFERENCE_SAFETY_PAUSE){
 
  window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
  if(LOCAL_INFERENCE_SAFETY_PAUSE){
-  reject(new Error("安全対策のため端末内AIを一時停止しています。GPUを使用する回答生成は再開していません。"));
+  reject(new Error("端末内AIは未準備です。準備ボタンを押してから再度質問してください。"));
   return;
  }
  if(pendingAnalysis){reject(new Error("別の分析を実行中です。"));return;}
