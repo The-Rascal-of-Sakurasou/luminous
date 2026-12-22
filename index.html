@@ -2230,7 +2230,7 @@ function handleWorkerMessage(event){
    setLocalReady(false);
    stageCallback=null;deltaCallback=null;
    if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
-   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ページ再読み込み後に準備";}
    localMessage(message);
    return;
   }
@@ -2241,7 +2241,7 @@ function handleWorkerMessage(event){
    initStarted=false;
    localWorkerBlocked=true;
    setLocalReady(false);
-   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ページ再読み込み後に準備";}
   }
   stageCallback=null;
   deltaCallback=null;
@@ -2266,7 +2266,7 @@ function startLocalWorker(){
   initStarted=false;
   localWorkerBlocked=true;
   setLocalReady(false);
-  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ページ再読み込み後に準備";}
  });
  return worker;
 }
@@ -2340,7 +2340,7 @@ function prepareLocalAI(){
    localWorker=null;
   }
   setLocalReady(false);
-  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent=localWorkerBlocked?"ブラウザー再起動後に準備":"もう一度準備する";}
+  if(prepareButton){prepareButton.disabled=false;prepareButton.textContent=localWorkerBlocked?"ページ再読み込み後に準備":"もう一度準備する";}
   localMessage("AIワーカーを起動できませんでした: "+(error?.message||String(error)));
   failPendingAnalysis(error);
  }
