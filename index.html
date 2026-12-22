@@ -1549,16 +1549,16 @@ async function render(){
   const balancedResearch=[];
   for(const source of sourcePriority){
    const matches=selectedResearch.filter(item=>item.source===source);
-   const limit=source==="OpenAlex"||source==="Europe PMC"?3:2;
+   const limit=source==="OpenAlex"||source==="Europe PMC"?2:1;
    balancedResearch.push(...matches.slice(0,limit));
   }
   const evidenceResearch=balancedResearch.filter(item=>typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=50);
   const researchForAI=[];
   let researchLength=0;
-  for(const item of evidenceResearch.slice(0,8)){
-   const record={...item,evidenceText:item.evidenceText.trim().slice(0,420)};
+  for(const item of evidenceResearch.slice(0,6)){
+   const record={...item,evidenceText:item.evidenceText.trim().slice(0,380)};
    const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n本文抜粋: "+record.evidenceText+"\n出典URL: "+record.url;
-   if(researchLength+block.length+2>700)continue;
+   if(researchLength+block.length+2>1800)continue;
    researchForAI.push(record);
    researchLength+=block.length+2;
   }
