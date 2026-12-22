@@ -1684,6 +1684,14 @@ if(prepareButton)prepareButton.disabled=false;
  }else{
   window.setTimeout(scheduleLocalAIWarmup,1200);
  }
+ // If the first warmup failed because the page was offline, retry automatically
+ // when connectivity returns. Do not interrupt an active initialization.
+ window.addEventListener("online",()=>{
+  if(!localReady&&!initStarted){
+   localMessage("オンラインに戻りました。端末内AIの準備を再試行しています…");
+   prepareLocalAI();
+  }
+ });
 
  window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
  if(pendingAnalysis){reject(new Error("別の分析を実行中です。"));return;}
