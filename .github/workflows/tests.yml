@@ -53,9 +53,8 @@ jobs:
           declared = set(ids)
           all_script = "\n".join(source for _, source in inline_scripts)
           referenced = set(re.findall(r"""getElementById\(["']([^"']+)["']\)""", all_script))
-          # prepareLocalAI is intentionally absent from the visible page while
-          # local GPU inference is paused. The module keeps a null-safe optional
-          # reference so it can be removed without creating a runtime failure.
+          # The preparation control is user-triggered; the emergency pause switch
+          # remains available but is disabled during normal operation.
           missing = sorted((referenced - declared) - {"prepareLocalAI"})
           if missing:
               raise SystemExit("Missing HTML IDs referenced by JavaScript: " + ", ".join(missing))
@@ -90,6 +89,10 @@ jobs:
               raise SystemExit("Mobile output-token limits must remain in place.")
           if "const isIPadOS =" not in worker or "const isMobile = isMobileOrTabletDevice();" not in worker or "return /Android|iPhone|iPad|iPod/i.test(userAgent) || isIPadOS;" not in worker:
               raise SystemExit("iPadOS desktop-mode detection and mobile inference profile are required.")
+          if "if (memoryGb > 0 && memoryGb < 4)" not in worker:
+              raise SystemExit("The low-memory resource-risk guard must remain.")
+          if "hardwareConcurrency" in worker or "!memoryGb || memoryGb < 8" in worker or "!/Windows NT|Macintosh|Linux/i.test(userAgent)" in worker:
+              raise SystemExit("Unreliable CPU, unknown-memory, and user-agent gates must not block model startup.")
 
           required_worker_guards = [
               "async function releaseEngineAfterRuntimeFailure()",
