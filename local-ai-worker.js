@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-evidence-discipline-45";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-domain-knowledge-46";
 // Defense in depth: the worker itself refuses all model initialization and
 // inference while the system-level freeze investigation is unresolved.
 const LOCAL_INFERENCE_DISABLED = true;
@@ -317,6 +317,36 @@ const DOMAIN_GUIDANCE = {
   creative: "創作・趣味：アニメ・ゲーム・映画・音楽・芸術・デザイン・物語・企画を扱います。依頼された作風・制約・目的を優先し、主観的な好みを客観的事実として扱わないでください。"
 };
 
+// Compact, curated starter knowledge for each specialist. These are stable
+// concepts and reasoning frameworks, not a substitute for current sources.
+const DOMAIN_KNOWLEDGE = {
+  science: [
+    "科学的方法：問いを定義→先行研究を確認→反証可能な仮説→測定可能な予測→対照条件を含む検証→不確実性と限界を報告。",
+    "定量確認：SI単位・次元・桁・有効数字・境界条件を確認。相関は因果を意味しない。再現性、サンプル数、測定誤差、代替仮説を点検。",
+    "工学・計算機：要求仕様→制約→設計→小さな実装→テスト→計測→改善。計算量とメモリ量、故障時の安全側動作、セキュリティを評価。"
+  ].join("\n"),
+  society: [
+    "経済の基本：希少性、機会費用、限界効用、需要・供給、インセンティブ、外部性を使って仕組みを説明。名目値と実質値、ストックとフローを区別。",
+    "マクロ指標：GDP、物価、雇用、金利、為替は定義・対象期間・改定を確認。単一指標だけで景気や政策効果を断定しない。",
+    "制度・金融：法律や制度は国・地域・施行日で変わるため一次資料を確認。投資の見通しはシナリオとリスクを分け、利益を保証しない。"
+  ].join("\n"),
+  human: [
+    "人間理解：個人差と状況要因を考慮し、観察事実・本人の説明・解釈を分ける。心理学の理論や集団平均を個人へそのまま当てはめない。",
+    "健康情報：一般的な知識と個別の診断・治療を区別。年齢、既往歴、症状、緊急性などが不明なら断定せず、信頼できる医療情報と専門家の判断を優先。",
+    "生活改善：目標を小さく具体化し、環境調整・休息・継続可能性を重視。単一の習慣や方法を万人に最適と決めつけない。"
+  ].join("\n"),
+  learning: [
+    "学習設計：想起練習、間隔を空けた復習、例題と自力演習、誤答分析を組み合わせる。読むだけの再読より、理解を自分の言葉で説明できるか確認。",
+    "問題解決：目的・既知情報・未知情報・制約を整理→小さな手順に分解→途中結果を検証→結論を単位や条件とともに確認。",
+    "文章・仕事：読者と目的を定義し、結論→根拠→具体例→注意点で構成。依頼の条件、事実確認、版管理、チェックリストを活用。"
+  ].join("\n"),
+  creative: [
+    "企画設計：目的、対象者、伝えたい体験、制約、評価基準を先に定義。独自性と分かりやすさの両方を検討。",
+    "物語：人物の目的・動機・障害・選択・結果をつなぎ、因果関係と伏線の回収を確認。設定説明だけで進行を止めない。",
+    "視覚表現：階層、余白、コントラスト、整列、一貫性、可読性を確認。色や装飾は意味とアクセシビリティを損なわない範囲で使う。"
+  ].join("\n")
+};
+
 async function analyze(question, domain, researchContext = "", recoveryAttempt = false) {
   if (!engine) {
     send("error", { operation: "analyze", message: "AIモデルがまだ準備されていません。" });
@@ -342,9 +372,15 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     const domainGuidance = selectedDomains.length
       ? selectedDomains.map(key => DOMAIN_GUIDANCE[key]).join("\n")
       : "質問の内容に応じて適切な専門領域の知識を用いてください。";
+    // Inject only relevant starter knowledge; cap it to protect context size and latency.
+    const domainKnowledge = selectedDomains.length
+      ? selectedDomains.map(key => DOMAIN_KNOWLEDGE[key]).filter(Boolean).join("\n").slice(0, 1050)
+      : "";
     const instruction = [
       "適用する専門領域：" + (selectedDomains.join("・") || "自動選択") + "。必要な領域を横断して考え、無関係な専門知識を無理に混ぜないでください。",
       domainGuidance,
+      domainKnowledge ? "事前搭載の専門知識（安定した基礎概念。最新事実の根拠ではない）:\n" + domainKnowledge : "",
+      "事前知識は考え方の補助として使い、時点依存の数値・制度・製品仕様を最新情報として扱わないでください。",
       "質問に直接答え、最初の文で結論を示してください。",
       "比較は比較軸と条件を明確にし、唯一の最適解を断定できない場合は条件付きで結論を示してください。",
       "事実・推論・予測・意見・未確認を分け、根拠不足や不明点は明示してください。",
