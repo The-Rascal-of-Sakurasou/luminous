@@ -102,7 +102,23 @@ async function initialize() {
       });
       if (!candidate?.chat?.completions?.create) {
         if (typeof candidate?.unload === "function") {
-          try { await candidate.unload(); } catch {}
+          let cleanupTimer;
+          try {
+            await Promise.race([
+              Promise.resolve().then(() => candidate.unload()),
+              new Promise((_, reject) => {
+                cleanupTimer = setTimeout(
+                  () => reject(new Error("初期化途中のGPUリソース解放がタイムアウトしました。")),
+                  5000
+                );
+              })
+            ]);
+          } catch {
+            // The worker remains alive and initialization is latched below.
+            // Do not start another GPU context if cleanup cannot be confirmed.
+          } finally {
+            if (cleanupTimer) clearTimeout(cleanupTimer);
+          }
         }
         throw new Error("モデルの推論APIを利用できません。安全のため同じセッション内で再初期化しません。");
       }
