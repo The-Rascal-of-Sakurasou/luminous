@@ -2189,7 +2189,7 @@ function postPendingAnalysis(){
   failPendingAnalysis(error);
  }
 }
-const LOCAL_INFERENCE_SAFETY_PAUSE = true;
+const LOCAL_INFERENCE_SAFETY_PAUSE = false;
 window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;
 function prepareLocalAI(){
  if(LOCAL_INFERENCE_SAFETY_PAUSE){
@@ -2233,12 +2233,12 @@ prepareButton?.addEventListener("click",prepareLocalAI);
 // Do not warm up the model automatically. GPU setup starts only after a user
 // submits a question or presses the preparation control.
 if(LOCAL_INFERENCE_SAFETY_PAUSE){
- if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="ローカルAI一時停止中";}
+ if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="AIを準備する";}
  setLocalReady(false);
  localMessage("端末内AIは未準備です。準備ボタンを押したときだけ、小型モデルの準備を開始します。");
 }else{
  if(prepareButton)prepareButton.disabled=false;
- localMessage("端末内AIは安全対策のため停止中です。クラウドAI接続を準備しています。");
+ localMessage("端末内AIは未準備です。「AIを準備する」を押すと小型モデルを起動します。");
 }
 
  window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
