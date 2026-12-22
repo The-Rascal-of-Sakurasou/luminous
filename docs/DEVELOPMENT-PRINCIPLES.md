@@ -62,8 +62,8 @@ Do not sacrifice answer reliability for superficial complexity or decorative fea
 - Give users controls for automatic research, source category, and a bounded light/standard request budget.
 - Distinguish full search-result APIs from instant-answer/summary APIs; never claim that a summary endpoint returns a complete search-results page.
 - Do not scrape or proxy search-engine result pages in the static browser app when access rights, CORS, or provider terms do not permit it.
-- Never auto-promote generated answers or unverified retrieved passages into persistent knowledge.
-- Persistent knowledge must require explicit user review, source links, and bounded storage; retrieve only a small number of relevant entries and allow deletion.
+- Never auto-promote generated answers into persistent factual knowledge. Automatically retain only bounded source-backed excerpts with provenance, access dates, and freshness/consistency assessments; clearly label unverified records.
+- Knowledge accumulation must not require manual user entry. Store only source-backed excerpts, cap storage, deduplicate URLs, and retrieve only a small number of relevant records. Automated checks may classify traceability, freshness, and cross-source textual overlap, but must never equate these signals with truth or source independence.
 - Describe user-confirmed memory as reviewed input, not guaranteed truth or model-weight training.
 - Do not embed private API keys or secrets in GitHub Pages client-side code.
 - Make network failures isolated and recoverable; failure of a research source should not silently become evidence.
