@@ -36,6 +36,11 @@ Do not sacrifice answer reliability for superficial complexity or decorative fea
 - Prefer primary sources, official documentation, public statistics, and peer-reviewed research where appropriate.
 - Distinguish source metadata and search snippets from evidence in the source text.
 - Cite only sources that directly support the associated claim.
+- Treat search-result titles, metadata, and abstracts as limited evidence; never imply that an abstract represents the full paper.
+- Report whether a claim has one source, multiple publishers, or no source, without treating publisher diversity as proof of independence.
+- Do not call a claim verified merely because a URL is present; check the relevant passage and its context.
+- When evidence is missing, conflicting, undated, or stale, state the limitation instead of filling gaps with plausible-sounding detail.
+- Keep confidence proportional to evidence quality; do not attach fabricated numerical confidence scores.
 - Explain important limitations, counterarguments, and conditions that could change the conclusion.
 - Route each question to one or more of five domains: science & technology, society & economy, human life, learning & work, and creativity & hobbies.
 - For cross-disciplinary questions, select only the relevant domains (up to three) and combine their criteria without forcing unrelated expertise.
