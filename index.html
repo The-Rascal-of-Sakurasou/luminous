@@ -1954,7 +1954,16 @@ function postPendingAnalysis(){
   failPendingAnalysis(error);
  }
 }
+const LOCAL_INFERENCE_SAFETY_PAUSE = true;
 function prepareLocalAI(){
+ if(LOCAL_INFERENCE_SAFETY_PAUSE){
+  initStarted=false;
+  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="ローカルAI一時停止中";}
+  localMessage("安全対策のため、端末内GPUを使うAI推論を一時停止しています。PC全体のフリーズ原因を調査中です。");
+  setLocalReady(false);
+  return;
+ }
+
  if(!initStarted && !localReady)initRecoveryCount=0;
  if(localReady){localMessage("AIモデルは準備済みです。このページを開いている間はそのまま利用できます。");return;}
  if(initStarted){localMessage("端末内AIを準備中です。完了までお待ちください。");return;}
@@ -2008,6 +2017,10 @@ if(prepareButton)prepareButton.disabled=false;
  });
 
  window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
+ if(LOCAL_INFERENCE_SAFETY_PAUSE){
+  reject(new Error("安全対策のため端末内AIを一時停止しています。GPUを使用する回答生成は再開していません。"));
+  return;
+ }
  if(pendingAnalysis){reject(new Error("別の分析を実行中です。"));return;}
  if(!window.isSecureContext){reject(new Error("安全なHTTPS接続が必要です。"));return;}
  if(!navigator.gpu){reject(new Error("このブラウザーまたは端末ではWebGPUを利用できません。"));return;}
