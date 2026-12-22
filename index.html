@@ -1518,6 +1518,28 @@ function readKnowledge(){
    return {item,score:hits/Math.max(1,Math.min(query.size,terms.size))};
   }).filter(x=>x.score>=0.12&&x.score*Math.max(1,Math.min(query.size,knowledgeTerms(x.item.text).size))>=2).sort((a,b)=>b.score-a.score).slice(0,2).map(x=>x.item);
  }
+ function findRelevantConversationMemory(question,currentId){
+  const query=topicTerms(question);
+  if(query.size<2)return [];
+  const matches=[];
+  for(const conversation of readHistory()){
+   if(!conversation||conversation.id===currentId||!Array.isArray(conversation.turns))continue;
+   for(const turn of conversation.turns){
+    if(!turn||turn.role!=="user"||typeof turn.content!=="string")continue;
+    const content=turn.content.trim();
+    if(content.length<18||content.length>1200)continue;
+    const terms=topicTerms(content);let hits=0;
+    for(const term of query)if(terms.has(term))hits++;
+    const denominator=Math.max(1,Math.min(query.size,terms.size));
+    const score=hits/denominator;
+    if(hits>=2&&score>=0.18)matches.push({content,score,createdAt:turn.createdAt||conversation.updatedAt||conversation.createdAt||0});
+   }
+  }
+  matches.sort((a,b)=>b.score-a.score||b.createdAt-a.createdAt);
+  const selected=[];
+  for(const item of matches){if(selected.some(old=>old.content===item.content))continue;selected.push(item);if(selected.length===2)break;}
+  return selected;
+ }
  function assessKnowledgeRecord(record,allRecords){
   const terms=knowledgeTerms(record.text);
   const related=allRecords.some(other=>{
@@ -2008,7 +2030,9 @@ async function renderCloudAI(q){
  const knowledgeContext=rememberedKnowledge.length?"過去に自動蓄積した参考資料（真偽の保証ではない）：\n"+rememberedKnowledge.slice(0,4).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+String(item.text||"").slice(0,220)+"\n出典："+item.source+" "+item.url).join("\n\n"):"";
  const domains=detectDomains(q,$("#domain").value);
  const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
- const context=[projectContext,topicState.shifted?"今回から話題が切り替わりました。以前の話題の前提を持ち込まず独立して回答してください。":"",previousContext,knowledgeContext].filter(Boolean).join("\n\n").slice(0,1800);
+ const rememberedConversations=findRelevantConversationMemory(q,id);
+ const conversationMemoryContext=rememberedConversations.length?"過去の会話から関連するユーザー発言（本人の過去の記述であり、一般事実として検証済みではありません）：\n"+rememberedConversations.map((item,i)=>"["+String(i+1)+"] "+item.content.slice(0,180)).join("\n"):"";
+ const context=[projectContext,topicState.shifted?"今回から話題が切り替わりました。以前の話題の前提を持ち込まず独立して回答してください。":"",previousContext,conversationMemoryContext,knowledgeContext].filter(Boolean).join("\n\n").slice(0,1800);
  const data=await requestCloudAI({question:q,domains:formatDomains(domains),context,research});
  const answer=data.answer.trim();
  const critique="この回答は単一のAIモデルによる生成です。独立した複数モデルによる検証は行っていません。検索資料は参考情報であり、真偽や最新性を自動保証するものではありません。重要な事実・数値は出典の原資料で確認してください。";
@@ -2096,7 +2120,9 @@ async function render(){
   const topicBoundaryContext=topicState.shifted?"今回から話題が切り替わりました。以前の話題の前提・固有名詞・条件を持ち込まず、今回の質問を独立して理解してください。":"";
   const rememberedKnowledge=findRelevantKnowledge(q);
   const knowledgeContext=rememberedKnowledge.length?"過去に自動蓄積した資料抜粋（自動評価："+rememberedKnowledge.map(item=>item.assessment).join("／")+"。真偽の保証ではない）：\n"+rememberedKnowledge.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+item.text.slice(0,260)+"\n出典："+item.source+" "+item.url).join("\n\n"):"";
-  const conversationContext=[projectContext,topicBoundaryContext,previousContext,knowledgeContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n");
+  const rememberedConversations=findRelevantConversationMemory(q,id);
+  const conversationMemoryContext=rememberedConversations.length?"過去の会話から関連するユーザー発言（本人の過去の記述であり、一般事実として検証済みではありません）：\n"+rememberedConversations.map((item,i)=>"["+String(i+1)+"] "+item.content.slice(0,180)).join("\n"):"";
+  const conversationContext=[projectContext,topicBoundaryContext,previousContext,conversationMemoryContext,knowledgeContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n").slice(0,1800);
   const d=detectDomains(q,$("#domain").value);
   const data=await window.runLocalAIAnalysis(conversationContext,d,(stage)=>{button.textContent=stage},(delta,restart=false)=>{if(restart){$("#empty").textContent="";return;}$("#empty").style.display="block";if($("#empty").textContent==="この端末のAIモデルが回答を生成しています…")$("#empty").textContent="";$("#empty").textContent+=delta},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
