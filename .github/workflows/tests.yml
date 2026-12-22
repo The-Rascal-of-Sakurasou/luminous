@@ -66,13 +66,28 @@ jobs:
               "failedEngine.unload()",
               "cleanupCompleted: cleanup.completed",
               "runtimeInvalidated: true",
+              "let initializationFailed = false;",
+              "if (initializationFailed)",
+              "initializationFailed = true;",
+              'navigator.gpu.requestAdapter({ powerPreference: "low-power" })',
+              "const candidateId = useF16 ? choice.f16 : choice.f32;",
+          ]
+          forbidden_worker_retry_logic = [
+              "adapterAttempts",
+              "candidateIds",
+              "互換性を優先したGPU構成で再試行しています",
+              "別のGPU設定で再試行しています",
           ]
           missing_worker_guards = [guard for guard in required_worker_guards if guard not in worker]
+          unsafe_worker_retry_logic = [guard for guard in forbidden_worker_retry_logic if guard in worker]
           required_page_guards = [
               'if(data.type==="recover")',
               "data.runtimeInvalidated===true",
               "このセッションではGPUを再初期化しません",
               "ブラウザーを完全に終了してから再起動してください",
+              "let localWorkerBlocked=false;",
+              "if(data.cleanupCompleted===true)",
+              "if(localWorkerBlocked)throw new Error",
           ]
           missing_page_guards = [guard for guard in required_page_guards if guard not in page_module]
           forbidden_page_retry_logic = [
@@ -81,10 +96,10 @@ jobs:
               "GPUを安全に再初期化しています",
           ]
           unsafe_retry_logic = [guard for guard in forbidden_page_retry_logic if guard in page_module]
-          if missing_worker_guards or missing_page_guards or unsafe_retry_logic:
+          if missing_worker_guards or missing_page_guards or unsafe_worker_retry_logic or unsafe_retry_logic:
               raise SystemExit(
                   "GPU safety regression checks failed: "
-                  + ", ".join(missing_worker_guards + missing_page_guards + unsafe_retry_logic)
+                  + ", ".join(missing_worker_guards + missing_page_guards + unsafe_worker_retry_logic + unsafe_retry_logic)
               )
 
           print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, GPU cleanup guards, and fail-closed recovery policy.")
