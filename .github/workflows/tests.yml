@@ -48,7 +48,7 @@ jobs:
               raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
 
           declared = set(ids)
-          referenced = set(re.findall(r"getElementById\\(['\"])([^'\"]+)\\1\\)", "\n".join(source for _, source in inline_scripts)))
+          referenced = set(re.findall(r"""getElementById\(["']([^"']+)["']\)""", "\n".join(source for _, source in inline_scripts)))
           missing = sorted(referenced - declared)
           if missing:
               raise SystemExit("Missing HTML IDs referenced by JavaScript: " + ", ".join(missing))
