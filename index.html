@@ -1737,6 +1737,11 @@ async function requestCloudAI(payload){
  }finally{clearTimeout(timeout)}
 }
 async function renderCloudAI(q){
+ // Fail immediately while the account owner has not deployed/configured the Worker.
+ // Do not start slow public-source searches when no AI endpoint exists.
+ if(!String(window.LUMINOUS_CLOUD_AI_ENDPOINT||"").trim()){
+  throw new Error("クラウドAIは未接続です。Cloudflare Workerのデプロイと接続設定が完了するまで、回答生成は利用できません。");
+ }
  if(q.length>=3){
   try{await searchPublicInformation({question:q,automatic:true})}
   catch(error){console.warn("公開情報検索をスキップ",error)}
