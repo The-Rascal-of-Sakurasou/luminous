@@ -1,10 +1,6 @@
 const CACHE_NAME = "luminous-shell-v93";
 const RUNTIME_CACHE = "luminous-runtime-v1";
 
-// Start navigation network work while the service worker is activating.
-self.addEventListener("activate", event => {
-  event.waitUntil(self.registration.navigationPreload?.enable().catch(() => undefined));
-});
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./local-ai-worker.js"];
 
 self.addEventListener("install", event => {
@@ -15,13 +11,16 @@ self.addEventListener("install", event => {
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-        keys
-          .filter(key => key.startsWith("luminous-shell-") && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      ))
-  );
+  event.waitUntil((async () => {
+    await self.registration.navigationPreload?.enable().catch(() => undefined);
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter(key => key.startsWith("luminous-shell-") && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+    );
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", event => {
