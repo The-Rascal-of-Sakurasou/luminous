@@ -2,6 +2,13 @@
 
 日本語を扱える小規模な言語モデルを、基礎から研究・実装するためのプロジェクトです。
 
+## 製品方針
+
+- 一般的で自然な対話スタイルを採用し、特定の人格・キャラクターを押し付けない。
+- 空でない入力には可能な範囲で必ず応答する。意図が不明な場合は、決めつけずに受け取ったことを伝えて確認する。
+- 目標はChatGPT・Gemini・Claudeを超えること。使いやすさ・回答精度・速度を最優先し、比較試験なしに優位性を主張しない。
+- 翻訳エンジンはDeepLを使用する。DeepL APIキーはブラウザーに置かず、サーバー側プロキシ経由でのみ利用する。
+
 ## 現在の実装
 
 - UTF-8バイト単位の基礎トークナイザー（256トークン）
@@ -346,6 +353,7 @@ The GitHub Pages interface uses the Luminous name and provides a local-first cha
 - Follow-up messages reuse a bounded selection of recent turns as context for the on-device model.
 - Local projects group conversations and can store short project-level instructions that are included in the model context.
 - Answers can be edited and saved back into the current conversation.
+- The interface includes a DeepL translation panel. Without a configured secure backend endpoint it opens the official DeepL web translator; in-app API translation requires a separately deployed HTTPS proxy and a server-side DeepL API key.
 - Public-source discovery can be enabled or disabled, and its load can be set to light (up to 3 sources) or standard (up to 5 sources). Source category and search settings are stored in the browser.
 - Search integrations include DuckDuckGo Instant Answer summaries, Wikipedia, GDELT news, OpenAlex, Crossref, and optional biomedical/catalog sources. DuckDuckGo Instant Answer is not a full search-results API. Google, Bing, and Yahoo! JAPAN remain search-page links; direct result ingestion requires an appropriate provider API or a server-side integration.
 - A local knowledge base stores only items that the user manually registers after confirming two HTTPS sources on different domains. Relevant entries are selectively reused in later prompts; answers are never auto-saved as facts. This is a human-reviewed memory feature, not model-weight training or a guarantee that stored information is correct.
