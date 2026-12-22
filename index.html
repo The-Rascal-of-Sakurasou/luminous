@@ -1798,25 +1798,18 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="recover"){
-  // Fail closed after any GPU runtime failure. Do not create another WebGPU
-  // device in the same browser session, even if unload reports success.
+  // Any GPU runtime failure blocks reinitialization until the browser is restarted.
   const cleanupMessage=data.cleanupCompleted===false
    ?"GPUリソースの解放を確認できませんでした。ブラウザーを完全に終了してから再起動してください。"
    :"GPU異常を検出しました。安全のため、このセッションではGPUを再初期化しません。ブラウザーを完全に終了してから再起動してください。";
   localMessage(cleanupMessage+(data.cleanupMessage?" 詳細: "+data.cleanupMessage:""));
   failPendingAnalysis(new Error(cleanupMessage));
   stageCallback=null;deltaCallback=null;initStarted=false;
+  localWorkerBlocked=true;
   if(data.cleanupCompleted===true){
-   if(data.cleanupCompleted===true){
-    const failedWorker=localWorker;
-    localWorker=null;
-    failedWorker?.terminate();
-   }else{
-    localWorkerBlocked=true;
-   }
-  }else{
-   // Keep the worker alive while its failed GPU engine may still be unloading.
-   localWorkerBlocked=true;
+   const failedWorker=localWorker;
+   localWorker=null;
+   failedWorker?.terminate();
   }
   setLocalReady(false);
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
@@ -1833,9 +1826,12 @@ function handleWorkerMessage(event){
   const message=data.message||"ローカルAIでエラーが発生しました。";
   if(data.runtimeInvalidated===true){
    initStarted=false;
-   const failedWorker=localWorker;
-   localWorker=null;
-   failedWorker?.terminate();
+   localWorkerBlocked=true;
+   if(data.cleanupCompleted===true){
+    const failedWorker=localWorker;
+    localWorker=null;
+    failedWorker?.terminate();
+   }
    setLocalReady(false);
    stageCallback=null;deltaCallback=null;
    if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
