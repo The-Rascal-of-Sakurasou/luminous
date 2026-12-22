@@ -1242,6 +1242,17 @@ textarea{overflow-wrap:anywhere}
 </div>
 <script>
 const $=s=>document.querySelector(s);
+// Register the primary send action before the rest of the application initializes.
+// This prevents unrelated optional UI initialization from leaving Send inert.
+document.addEventListener("click",event=>{
+ const target=event.target;
+ const button=target&&typeof target.closest==="function"?target.closest("#analyze"):null;
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ try{Promise.resolve(render()).catch(error=>showAppError(error))}
+ catch(error){showAppError(error)}
+},true);
 // Set this to the deployed Cloudflare Worker URL after the account owner deploys it.
 window.LUMINOUS_CLOUD_AI_ENDPOINT = "";
 const names={science:"科学・技術",society:"社会・経済",human:"人間・生活",learning:"学習・仕事",creative:"創作・趣味",business:"学習・仕事",study:"学習・仕事",finance:"社会・経済",space:"科学・技術",daily:"人間・生活"};
