@@ -1798,6 +1798,15 @@ function handleWorkerMessage(event){
   return;
  }
  if(data.type==="recover"){
+  if(data.cleanupCompleted===false){
+   const message="旧GPUリソースを安全に解放できませんでした。別のGPU環境を重ねて起動せず、ブラウザーを完全に終了してから再起動してください。";
+   localMessage(message);
+   failPendingAnalysis(new Error(message));
+   stageCallback=null;deltaCallback=null;initStarted=false;
+   localWorker?.terminate();localWorker=null;setLocalReady(false);
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
+   return;
+  }
   if(!pendingAnalysis||pendingAnalysis.recoveryCount>=1){
    const message="GPUの自動復旧を1回試しましたが、端末側で再初期化できませんでした。ほかのGPU利用アプリを閉じ、ページを再読み込みしてからAIモデルを準備してください。";
    localMessage(message);
@@ -1831,7 +1840,7 @@ function handleWorkerMessage(event){
     if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="もう一度準備する";}
     localMessage(message);
    }
-  },3500);
+  },5000);
   return;
  }
  if(data.type==="result"){
@@ -1843,6 +1852,18 @@ function handleWorkerMessage(event){
  }
  if(data.type==="error"){
   const message=data.message||"ローカルAIでエラーが発生しました。";
+  if(data.runtimeInvalidated===true){
+   initStarted=false;
+   const failedWorker=localWorker;
+   localWorker=null;
+   failedWorker?.terminate();
+   setLocalReady(false);
+   stageCallback=null;deltaCallback=null;
+   if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
+   localMessage(message);
+   return;
+  }
   if(data.operation==="init" && initRecoveryCount<1){
    initRecoveryCount++;
    initStarted=true;
