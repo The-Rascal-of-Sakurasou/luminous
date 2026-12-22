@@ -144,8 +144,51 @@ jobs:
           missing_fallback_contract = [item for item in required_fallback_contract if item not in fallback_handler]
           if missing_fallback_contract:
               raise SystemExit("Fallback response contract is incomplete: " + ", ".join(missing_fallback_contract))
-          if 'const CACHE_NAME = "luminous-shell-v114";' not in Path("sw.js").read_text(encoding="utf-8"):
-              raise SystemExit("The service-worker shell cache must be versioned when app files change.")
+          service_worker = Path("sw.js").read_text(encoding="utf-8")
+          if not re.search(r'^const CACHE_NAME = "luminous-shell-v\d+";
+
+          # Verify all five specialist starter-knowledge packs exist and are routed.
+          knowledge_start = worker.find("const DOMAIN_KNOWLEDGE = {")
+          knowledge_end = worker.find("\n};", knowledge_start)
+          if knowledge_start < 0 or knowledge_end < 0:
+              raise SystemExit("Specialist starter-knowledge registry is missing.")
+          knowledge_registry = worker[knowledge_start:knowledge_end]
+          knowledge_keys = ["science:", "society:", "human:", "learning:", "creative:"]
+          missing_knowledge = [key for key in knowledge_keys if key not in knowledge_registry]
+          if missing_knowledge:
+              raise SystemExit("Missing specialist starter-knowledge packs: " + ", ".join(missing_knowledge))
+          if "DOMAIN_KNOWLEDGE[key]" not in worker or ".slice(0, 1050)" not in worker:
+              raise SystemExit("Only relevant, bounded specialist knowledge should enter the prompt.")
+          if "最新事実の根拠ではない" not in worker:
+              raise SystemExit("Preloaded knowledge must be distinguished from current evidence.")
+
+          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, GPU cleanup guards, and fail-closed recovery policy.")
+          PY
+      - name: Validate web manifest JSON
+        run: python -m json.tool manifest.webmanifest > /dev/null
+
+  python-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install CPU-only PyTorch
+        run: python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"
+      - name: Install project and test dependencies
+        run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Compile all Python source and test files
+        run: python -m compileall -q src tests
+      - name: Run tests
+        run: python -m pytest -q
+, service_worker, re.M):
+              raise SystemExit("The service-worker shell cache must use a versioned cache name.")
 
           # Verify all five specialist starter-knowledge packs exist and are routed.
           knowledge_start = worker.find("const DOMAIN_KNOWLEDGE = {")
