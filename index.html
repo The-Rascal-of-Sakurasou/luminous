@@ -1336,6 +1336,31 @@ function renderProjects(){
  if(editor)editor.value=active?.instructions||"";
 }
 function readHistory(){try{const value=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.question==="string"&&typeof x.report==="string"):[]}catch{return []}}
+function topicTerms(value){
+ const text=String(value||"").normalize("NFKC").toLocaleLowerCase("ja");
+ const latin=text.match(/[a-z0-9][a-z0-9._-]{1,}/g)||[];
+ const japanese=text.match(/[一-龯々ぁ-んァ-ヶー]{2,}/g)||[];
+ const stop=new Set(["これ","それ","あれ","ここ","そこ","ため","こと","もの","よう","です","ます","する","した","して","ある","いる","なる","から","まで","について","として","など","また","今回","現在","現時点","ください","お願いします","教えて","知りたい","できる","できない","どう","何","どの","この","その","あの","自分","私","僕","それぞれ","具体的","詳しく","前回","先ほど","上記","場合","方法","必要","可能","情報","回答","質問"]);
+ return new Set([...latin,...japanese].filter(word=>word.length>1&&!stop.has(word)).slice(0,40));
+}
+function resolveConversationTopic(turns,question,now=Date.now()){
+ const previousUsers=(Array.isArray(turns)?turns:[]).filter(turn=>turn&&turn.role==="user"&&typeof turn.content==="string");
+ const latest=previousUsers[previousUsers.length-1];
+ const currentTopicId=latest?.topicId||"topic-legacy";
+ const text=String(question||"").trim();
+ const explicit=/話(題|を)?(が)?変わ|別件|別の話|全く別|まったく別|関係ない話|ところで|話はさておき|別の質問|別件ですが/.test(text);
+ const followup=/^(それ|その|この|では|じゃあ|なら|続き|さっき|先ほど|上記|具体的|詳しく|なぜ|どうして|何故|それで|つまり|ちなみに|お願いします|はい|いいえ|そうです|違います)/.test(text);
+ let shifted=explicit;
+ if(!shifted&&!followup&&text.length>=14&&latest.content.length>=12){
+  const currentTerms=topicTerms(text),priorTerms=new Set();
+  previousUsers.slice(-3).forEach(turn=>topicTerms(turn.content).forEach(term=>priorTerms.add(term)));
+  if(currentTerms.size>=2&&priorTerms.size>=2)shifted=[...currentTerms].every(term=>!priorTerms.has(term));
+ }
+ return {topicId:shifted?"topic-"+now:currentTopicId,shifted};
+}
+function turnsForCurrentTopic(turns,topicId){
+ return (Array.isArray(turns)?turns:[]).filter(turn=>turn&&["user","assistant"].includes(turn.role)&&(!turn.topicId?topicId==="topic-legacy":turn.topicId===topicId)).slice(-6);
+}
 function saveHistory(item){
  const items=readHistory();
  const index=items.findIndex(x=>x.id&&x.id===item.id);
@@ -1691,23 +1716,23 @@ async function searchPublicInformation(options={}){
  const addDuck=mode==="auto";
  const addWiki=mode==="auto"||mode==="encyclopedia";
  const addNews=mode==="auto";
- const addWikidata=mode==="encyclopedia";
- const addArchive=!light&&mode==="encyclopedia";
- const addBooks=!light&&mode==="encyclopedia";
- const addCrossref=mode==="academic"||mode==="biomedical"||(mode==="auto"&&!light);
- const addOpenAlex=mode==="auto"||mode==="academic"||mode==="biomedical";
+ const addWikidata=mode==="auto"||mode==="encyclopedia";
+ const addArchive=!light&&(mode==="auto"||mode==="encyclopedia");
+ const addBooks=!light&&(mode==="auto"||mode==="encyclopedia");
+ const addCrossref=mode==="academic"||mode==="biomedical";
+ const addOpenAlex=mode==="academic"||mode==="biomedical";
  const addEpmc=mode==="biomedical"||(mode==="auto"&&!light&&bioTerms.some(term=>q.includes(term)));
  const tasks=[];
  if(addDuck)tasks.push(["DuckDuckGo Instant Answer",()=>searchDuckDuckGoInstant(q)]);
  if(addWiki)tasks.push(["Wikipedia",()=>searchWikipedia(q)]);
  if(addNews)tasks.push(["GDELTニュース検索",()=>searchNews(q)]);
- if(addWikidata)tasks.push(["Wikidata",()=>searchWikidata(q)]);
- if(addArchive)tasks.push(["Internet Archive",()=>searchInternetArchive(q)]);
- if(addBooks)tasks.push(["Open Library",()=>searchOpenLibrary(q)]);
- if(addCrossref)tasks.push(["Crossref",()=>searchCrossref(q)]);
- if(addOpenAlex)tasks.push(["OpenAlex",()=>searchOpenAlex(q)]);
  if(addEpmc)tasks.push(["Europe PMC",()=>searchEuropePmc(q)]);
- const taskLimit=light?3:5;if(tasks.length>taskLimit)tasks.length=taskLimit;
+ if(addWikidata)tasks.push(["Wikidata",()=>searchWikidata(q)]);
+ if(addBooks)tasks.push(["Open Library",()=>searchOpenLibrary(q)]);
+ if(addArchive)tasks.push(["Internet Archive",()=>searchInternetArchive(q)]);
+ if(addOpenAlex)tasks.push(["OpenAlex",()=>searchOpenAlex(q)]);
+ if(addCrossref)tasks.push(["Crossref",()=>searchCrossref(q)]);
+ const taskLimit=light?4:6;if(tasks.length>taskLimit)tasks.length=taskLimit;
  try{
   const settled=await Promise.allSettled(tasks.map(async task=>{
    let timer;
@@ -1816,7 +1841,8 @@ function showFallbackAnswer(question,reason=""){
  try{
   const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
   const existing=readHistory().find(item=>item.id===currentConversationId);
-  const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now}].slice(-40);
+  const topicState=resolveConversationTopic(existing?.turns||[],q,now);
+  const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now,topicId:topicState.topicId,topicStart:topicState.shifted}].slice(-40);
   saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:existing?.domain||"human",projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n"),analysis:"",critique:"AIモデルによる推論なし。入力文の機械的整理のみ。",synthesis:"",model:"unavailable",notice:"AI回答の生成に失敗したため、入力内容の整理を表示しました。",sources:[]});
   currentConversationId=id;renderHistory();renderConversation({turns,model:"unavailable"});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
  }catch(error){console.warn("質問履歴の保存に失敗",error)}
@@ -1875,11 +1901,12 @@ async function renderCloudAI(q){
  }
  autoStoreResearchKnowledge(researchForAI,q);
  const existing=readHistory().find(item=>item.id===currentConversationId);
- const previousTurns=Array.isArray(existing?.turns)?existing.turns.filter(turn=>turn&&["user","assistant"].includes(turn.role)&&!(turn.role==="assistant"&&String(turn.content||"").startsWith("AIによる回答はまだ生成されていません。"))).slice(-12):[];
+ const topicState=resolveConversationTopic(existing?.turns||[],q,Date.now());
+ const previousTurns=turnsForCurrentTopic(existing?.turns||[],topicState.topicId).filter(turn=>!(turn.role==="assistant"&&String(turn.content||"").startsWith("AIによる回答はまだ生成されていません。")));
  const activeProjectId=existing?.projectId||currentProjectId;
  const project=readProjects().find(item=>item.id===activeProjectId);
  const projectContext=project?.instructions?.trim()?"プロジェクト共通指示：\n"+project.instructions.trim().slice(0,900):"";
- const previousContext=previousTurns.length?"同じ会話の直近の文脈です。保存済み履歴から再開した場合も、会話の続きとして扱ってください。過去のユーザー発言とAI回答を区別してください。\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-600)).join("\n"):"";
+ const previousContext=previousTurns.length?"同じ話題の直近の会話です。必要な文脈だけ引き継いでください。\\n"+previousTurns.slice(-4).map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-180)).join("\\n"):"";
  const rememberedKnowledge=findRelevantKnowledge(q);
  const knowledgeContext=rememberedKnowledge.length?"過去に自動蓄積した参考資料（真偽の保証ではない）：\n"+rememberedKnowledge.slice(0,4).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+String(item.text||"").slice(0,220)+"\n出典："+item.source+" "+item.url).join("\n\n"):"";
  const domains=detectDomains(q,$("#domain").value);
@@ -1897,7 +1924,7 @@ async function renderCloudAI(q){
  $("#limits").textContent="AI生成結果です。無料利用枠・通信状況・モデルの特性により利用できない場合があります。";
  renderAnswerSources(researchForAI);
  const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
- const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:answer,createdAt:now}].slice(-40);
+ const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now,topicId:topicState.topicId,topicStart:topicState.shifted},{role:"assistant",content:answer,createdAt:now,topicId:topicState.topicId}].slice(-40);
  const report=turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\n"+turn.content).join("\n\n");
  window.lastReport="課題："+q+"\n担当領域："+formatDomains(domains)+"\nモデル："+(data.model||"Cloudflare Workers AI")+"\n\n"+answer+"\n\n"+critique;
  try{
@@ -1941,11 +1968,11 @@ async function render(){
   await searchPublicInformation({question:q,automatic:true});
   const selectedResearch=webResearchItems.filter(item=>item.selected!==false);
   // Prioritize sources that provide descriptive text or an abstract. Metadata-only search hits are excluded.
-  const sourcePriority=["OpenAlex","Europe PMC","Crossref","DuckDuckGo Instant Answer","Wikipedia","Wikidata","Open Library","Internet Archive"];
+  const sourcePriority=["Wikipedia","DuckDuckGo Instant Answer","Wikidata","Open Library","Internet Archive","GDELTニュース検索","Europe PMC","OpenAlex","Crossref"];
   const balancedResearch=[];
   for(const source of sourcePriority){
    const matches=selectedResearch.filter(item=>item.source===source);
-   const limit=source==="OpenAlex"||source==="Europe PMC"?2:1;
+   const limit=1;
    balancedResearch.push(...matches.slice(0,limit));
   }
   const evidenceResearch=balancedResearch.filter(item=>typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=50);
@@ -1961,16 +1988,18 @@ async function render(){
   const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
   autoStoreResearchKnowledge(researchForAI,q);
   const existing=readHistory().find(item=>item.id===currentConversationId);
-  const previousTurns=Array.isArray(existing?.turns)?existing.turns.filter(turn=>turn&&["user","assistant"].includes(turn.role)&&!(turn.role==="assistant"&&String(turn.content||"").startsWith("AIによる回答はまだ生成されていません。"))).slice(-12):[];
+  const topicState=resolveConversationTopic(existing?.turns||[],q,Date.now());
+  const previousTurns=turnsForCurrentTopic(existing?.turns||[],topicState.topicId).filter(turn=>!(turn.role==="assistant"&&String(turn.content||"").startsWith("AIによる回答はまだ生成されていません。")));
   const activeProjectId=existing?.projectId||currentProjectId;
   const project=readProjects().find(item=>item.id===activeProjectId);
   const projectContext=project?.instructions?.trim()?"このプロジェクトの共通指示（ユーザーが設定）：\\n"+project.instructions.trim().slice(0,1200):"";
   const previousContext=previousTurns.length
-   ?"これまでの同じ会話の文脈です。過去の発言を踏まえ、今回の質問に直接回答してください。\\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-220)).join("\\n")
+   ?"同じ話題の直近の会話です。必要な内容だけ引き継いでください。\\n"+previousTurns.slice(-4).map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-110)).join("\\n")
    :"";
+  const topicBoundaryContext=topicState.shifted?"今回から話題が切り替わりました。以前の話題の前提・固有名詞・条件を持ち込まず、今回の質問を独立して理解してください。":"";
   const rememberedKnowledge=findRelevantKnowledge(q);
   const knowledgeContext=rememberedKnowledge.length?"過去に自動蓄積した資料抜粋（自動評価："+rememberedKnowledge.map(item=>item.assessment).join("／")+"。真偽の保証ではない）：\n"+rememberedKnowledge.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+item.text.slice(0,260)+"\n出典："+item.source+" "+item.url).join("\n\n"):"";
-  const conversationContext=[projectContext,previousContext,knowledgeContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n");
+  const conversationContext=[projectContext,topicBoundaryContext,previousContext,knowledgeContext,"今回のユーザーの質問："+q].filter(Boolean).join("\\n\\n");
   const d=detectDomains(q,$("#domain").value);
   const data=await window.runLocalAIAnalysis(conversationContext,d,(stage)=>{button.textContent=stage},(delta,restart=false)=>{if(restart){$("#empty").textContent="";return;}$("#empty").style.display="block";if($("#empty").textContent==="この端末のAIモデルが回答を生成しています…")$("#empty").textContent="";$("#empty").textContent+=delta},research);
   if(!data.analysis||!data.critique||!data.synthesis)throw new Error("ローカルAIから必要な分析結果が返されませんでした。");
@@ -1986,7 +2015,7 @@ async function render(){
   window.lastReport="課題："+q+"\n担当領域："+formatDomains(d)+"\nモデル："+data.model+"\n\n【AIの回答】\n"+data.analysis+"\n\n【検査内容と限界】\n"+data.critique+"\n\n【回答】\n"+data.synthesis+(research?"\n\n【分析に渡した参照資料】\n"+researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源："+item.source+"\n"+item.url).join("\n"):"")+"\n\n注意："+(data.notice||"AI生成結果です。");
   try{
    const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
-   const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:data.synthesis,createdAt:now}].slice(-40);
+   const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now,topicId:topicState.topicId,topicStart:topicState.shifted},{role:"assistant",content:data.synthesis,createdAt:now,topicId:topicState.topicId}].slice(-40);
    window.lastReport=turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n");
     saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:d,projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:window.lastReport,analysis:data.analysis,critique:data.critique,synthesis:data.synthesis,model:data.model,notice:data.notice||"",sources:researchForAI.map(item=>({title:item.title,source:item.source,kind:item.kind,date:item.date,url:item.url}))});
    currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
@@ -2315,7 +2344,7 @@ function handleWorkerMessage(event){
 function startLocalWorker(){
  if(localWorkerBlocked)throw new Error("GPUリソースの解放を確認できないため、このセッションではWorkerを再作成しません。このページを再読み込みしてから、もう一度AIを準備してください。");
  if(localWorker)return localWorker;
- const worker=new Worker(new URL("./local-ai-worker.js?build=luminous-local-ai-2026-12-22-answer-length-57",import.meta.url),{type:"module"});
+ const worker=new Worker(new URL("./local-ai-worker.js?build=luminous-local-ai-2026-12-22-topic-research-58",import.meta.url),{type:"module"});
  localWorker=worker;
  worker.addEventListener("message",event=>{
   if(localWorker!==worker)return;

@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-answer-length-57";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-topic-research-58";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -295,7 +295,7 @@ async function generateAnswer(messages, onToken = null) {
     if (!/Prompt tokens exceed context window size/i.test(reason)) throw error;
     // The bundled model artifact has a hard 1024-token context ceiling.
     // Retry once without long history, project notes, research excerpts, or domain packs.
-    const latestInput = String(messages[messages.length - 1]?.content || "").slice(-120);
+    const latestInput = String(messages[messages.length - 1]?.content || "").slice(-260);
     send("stage", { message: "入力が長いため、直近の質問だけに絞って再試行しています…" });
     stream = await engine.chat.completions.create({
       ...requestOptions,
@@ -389,8 +389,8 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     // Preserve the end of the conversation, where the current question is stored.
     // This prebuilt WebLLM artifact reports a 1024-token context ceiling.
     // Keep prompts compact and retry once with a minimal prompt if the runtime rejects one.
-    const questionContext = String(question).slice(-220);
-    const boundedResearch = String(researchContext || "").slice(0, 60);
+    const questionContext = String(question).slice(-420);
+    const boundedResearch = String(researchContext || "").slice(0, 240);
     const context = "質問：" + questionContext +
       (boundedResearch ? "\n参考資料（抜粋）：" + boundedResearch : "");
 

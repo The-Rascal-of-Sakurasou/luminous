@@ -382,3 +382,11 @@ Project data, conversation history, and edited answers are local to the browser 
 ## Answer length policy (2026-12-22)
 
 The browser model no longer instructs itself to prefer terse answers. It should choose a level of detail appropriate to the question, explaining steps, assumptions, evidence, and caveats when useful. The generation budget is 384 tokens on mobile/tablet and 512 tokens on desktop. This is a maximum generation budget, not a guarantee that every answer will use it; the compact model and its 1,024-token context window still limit complex or lengthy responses. Device-side inference speed and stability may vary.
+
+
+## Conversation topic handling and broader sources (2026-12-22)
+
+- A conversation keeps its saved turns when the user changes topics. The app marks a new topic boundary when the user explicitly signals a subject change or when a sufficiently long new question has no meaningful keyword overlap with recent user turns. Prior-topic turns remain visible in history but are excluded from the active model context; project-level instructions remain in force.
+- When reopening a saved conversation, the app resumes the latest topic rather than treating the entire history as one undifferentiated prompt. Topic detection is heuristic and can occasionally misclassify short or ambiguous messages.
+- Automatic public-information discovery prioritizes non-academic sources: Japanese Wikipedia, DuckDuckGo Instant Answer, GDELT news metadata, Wikidata, Open Library, and Internet Archive. Academic sources (Crossref, OpenAlex, and Europe PMC) remain available in academic/biomedical search modes. A returned news listing is metadata and is not treated as article-body evidence.
+- The local model receives a small excerpt from retrieved material and a compact recent conversation context. Its bundled context limit remains 1,024 tokens, so it cannot ingest a full long chat or full-length source documents. Search results are supporting material, not independently verified facts.
