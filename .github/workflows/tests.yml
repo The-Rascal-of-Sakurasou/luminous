@@ -83,8 +83,11 @@ jobs:
               raise SystemExit("The worker must retain its emergency disable guard before init/analyze dispatch.")
           if "scheduleLocalAIWarmup" in page_module or "requestIdleCallback(scheduleLocalAIWarmup" in page_module:
               raise SystemExit("Automatic local model warmup must remain disabled.")
-          if "context_window_size: isMobile ? 2048 : 3072" not in worker:
-              raise SystemExit("Mobile and desktop context windows must remain bounded.")
+          if "context_window_size: 1024" not in worker:
+              raise SystemExit("The model context must use the confirmed 1024-token limit.")
+          for prompt_guard in ["String(question).slice(-300)", "String(researchContext || \"\").slice(0, 80)", "Math.floor(100 / selectedDomains.length)", "luminous-local-ai-2026-12-22-prompt-budget-54"]:
+              if prompt_guard not in worker:
+                  raise SystemExit("The compact prompt budget is incomplete: " + prompt_guard)
           if "max_tokens: isMobileOrTabletDevice() ? 96 : 128" not in worker:
               raise SystemExit("Mobile output-token limits must remain in place.")
           if "const isIPadOS =" not in worker or "const isMobile = isMobileOrTabletDevice();" not in worker or "return /Android|iPhone|iPad|iPod/i.test(userAgent) || isIPadOS;" not in worker:
