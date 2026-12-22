@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-safety-pause-42";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-specialist-routing-43";
 // Defense in depth: the worker itself refuses all model initialization and
 // inference while the system-level freeze investigation is unresolved.
 const LOCAL_INFERENCE_DISABLED = true;
@@ -302,13 +302,11 @@ async function runAgent(instruction, context, onToken = null) {
 }
 
 const DOMAIN_GUIDANCE = {
-  business: "仕事・経営：顧客課題、需要の検証、競争環境、収益構造、実行可能性を分けて評価してください。市場規模の推計と実際に獲得できる売上を混同せず、仮定を明示してください。",
-  study: "勉強・教育：学習者が理解できる順序で説明し、必要なら前提知識・途中式・具体例を示してください。答えだけでなく、理解を確認できる要点も示してください。",
-  finance: "投資・金融：事実、仮定、予測を厳密に分離してください。価格・業績・為替・金利など時点依存の情報は資料の日付を確認し、リターンを保証せず、上昇要因だけでなく下落要因・反対シナリオ・評価上の不確実性も示してください。個別の売買を断定しないでください。",
-  science: "科学・研究：確立した知見、仮説、未検証の説明を区別してください。研究の方法・対象・限界・再現性を確認し、相関と因果を混同しないでください。",
-  space: "宇宙開発：ミッション要求、環境条件、質量・電力・熱・通信・信頼性・安全性の制約を整理してください。概念設計と実証済み技術を区別し、実現性を断定しないでください。",
-  creative: "創作・趣味：依頼された作風・制約・目的を優先し、必要に応じて複数の方向性を提示してください。主観的な好みを客観的事実として扱わないでください。",
-  daily: "日常・その他：目的、前提、制約を整理し、実行しやすい選択肢と注意点を簡潔に示してください。個人条件が不明なら一般論と明記してください。"
+  science: "科学・技術：数学・自然科学・情報技術・AI・プログラミング・半導体・ロボット・工学・宇宙開発・エネルギーを扱います。確立した知見、仮説、未検証の説明を区別し、単位・前提・安全制約・再現性を確認してください。概念設計と実証済み技術を混同しないでください。",
+  society: "社会・経済：経済・金融・投資・経営・政治・法律・国際情勢・統計を扱います。事実・仮定・予測を厳密に分離し、時点依存情報の日付を確認してください。上昇要因だけでなく反対シナリオ・下落要因・制度上の例外も示し、投資成果を保証しないでください。",
+  human: "人間・生活：心理・脳科学・健康・日常生活・人間関係を扱います。一般情報と個別判断を区別し、個人条件が不明なら一般論と明記してください。健康・安全に関する内容は慎重に扱い、診断や断定を避けてください。",
+  learning: "学習・仕事：学校教育・学習・研究・文章作成・資料作成・業務改善を扱います。理解しやすい順序で説明し、必要なら前提知識・途中式・具体例を示してください。依頼された成果物の目的・条件・形式を優先してください。",
+  creative: "創作・趣味：アニメ・ゲーム・映画・音楽・芸術・デザイン・物語・企画を扱います。依頼された作風・制約・目的を優先し、主観的な好みを客観的事実として扱わないでください。"
 };
 
 async function analyze(question, domain, researchContext = "", recoveryAttempt = false) {
@@ -344,9 +342,12 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
       (boundedResearch ? "\n\n参考資料（未検証の本文抜粋）：\n" + boundedResearch : "");
 
     send("stage", { message: "高速回答モード：回答の作成と内部チェックを実行しています…" });
-    const domainGuidance = DOMAIN_GUIDANCE[domain] || DOMAIN_GUIDANCE.daily;
+    const selectedDomains = (Array.isArray(domain) ? domain : [domain]).filter(key => DOMAIN_GUIDANCE[key]);
+    const domainGuidance = selectedDomains.length
+      ? selectedDomains.map(key => DOMAIN_GUIDANCE[key]).join("\n")
+      : "質問の内容に応じて適切な専門領域の知識を用いてください。";
     const instruction = [
-      "選択された領域：" + domain + "。",
+      "適用する専門領域：" + (selectedDomains.join("・") || "自動選択") + "。必要な領域を横断して考え、無関係な専門知識を無理に混ぜないでください。",
       domainGuidance,
       "質問に直接答え、最初の文で結論を示してください。",
       "比較は比較軸と条件を明確にし、唯一の最適解を断定できない場合は条件付きで結論を示してください。",
