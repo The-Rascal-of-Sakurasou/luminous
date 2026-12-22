@@ -1750,28 +1750,74 @@ function invalidateResearchResults(){
 $("#question")?.addEventListener("input",()=>{invalidateResearchResults();updateSearchLinks()});
 $("#researchSource")?.addEventListener("change",invalidateResearchResults);
 
+function analyzeInputWithoutAI(question){
+ const q=String(question||"").trim();
+ const compact=q.replace(/\\s+/g," ").trim();
+ const sentences=compact.split(/[。！？!?；;]+/).map(x=>x.trim()).filter(Boolean);
+ const words=compact.match(/[一-龯々〆ヵヶぁ-んァ-ヶーA-Za-z][一-龯々〆ヵヶぁ-んァ-ヶーA-Za-z0-9_-]{1,}/g)||[];
+ const stop=new Set(["これ","それ","ため","こと","もの","よう","です","ます","する","した","して","ある","いる","なる","から","まで","について","として","など","また","そして","つまり","今回","現在","現時点","ください","お願いします","教えて","知りたい","できる","できない","どう","何","どの","この","その","あの","自分","私","僕"]);
+ const freq=new Map();
+ for(const word of words){const key=word.toLowerCase();if(stop.has(key)||key.length<2)continue;freq.set(key,(freq.get(key)||0)+1)}
+ const keywords=[...freq.entries()].sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).slice(0,8).map(([word])=>word);
+ const urls=[...compact.matchAll(/https?:\\/\\/[^\\s<>「」]+/g)].map(m=>m[0].replace(/[。、,，)）]+$/,"")).slice(0,5);
+ const numbers=[...compact.matchAll(/\\d+(?:[.,]\\d+)?(?:%|％|円|万円|億円|年|月|日|時|分|秒|GB|MB|件|人|回)?/g)].map(m=>m[0]).slice(0,10);
+ const hasQuestion=/[?？]|どうすれば|なぜ|何故|どのよう|教えて|知りたい|可能ですか|でしょうか/.test(compact);
+ const hasRequest=/してください|してほしい|お願いします|改善|作成|修正|比較|調べて|まとめて|説明して/.test(compact);
+ const hasComparison=/比較|違い|どちら|どっち|優劣|メリット|デメリット|最適/.test(compact);
+ const hasPlanning=/計画|予定|手順|方法|進め方|目標|戦略/.test(compact);
+ const hasTrouble=/エラー|不具合|動かない|失敗|問題|故障|空白|反応しない/.test(compact);
+ const type=hasTrouble?"不具合・問題の報告":hasComparison?"比較・選択の相談":hasPlanning?"計画・方法の相談":hasRequest?"作業依頼・改善要望":hasQuestion?"質問・情報確認":"自由記述・説明";
+ const observations=[];
+ observations.push("文字数："+q.length+"文字");
+ observations.push("文の数："+(sentences.length||1)+"文（句読点・疑問符などで区切った概算）");
+ observations.push("入力形式："+(urls.length?"URLを含む文章":numbers.length?"数値を含む文章":"文章"));
+ if(hasQuestion)observations.push("疑問を示す表現を検出");
+ if(hasRequest)observations.push("作業・対応を求める表現を検出");
+ if(hasComparison)observations.push("比較・選択に関する表現を検出");
+ if(hasPlanning)observations.push("計画・手順に関する表現を検出");
+ if(hasTrouble)observations.push("不具合・問題に関する表現を検出");
+ const followups=[];
+ if(!hasQuestion&&!hasRequest)followups.push("この内容について、知りたいこと・判断したいこと・希望する作業を一文で追加する。");
+ if(hasTrouble)followups.push("発生した操作、期待した結果、実際に起きた結果、表示されたエラーを分けて記載する。");
+ if(urls.length)followups.push("URL先のどの箇所・情報を確認したいのかを指定する。");
+ if(numbers.length)followups.push("検出した数値の単位・対象・基準時点を明記する。");
+ if(hasComparison)followups.push("比較対象と、重視する条件（費用・速度・精度・安全性など）を指定する。");
+ if(hasPlanning)followups.push("期限・利用できる資源・守るべき条件を追加する。");
+ if(!followups.length)followups.push("回答に必要な条件、対象範囲、希望する詳しさを追加する。");
+ return [
+  "【入力内容の整理】",
+  "入力の種類（表現からの推定）："+type,
+  "【文章から確認できる要素】",
+  ...observations.map(x=>"・"+x),
+  "【重要語句の候補】",
+  keywords.length?"・"+keywords.join("、"):"・特徴的なキーワードを十分に抽出できませんでした。",
+  "【含まれる数値・URL】",
+  numbers.length?"数値："+numbers.join("、"):"数値：検出されませんでした。",
+  urls.length?"URL："+urls.join("、"):"URL：検出されませんでした。",
+  "【次に明確にするとよい点】",
+  ...followups.slice(0,4).map((x,i)=>(i+1)+". "+x),
+  "【解析上の限界】",
+  "これは入力文の文字・表現・構造を機械的に整理した結果です。外部情報の確認、専門的な事実検証、AIによる意味理解は実行していません。推定した入力種類や重要語句が、あなたの意図と一致するとは限りません。"
+ ].join("\\n");
+}
+
 function showFallbackAnswer(question,reason=""){
  const q=String(question||"").trim();
- const short=q.length<3;
- const lines=["AIによる回答を生成できませんでした。","質問は受け付けましたが、AIモデルによる解析・回答生成は完了していません。"];
- if(short)lines.push("入力が短いため、質問の意図を特定できません。具体的な質問や希望する作業を入力してください。");
- lines.push("検索結果はAIが検証した回答ではないため、この画面には回答として混在させません。");
- if(reason)lines.push("処理状態："+String(reason).slice(0,180));
- const answer=lines.join("\n\n");
+ const details=analyzeInputWithoutAI(q);
+ const answer="AIによる回答を生成できませんでした。\\n\\n"+details+"\\n\\n【AIの処理状態】\\n"+(reason?"・"+String(reason).slice(0,240):"・AIモデルの回答生成を確認できませんでした。")+"\\n・上記は入力文の機械的な整理であり、AIが生成した回答ではありません。";
  $("#empty").style.display="none";$("#result").classList.add("show");
- $("#problem").textContent="入力："+q+"\n状態：AI回答の生成失敗";
- $("#expertViews").innerHTML='<article class="expert-card"><b>生成状態</b><p style="white-space:pre-wrap">'+escapeHTML(answer)+'</p></article>';
- $("#critique").textContent="AIモデルによる推論・検証は実行されていません。";
+ $("#problem").textContent="入力："+q+"\\n状態：入力内容の整理を表示";
+ $("#expertViews").innerHTML='<article class="expert-card"><b>入力内容の整理（AI推論なし）</b><p style="white-space:pre-wrap">'+escapeHTML(details)+'</p></article>';
+ $("#critique").textContent="AIモデルによる推論・検証は実行されていません。入力文から読み取れる表現と、推定にとどまる内容を分けています。";
  $("#synthesis").hidden=true;$("#final").textContent=answer;$("#final").style.whiteSpace="pre-wrap";
- $("#limits").textContent="これはAIによる回答ではなく、処理失敗の通知です。";
+ $("#limits").textContent="外部情報の確認・事実検証は未実施です。重要語句や入力種類の判定は機械的な推定です。";
  renderAnswerSources([]);
- window.lastReport="入力："+q+"\n\nLuminous："+answer;
+ window.lastReport="入力："+q+"\\n\\nLuminous："+answer;
  try{
   const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
   const existing=readHistory().find(item=>item.id===currentConversationId);
-  // Keep the user's question in history, but never store an error notice as an AI answer.
   const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now}].slice(-40);
-  saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:existing?.domain||"human",projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\n"+turn.content).join("\n\n"),analysis:"",critique:"AIモデルによる推論なし。",synthesis:"",model:"unavailable",notice:"AI回答の生成に失敗しました。",sources:[]});
+  saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:existing?.domain||"human",projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\\n"+turn.content).join("\\n\\n"),analysis:"",critique:"AIモデルによる推論なし。入力文の機械的整理のみ。",synthesis:"",model:"unavailable",notice:"AI回答の生成に失敗したため、入力内容の整理を表示しました。",sources:[]});
   currentConversationId=id;renderHistory();renderConversation({turns,model:"unavailable"});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
  }catch(error){console.warn("質問履歴の保存に失敗",error)}
 }
