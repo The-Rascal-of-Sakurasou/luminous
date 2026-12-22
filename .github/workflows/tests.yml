@@ -132,7 +132,7 @@ jobs:
           if missing_answer_contract:
               raise SystemExit("Missing neutral/universal response instructions: " + ", ".join(missing_answer_contract))
           fallback_start = app_script.find("function showFallbackAnswer(question")
-          fallback_end = app_script.find("\\nfunction render()", fallback_start)
+          fallback_end = app_script.find("\nasync function render()", fallback_start)
           if fallback_start < 0 or fallback_end < 0:
               raise SystemExit("Universal fallback response handler is missing.")
           fallback_handler = app_script[fallback_start:fallback_end]
