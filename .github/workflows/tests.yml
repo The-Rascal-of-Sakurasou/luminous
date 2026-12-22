@@ -28,6 +28,7 @@ jobs:
       - name: Check browser JavaScript syntax and HTML references
         run: |
           node --check local-ai-worker.js
+          node --check cloudflare-worker/src/index.js
           python - <<'PY'
           from collections import Counter
           from pathlib import Path
@@ -59,16 +60,16 @@ jobs:
           worker = Path("local-ai-worker.js").read_text(encoding="utf-8")
           page_module = next(source for attrs, source in scripts if 'type="module"' in attrs)
           app_script = next(source for attrs, source in scripts if 'type="module"' not in attrs)
-          if "const LOCAL_INFERENCE_SAFETY_PAUSE = false;" not in page_module:
-              raise SystemExit("The page-level local inference pause must be lifted.")
+          if "const LOCAL_INFERENCE_SAFETY_PAUSE = true;" not in page_module:
+              raise SystemExit("Local GPU inference must remain disabled for hardware safety.")
           if "window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;" not in page_module:
               raise SystemExit("The page must expose the local inference state to the UI.")
           render_start = app_script.find("async function render(){")
           analysis_lock = app_script.find("if(analysisInProgress)", render_start)
           if render_start < 0 or analysis_lock < render_start:
               raise SystemExit("The app must serialize user requests before local inference.")
-          if "if (LOCAL_INFERENCE_DISABLED)" not in worker or "const LOCAL_INFERENCE_DISABLED = false;" not in worker:
-              raise SystemExit("Worker-level local inference must be enabled.")
+          if "if (LOCAL_INFERENCE_DISABLED)" not in worker or "const LOCAL_INFERENCE_DISABLED = true;" not in worker:
+              raise SystemExit("Worker-level local inference must remain disabled.")
           worker_message_handler = worker.find('self.addEventListener("message"')
           worker_pause_guard = worker.find("if (LOCAL_INFERENCE_DISABLED)", worker_message_handler)
           worker_init_branch = worker.find('if (data.type === "init")', worker_message_handler)
@@ -76,8 +77,8 @@ jobs:
               raise SystemExit("The worker must retain its emergency disable guard before init/analyze dispatch.")
           if "scheduleLocalAIWarmup" in page_module or "requestIdleCallback(scheduleLocalAIWarmup" in page_module:
               raise SystemExit("Automatic local model warmup must remain disabled.")
-          if 'prepareButton.textContent="モデルを準備中…"' not in page_module or "context_window_size: 2048" not in worker or "max_tokens: 128" not in worker:
-              raise SystemExit("Manual preparation and compact inference limits must remain enabled.")
+          if "context_window_size: 2048" not in worker or "max_tokens: 128" not in worker:
+              raise SystemExit("Compact local inference limits must remain in place even while disabled.")
 
           required_worker_guards = [
               "async function releaseEngineAfterRuntimeFailure()",
@@ -159,10 +160,17 @@ jobs:
           if r'replace(/[\s、。,.!?！？' not in app_script:
               raise SystemExit("Knowledge retrieval must normalize whitespace and punctuation correctly.")
 
+          cloud_worker = Path("cloudflare-worker/src/index.js").read_text(encoding="utf-8")
+          if "env.AI.run(MODEL_ID" not in cloud_worker or "max_completion_tokens" not in cloud_worker:
+              raise SystemExit("Cloudflare Worker must call the fixed model with bounded output.")
+          if "https://the-rascal-of-sakurasou.github.io" not in cloud_worker or "LUMINOUS_RATE_LIMITER" not in cloud_worker:
+              raise SystemExit("Cloudflare Worker must restrict CORS and apply rate limiting.")
+          if "window.LUMINOUS_CLOUD_AI_ENDPOINT = \"\"" not in app_script or "async function renderCloudAI(q)" not in app_script:
+              raise SystemExit("The page must route paused local inference to the cloud AI integration.")
           service_worker = Path("sw.js").read_text(encoding="utf-8")
           if not re.search(r'^const CACHE_NAME = "luminous-shell-v\d+";', service_worker, re.M):
               raise SystemExit("The service-worker shell cache must use a versioned cache name.")
-          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, specialist knowledge, automatic evidence storage, and gated local inference guards.")
+          print(f"Validated local GPU safety pause, cloud Worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, specialist knowledge, and automatic evidence storage.")
           PY
       - name: Validate web manifest JSON
         run: python -m json.tool manifest.webmanifest > /dev/null
