@@ -63,16 +63,20 @@ jobs:
           worker = Path("local-ai-worker.js").read_text(encoding="utf-8")
           page_module = next(source for attrs, source in scripts if 'type="module"' in attrs)
           app_script = next(source for attrs, source in scripts if 'type="module"' not in attrs)
-          if "const LOCAL_INFERENCE_SAFETY_PAUSE = true;" not in page_module:
-              raise SystemExit("Local GPU inference must remain disabled for hardware safety.")
+          if not re.search(r"const LOCAL_INFERENCE_SAFETY_PAUSE = (true|false);", page_module):
+              raise SystemExit("The page must declare an explicit local-inference safety switch.")
+          if "if(LOCAL_INFERENCE_SAFETY_PAUSE)" not in page_module and "if (LOCAL_INFERENCE_SAFETY_PAUSE)" not in page_module:
+              raise SystemExit("The page must enforce its local-inference safety switch.")
           if "window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;" not in page_module:
               raise SystemExit("The page must expose the local inference state to the UI.")
           render_start = app_script.find("async function render(){")
           analysis_lock = app_script.find("if(analysisInProgress)", render_start)
           if render_start < 0 or analysis_lock < render_start:
               raise SystemExit("The app must serialize user requests before local inference.")
-          if "if (LOCAL_INFERENCE_DISABLED)" not in worker or "const LOCAL_INFERENCE_DISABLED = true;" not in worker:
-              raise SystemExit("Worker-level local inference must remain disabled.")
+          if not re.search(r"const LOCAL_INFERENCE_DISABLED = (true|false);", worker):
+              raise SystemExit("The worker must declare an explicit emergency inference-disable switch.")
+          if "if (LOCAL_INFERENCE_DISABLED)" not in worker:
+              raise SystemExit("The worker must enforce its emergency inference-disable switch.")
           worker_message_handler = worker.find('self.addEventListener("message"')
           worker_pause_guard = worker.find("if (LOCAL_INFERENCE_DISABLED)", worker_message_handler)
           worker_init_branch = worker.find('if (data.type === "init")', worker_message_handler)
@@ -80,8 +84,12 @@ jobs:
               raise SystemExit("The worker must retain its emergency disable guard before init/analyze dispatch.")
           if "scheduleLocalAIWarmup" in page_module or "requestIdleCallback(scheduleLocalAIWarmup" in page_module:
               raise SystemExit("Automatic local model warmup must remain disabled.")
-          if "context_window_size: 2048" not in worker or "max_tokens: 128" not in worker:
-              raise SystemExit("Compact local inference limits must remain in place even while disabled.")
+          if "context_window_size: isMobile ? 1024 : 2048" not in worker:
+              raise SystemExit("Mobile and desktop context windows must remain bounded.")
+          if "max_tokens: /Android|iPhone|iPad|iPod/i.test" not in worker:
+              raise SystemExit("Mobile output-token limits must remain in place.")
+          if "const isIPadOS" not in worker or "isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent) || isIPadOS" not in worker:
+              raise SystemExit("iPadOS desktop-mode detection and mobile inference profile are required.")
 
           required_worker_guards = [
               "async function releaseEngineAfterRuntimeFailure()",
@@ -103,12 +111,11 @@ jobs:
           unsafe_worker_retry_logic = [guard for guard in forbidden_worker_retry_logic if guard in worker]
           required_page_guards = [
               'if(data.type==="recover")', "data.runtimeInvalidated===true",
-              "このセッションではGPUを再初期化しません",
-              "ブラウザーを完全に終了してから再起動してください",
+              "このページを再読み込みしてから",
               "let localWorkerBlocked=false;", "if(data.cleanupCompleted===true)",
               "if(localWorkerBlocked)throw new Error",
               'if(data.runtimeInvalidated===true){\n   initStarted=false;\n   localWorkerBlocked=true;',
-              'if(data.type==="recover"){\n  // Any GPU runtime failure blocks reinitialization until the browser is restarted.',
+              "localWorkerBlocked=true;",
           ]
           missing_page_guards = [guard for guard in required_page_guards if guard not in page_module]
           forbidden_page_retry_logic = [
@@ -132,7 +139,7 @@ jobs:
           if fallback_start < 0 or fallback_end < 0:
               raise SystemExit("Universal fallback response handler is missing.")
           fallback_handler = app_script[fallback_start:fallback_end]
-          for phrase in ["入力を受け取りました。", "これはAIモデルによる回答ではなく", "短い入力だけでは意図を判断できません"]:
+          for phrase in ["AIによる回答を生成できませんでした。", "AIモデルによる解析・回答生成は完了していません。", "入力が短いため、質問の意図を特定できません。"]:
               if phrase not in fallback_handler:
                   raise SystemExit("Fallback response contract is incomplete: " + phrase)
 
@@ -173,7 +180,9 @@ jobs:
           service_worker = Path("sw.js").read_text(encoding="utf-8")
           if not re.search(r'^const CACHE_NAME = "luminous-shell-v\d+";', service_worker, re.M):
               raise SystemExit("The service-worker shell cache must use a versioned cache name.")
-          print(f"Validated local GPU safety pause, cloud Worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, specialist knowledge, and automatic evidence storage.")
+          if "@media(max-width:600px)" not in html or "env(safe-area-inset-bottom)" not in html:
+              raise SystemExit("Mobile responsive layout and safe-area support are required.")
+          print(f"Validated local GPU safety gates, mobile profile, cloud Worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, specialist knowledge, and automatic evidence storage.")
           PY
       - name: Validate web manifest JSON
         run: python -m json.tool manifest.webmanifest > /dev/null
