@@ -71,6 +71,7 @@ jobs:
               "initializationFailed = true;",
               'navigator.gpu.requestAdapter({ powerPreference: "low-power" })',
               "const candidateId = useF16 ? choice.f16 : choice.f32;",
+              "初期化途中のGPUリソース解放がタイムアウトしました。",
           ]
           forbidden_worker_retry_logic = [
               "adapterAttempts",
