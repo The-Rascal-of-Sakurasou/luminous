@@ -45,19 +45,24 @@ async function initialize() {
       // Acquire one adapter only. Do not retry with another preference after
       // a timeout or failure: the browser/GPU process may already be unhealthy.
       let adapter;
+      let adapterTimeoutId;
       try {
         adapter = await Promise.race([
           navigator.gpu.requestAdapter({ powerPreference: "low-power" }),
-          new Promise((_, reject) => setTimeout(
-            () => reject(new Error("GPUアダプターの応答が10秒以内にありませんでした。")),
-            10000
-          ))
+          new Promise((_, reject) => {
+            adapterTimeoutId = setTimeout(
+              () => reject(new Error("GPUアダプターの応答が10秒以内にありませんでした。")),
+              10000
+            );
+          })
         ]);
       } catch (error) {
         throw new Error(
           "GPUアダプターを取得できませんでした。安全のため同じセッション内で再試行しません。詳細: " +
           (error instanceof Error ? error.message : String(error))
         );
+      } finally {
+        if (adapterTimeoutId) clearTimeout(adapterTimeoutId);
       }
       if (!adapter) {
         throw new Error("省電力GPUアダプターを取得できませんでした。安全のため同じセッション内で再試行しません。");
