@@ -74,5 +74,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"
       - name: Install project and test dependencies
         run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Compile all Python source and test files
+        run: python -m compileall -q src tests
       - name: Run tests
         run: python -m pytest -q
