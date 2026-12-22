@@ -1626,6 +1626,11 @@ $("#question")?.addEventListener("input",()=>{invalidateResearchResults();update
 $("#researchSource")?.addEventListener("change",invalidateResearchResults);
 
 async function render(){
+ if(window.localAIInferencePaused===true){
+  const empty=$("#empty");
+  if(empty){empty.style.display="block";empty.textContent="端末内AIは安全対策のため一時停止中です。GPUを使う回答生成は実行されません。公開情報検索は「複数ソースを検索」から個別に利用できます。";}
+  return;
+ }
  if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
  const q=$("#question").value.trim();
  if(!q){$("#question").setCustomValidity("分析したい内容を入力してください。");$("#question").reportValidity();$("#question").focus();return}
@@ -2015,6 +2020,7 @@ function postPendingAnalysis(){
  }
 }
 const LOCAL_INFERENCE_SAFETY_PAUSE = true;
+window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;
 function prepareLocalAI(){
  if(LOCAL_INFERENCE_SAFETY_PAUSE){
   initStarted=false;
