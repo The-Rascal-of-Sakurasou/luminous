@@ -1,10 +1,10 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-domain-knowledge-47";
-// Local GPU inference is intentionally disabled after the previous device freeze.
-// Keep the message-handler guard in place so this worker cannot initialize a model.
-const LOCAL_INFERENCE_DISABLED = true;
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-staged-start-48";
+// Model startup is enabled only after conservative browser/device preflight checks.
+// Initialization remains user-triggered, single-attempt, and latched after failure.
+const LOCAL_INFERENCE_DISABLED = false;
 const MODEL_CONFIG = {
   f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
   f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
@@ -38,6 +38,18 @@ async function initialize() {
   }
   initPromise = (async () => {
     try {
+      send("progress", { message: "端末の対応状況を確認しています…" });
+      const userAgent = String(navigator.userAgent || "");
+      const memoryGb = Number(navigator.deviceMemory || 0);
+      const cpuThreads = Number(navigator.hardwareConcurrency || 0);
+      // This first release is restricted to a known Windows desktop-class profile.
+      // Unknown memory reports and mobile/unsupported environments are rejected.
+      if (!/Windows NT/i.test(userAgent)) {
+        throw new Error("初回の端末内AI起動はWindows PCに限定しています。スマートフォン等では起動しません。");
+      }
+      if (!memoryGb || memoryGb < 8 || cpuThreads < 8) {
+        throw new Error("端末のメモリまたはCPU性能を十分に確認できません。安全のためモデルを起動しません。");
+      }
       send("progress", { message: "WebGPUの対応状況を確認しています…" });
       if (!navigator.gpu || typeof navigator.gpu.requestAdapter !== "function") {
         throw new Error("このブラウザー環境ではWebGPUを利用できません。WebGPU対応ブラウザーで開いてください。");
