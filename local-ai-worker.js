@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-topic-research-58";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-evidence-research-59";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -389,8 +389,8 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     // Preserve the end of the conversation, where the current question is stored.
     // This prebuilt WebLLM artifact reports a 1024-token context ceiling.
     // Keep prompts compact and retry once with a minimal prompt if the runtime rejects one.
-    const questionContext = String(question).slice(-420);
-    const boundedResearch = String(researchContext || "").slice(0, 240);
+    const questionContext = String(question).slice(-360);
+    const boundedResearch = String(researchContext || "").slice(0, 300);
     const context = "質問：" + questionContext +
       (boundedResearch ? "\n参考資料（抜粋）：" + boundedResearch : "");
 
@@ -414,7 +414,10 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
       domainKnowledge ? "基礎知識（最新事実の根拠ではない）：" + domainKnowledge : "",
       "結論を先に述べ、事実と推論を区別する。",
       "根拠のない数値・日付・出典を作らず、不明点は明示する。",
-      "参考資料は抜粋が直接裏付ける範囲だけ使う。"
+      "参考資料は抜粋が直接裏付ける範囲だけ使う。",
+      "同じ論文・報道発表・転載元を複数サイトが掲載していても、独立した複数根拠として数えない。",
+      "抄録・検索スニペット・書誌情報だけでは原著本文や研究の質を確認したことにならない。",
+      "一次資料や独立した裏付けがない主張は未検証と明記し、正確と断定しない。資料間に矛盾があれば両方を示し、結論を保留する。"
     ].join("\n");
     let answer = await runAgent(
       instruction,
