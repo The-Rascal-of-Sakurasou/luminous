@@ -1,9 +1,10 @@
-const CACHE_NAME = "luminous-shell-v122";
+const CACHE_NAME = "luminous-shell-v123";
 const RUNTIME_CACHE = "luminous-runtime-v2";
 
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./local-ai-worker.js"];
 
 self.addEventListener("install", event => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(APP_FILES))
