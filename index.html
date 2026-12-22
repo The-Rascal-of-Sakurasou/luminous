@@ -2441,7 +2441,7 @@ function handleWorkerMessage(event){
 function startLocalWorker(){
  if(localWorkerBlocked)throw new Error("GPUリソースの解放を確認できないため、このセッションではWorkerを再作成しません。このページを再読み込みしてから、もう一度AIを準備してください。");
  if(localWorker)return localWorker;
- const worker=new Worker(new URL("./local-ai-worker.js?build=luminous-local-ai-2026-12-22-topic-research-58",import.meta.url),{type:"module"});
+ const worker=new Worker(new URL("./local-ai-worker.js?build=luminous-local-ai-2026-12-22-evidence-research-59",import.meta.url),{type:"module"});
  localWorker=worker;
  worker.addEventListener("message",event=>{
   if(localWorker!==worker)return;
