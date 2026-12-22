@@ -1993,28 +1993,17 @@ function prepareLocalAI(){
  }
 }
 prepareButton?.addEventListener("click",prepareLocalAI);
-if(prepareButton)prepareButton.disabled=false;
-// Warm up the local model automatically after the page becomes interactive.
- // This keeps model initialization off the critical render path while avoiding
- // a manual preparation step on each visit. Cached model weights can be reused.
- localMessage("画面を表示しました。端末内AIを自動準備しています…");
- const scheduleLocalAIWarmup=()=>{
-  if(localReady||initStarted)return;
-  prepareLocalAI();
- };
- if("requestIdleCallback" in window){
-  window.requestIdleCallback(scheduleLocalAIWarmup,{timeout:2500});
- }else{
-  window.setTimeout(scheduleLocalAIWarmup,1200);
- }
- // If the first warmup failed because the page was offline, retry automatically
- // when connectivity returns. Do not interrupt an active initialization.
- window.addEventListener("online",()=>{
-  if(!localReady&&!initStarted){
-   localMessage("オンラインに戻りました。端末内AIの準備を再試行しています…");
-   prepareLocalAI();
-  }
- });
+// Safety pause is intentionally fail-closed: do not warm up, retry, create a
+// Worker, or request a WebGPU adapter automatically while the device freeze is
+// under investigation.
+if(LOCAL_INFERENCE_SAFETY_PAUSE){
+ if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="ローカルAI一時停止中";}
+ setLocalReady(false);
+ localMessage("安全対策のため端末内AIを停止しています。GPUを使うモデル準備・回答生成は実行されません。");
+}else{
+ if(prepareButton)prepareButton.disabled=false;
+ localMessage("端末内AIは未準備です。準備ボタンから手動で開始できます。");
+}
 
  window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
  if(LOCAL_INFERENCE_SAFETY_PAUSE){
