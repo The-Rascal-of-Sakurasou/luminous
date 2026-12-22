@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "LUMINOUS — Universal Intelligence",
+  "name": "Luminous",
   "short_name": "Luminous",
-  "description": "専門分野の視点を統合する知能ワークスペース",
+  "description": "端末内で動作する日本語AIワークスペース",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
