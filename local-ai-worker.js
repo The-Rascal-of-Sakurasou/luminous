@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-mobile-profile-51";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-mobile-profile-52";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -17,6 +17,11 @@ let initializationFailed = false;
 let busy = false;
 let analysisQueue = Promise.resolve();
 const send = (type, payload = {}) => self.postMessage({ type, ...payload });
+const isMobileOrTabletDevice = () => {
+  const userAgent = String(navigator.userAgent || "");
+  const isIPadOS = /Macintosh/i.test(userAgent) && Number(navigator.maxTouchPoints || 0) > 1;
+  return /Android|iPhone|iPad|iPod/i.test(userAgent) || isIPadOS;
+};
 
 async function initialize() {
   const initializationStartedAt = performance.now();
@@ -42,8 +47,7 @@ async function initialize() {
       const userAgent = String(navigator.userAgent || "");
       const memoryGb = Number(navigator.deviceMemory || 0);
       const cpuThreads = Number(navigator.hardwareConcurrency || 0);
-      const isIPadOS = /Macintosh/i.test(userAgent) && Number(navigator.maxTouchPoints || 0) > 1;
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent) || isIPadOS;
+      const isMobile = isMobileOrTabletDevice();
       // Mobile/tablet devices use the compact 0.5B model and a 1024-token
       // context. Only a positively reported low-memory hint blocks startup;
       // CPU thread counts are too inconsistent across mobile browsers to be
@@ -288,7 +292,7 @@ async function generateAnswer(messages, onToken = null) {
     repetition_penalty: 1.1,
     frequency_penalty: 0.15,
     // Bound each GPU inference burst. Longer answers can be requested in a follow-up.
-    max_tokens: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? 96 : 128,
+    max_tokens: isMobileOrTabletDevice() ? 96 : 128,
     stream: true
   });
   let answer = "";
