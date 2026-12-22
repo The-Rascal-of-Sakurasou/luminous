@@ -59,25 +59,25 @@ jobs:
           worker = Path("local-ai-worker.js").read_text(encoding="utf-8")
           page_module = next(source for attrs, source in scripts if 'type="module"' in attrs)
           app_script = next(source for attrs, source in scripts if 'type="module"' not in attrs)
-          if "const LOCAL_INFERENCE_SAFETY_PAUSE = true;" not in page_module:
-              raise SystemExit("Local inference safety pause must remain enabled.")
+          if "const LOCAL_INFERENCE_SAFETY_PAUSE = false;" not in page_module:
+              raise SystemExit("The page-level local inference pause must be lifted.")
           if "window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;" not in page_module:
-              raise SystemExit("The page must expose the local inference safety state to the UI.")
+              raise SystemExit("The page must expose the local inference state to the UI.")
           render_start = app_script.find("async function render(){")
-          render_guard = app_script.find("if(window.localAIInferencePaused===true)", render_start)
           analysis_lock = app_script.find("if(analysisInProgress)", render_start)
-          auto_prepare = app_script.find('$("#prepareLocalAI")?.click();', render_start)
-          if render_start < 0 or render_guard < render_start or analysis_lock < render_start or analysis_lock > render_guard or (auto_prepare >= 0 and render_guard > auto_prepare):
-              raise SystemExit("The app must serialize requests and handle the safety pause before attempting local model initialization.")
-          if "if (LOCAL_INFERENCE_DISABLED)" not in worker or "const LOCAL_INFERENCE_DISABLED = true;" not in worker:
-              raise SystemExit("Worker-level local inference safety pause must remain enabled.")
+          if render_start < 0 or analysis_lock < render_start:
+              raise SystemExit("The app must serialize user requests before local inference.")
+          if "if (LOCAL_INFERENCE_DISABLED)" not in worker or "const LOCAL_INFERENCE_DISABLED = false;" not in worker:
+              raise SystemExit("Worker-level local inference must be enabled.")
           worker_message_handler = worker.find('self.addEventListener("message"')
           worker_pause_guard = worker.find("if (LOCAL_INFERENCE_DISABLED)", worker_message_handler)
           worker_init_branch = worker.find('if (data.type === "init")', worker_message_handler)
           if worker_message_handler < 0 or worker_pause_guard < worker_message_handler or worker_init_branch < worker_pause_guard:
-              raise SystemExit("The worker safety pause must run before init/analyze dispatch.")
+              raise SystemExit("The worker must retain its emergency disable guard before init/analyze dispatch.")
           if "scheduleLocalAIWarmup" in page_module or "requestIdleCallback(scheduleLocalAIWarmup" in page_module:
               raise SystemExit("Automatic local model warmup must remain disabled.")
+          if 'prepareButton.textContent="モデルを準備中…"' not in page_module or "context_window_size: 2048" not in worker or "max_tokens: 128" not in worker:
+              raise SystemExit("Manual preparation and compact inference limits must remain enabled.")
 
           required_worker_guards = [
               "async function releaseEngineAfterRuntimeFailure()",
@@ -162,7 +162,7 @@ jobs:
           service_worker = Path("sw.js").read_text(encoding="utf-8")
           if not re.search(r'^const CACHE_NAME = "luminous-shell-v\d+";', service_worker, re.M):
               raise SystemExit("The service-worker shell cache must use a versioned cache name.")
-          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, specialist knowledge, automatic evidence storage, and GPU safety guards.")
+          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, specialist knowledge, automatic evidence storage, and gated local inference guards.")
           PY
       - name: Validate web manifest JSON
         run: python -m json.tool manifest.webmanifest > /dev/null
