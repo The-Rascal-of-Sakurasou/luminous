@@ -1,15 +1,14 @@
-"""Structured, transparent specialist-review workflow for LUMINOUS.
+"""Structured, transparent specialist-review workflow for Luminous.
 
 This module is a deterministic review framework, not a collection of AI models.
-It organizes questions into explicit review roles and makes missing evidence visible.
+It organizes questions into five subject domains and explicit review roles.
 """
-
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-Domain = Literal["business", "study", "finance", "science", "space", "creative", "daily"]
+Domain = Literal["science", "society", "human", "learning", "creative"]
 
 @dataclass(frozen=True)
 class Finding:
@@ -22,6 +21,7 @@ class Finding:
 class CouncilReport:
     question: str
     domain: str
+    domains: tuple[str, ...]
     findings: tuple[Finding, ...]
     shared_requirements: tuple[str, ...]
     unresolved_questions: tuple[str, ...]
@@ -32,14 +32,47 @@ class CouncilReport:
         """Return a JSON-serializable report without losing role structure."""
         return asdict(self)
 
+_DOMAIN_ALIASES = {
+    "business": "learning",
+    "study": "learning",
+    "finance": "society",
+    "space": "science",
+    "daily": "human",
+}
+
+_DOMAIN_TERMS: dict[str, tuple[str, ...]] = {
+    "science": (
+        "科学", "研究", "実験", "仮説", "物理", "化学", "生物", "数学", "量子",
+        "半導体", "エネルギー", "ai", "人工知能", "プログラミング", "コード",
+        "ソフトウェア", "ロボット", "工学", "宇宙", "月面", "火星", "ロケット",
+        "衛星", "軌道", "宇宙船", "探査", "発電",
+    ),
+    "society": (
+        "投資", "株", "株価", "銘柄", "金融", "資産", "ポートフォリオ", "為替",
+        "金利", "配当", "経済", "市場", "企業", "会社", "経営", "事業", "売上",
+        "顧客", "起業", "政治", "法律", "法令", "国際", "外交", "社会", "統計", "税金",
+    ),
+    "human": (
+        "心理", "心理学", "脳科学", "脳", "健康", "睡眠", "食事", "運動", "生活",
+        "人間関係", "コミュニケーション", "悩み", "習慣", "安全", "医療",
+    ),
+    "learning": (
+        "勉強", "学習", "試験", "受験", "英語", "宿題", "教育", "学校", "授業",
+        "研究計画", "レポート", "文章", "資料", "仕事", "業務", "効率化", "分析",
+        "要約", "翻訳",
+    ),
+    "creative": (
+        "アニメ", "映画", "小説", "音楽", "デザイン", "創作", "ゲーム", "趣味",
+        "イラスト", "物語", "企画", "漫画", "エンタメ",
+    ),
+}
+
 _DOMAIN_REVIEWS: dict[str, tuple[str, ...]] = {
-    "business": ("顧客課題と需要を一次情報で検証する", "市場規模・競争・収益構造の前提を分ける", "小規模な試作や顧客ヒアリングで仮説を検証する"),
-    "study": ("到達目標と現在の理解度を測定可能にする", "説明・演習・応用で理解を確認する", "学習負荷と復習間隔を記録して調整する"),
-    "finance": ("データの基準日・出典・会計定義を揃える", "価格変動・損失可能性・流動性を検討する", "複数シナリオと前提変更時の感度を比較する"),
-    "science": ("先行研究と仮説を区別する", "測定方法・対照条件・再現性を定義する", "反証可能な予測と実験手順を明文化する"),
-    "space": ("ミッション要求と運用環境を定義する", "質量・電力・熱・通信・冗長性の制約を整理する", "解析・試験・独立レビューの段階を設ける"),
-    "creative": ("対象者と表現意図を明確にする", "複数案を同じ評価軸で比較する", "試作品へのフィードバックを反映する"),
-    "daily": ("目的・期限・利用可能な資源を明確にする", "負担・継続性・代替案を比較する", "小さく試し、結果を見て調整する"),
+    "science": ("確立した知見・仮説・未検証事項を分ける", "単位・前提・測定方法・再現性を確認する", "概念設計と実証済み技術を区別する"),
+    "society": ("情報の基準日・出典・定義を揃える", "制度・市場・利害関係者・反対シナリオを確認する", "予測の前提と不確実性、損失可能性を明示する"),
+    "human": ("一般情報と個別条件を区別する", "生活上の制約・負担・安全性を確認する", "健康・安全に関する個別判断は適切な専門家や公的情報で確認する"),
+    "learning": ("目的・到達目標・現在の理解度を明確にする", "説明・演習・応用で理解を確認する", "成果物や業務の条件・評価基準を明示する"),
+    "creative": ("対象者・表現意図・制約を明確にする", "複数案を同じ評価軸で比較する", "試作品への反応を確認して改善する"),
 }
 
 _ROLE_CHECKS = {
@@ -58,21 +91,26 @@ _RISK_TERMS = {
     "law": ("法律", "契約", "訴訟", "税金", "税務"),
 }
 
-def _infer_domain(question: str) -> str:
-    terms = {
-        "finance": ("投資", "株", "金融", "資産", "銘柄"),
-        "space": ("宇宙", "月面", "火星", "衛星", "ロケット", "軌道"),
-        "science": ("研究", "科学", "実験", "仮説", "物理", "化学", "半導体"),
-        "business": ("経営", "事業", "会社", "顧客", "市場", "起業"),
-        "study": ("勉強", "学習", "試験", "教育", "理解"),
-        "creative": ("創作", "アニメ", "映画", "音楽", "小説", "デザイン"),
-    }
-    scores = {name: sum(term in question for term in words) for name, words in terms.items()}
-    best = max(scores, key=scores.get)
-    return best if scores[best] else "daily"
+def _canonical_domain(domain: str) -> str:
+    return _DOMAIN_ALIASES.get(domain, domain)
 
-def analyze(question: str, domain: str = "auto") -> CouncilReport:
-    """Run deterministic role-based reviews and return an auditable report."""
+def _infer_domains(question: str) -> tuple[str, ...]:
+    normalized = question.casefold()
+    scores = {
+        name: sum(term.casefold() in normalized for term in terms)
+        for name, terms in _DOMAIN_TERMS.items()
+    }
+    ranked = sorted(
+        ((name, score) for name, score in scores.items() if score > 0),
+        key=lambda item: (-item[1], item[0]),
+    )
+    if not ranked:
+        return ("human",)
+    best = ranked[0][1]
+    return tuple(name for name, score in ranked if score >= max(1, best - 1))[:3]
+
+def analyze(question: str, domain: str | tuple[str, ...] = "auto") -> CouncilReport:
+    """Run deterministic role-based reviews for one or more specialist domains."""
     if not isinstance(question, str):
         raise TypeError("question must be a string")
     question = question.strip()
@@ -80,21 +118,30 @@ def analyze(question: str, domain: str = "auto") -> CouncilReport:
         raise ValueError("question must not be empty")
     if len(question) > 12000:
         raise ValueError("question must be at most 12000 characters")
+
     if domain == "auto":
-        domain = _infer_domain(question)
-    if domain not in (*_DOMAIN_REVIEWS.keys(), "daily"):
-        raise ValueError(f"unsupported domain: {domain}")
+        domains = _infer_domains(question)
+    elif isinstance(domain, str):
+        domains = (_canonical_domain(domain),)
+    elif isinstance(domain, tuple) and domain:
+        domains = tuple(dict.fromkeys(_canonical_domain(item) for item in domain))
+    else:
+        raise ValueError("domain must be 'auto', a domain name, or a non-empty tuple")
+
+    if len(domains) > 3 or any(item not in _DOMAIN_REVIEWS for item in domains):
+        raise ValueError(f"unsupported domain selection: {domains!r}")
 
     findings = [
         Finding(role=name, focus=focus, checks=checks, questions=questions)
         for name, (focus, checks, questions) in _ROLE_CHECKS.items()
     ]
-    findings.append(Finding(
-        role=f"専門領域レビュー（{domain}）",
-        focus="分野固有の実務条件と検証方法",
-        checks=_DOMAIN_REVIEWS[domain],
-        questions=("この分野で適用される規格・制度・専門的合意は何か", "実行前に誰が独立確認すべきか"),
-    ))
+    for selected in domains:
+        findings.append(Finding(
+            role=f"専門領域レビュー（{selected}）",
+            focus="分野固有の条件と検証方法",
+            checks=_DOMAIN_REVIEWS[selected],
+            questions=("この分野で適用される規格・制度・専門的合意は何か", "実行前に誰が独立確認すべきか"),
+        ))
 
     unresolved = [
         "成功条件・優先順位・利用可能な資源が明示されているか",
@@ -117,15 +164,19 @@ def analyze(question: str, domain: str = "auto") -> CouncilReport:
         "提示された質問文だけでは、事実の正しさや唯一の最適解を確定できない",
     )
     return CouncilReport(
-        question=question, domain=domain, findings=tuple(findings),
+        question=question, domain=domains[0], domains=domains, findings=tuple(findings),
         shared_requirements=("目的と制約の明文化", "根拠と主張の対応付け", "反証・リスク・不確実性の明示"),
         unresolved_questions=tuple(unresolved), next_steps=next_steps, limitations=limitations,
     )
 
-
 def format_report(report: CouncilReport) -> str:
     """Format a compact Japanese plain-text report for CLI or logs."""
-    lines = [f"# LUMINOUS 評議会レポート", f"領域: {report.domain}", f"課題: {report.question}", "", "## 専門レビュー"]
+    labels = {
+        "science": "科学・技術", "society": "社会・経済", "human": "人間・生活",
+        "learning": "学習・仕事", "creative": "創作・趣味",
+    }
+    selected = "・".join(labels[item] for item in report.domains)
+    lines = ["# Luminous 評議会レポート", f"領域: {selected}", f"課題: {report.question}", "", "## 専門レビュー"]
     for finding in report.findings:
         lines.append(f"### {finding.role} — {finding.focus}")
         lines.extend(f"- {item}" for item in finding.checks)
