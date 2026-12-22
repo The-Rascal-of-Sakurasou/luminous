@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Luminous",
   "short_name": "Luminous",
-  "description": "端末内で動作する日本語AIワークスペース",
+  "description": "5つの専門領域を横断して課題を分析する日本語AIワークスペース",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
