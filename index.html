@@ -1743,6 +1743,7 @@ const localStatus=document.getElementById("localAIProgress");
 const prepareButton=document.getElementById("prepareLocalAI");
 try{localStorage.removeItem("luminous-ai-endpoint")}catch{}
 let localWorker=null;
+let localWorkerBlocked=false;
 let localReady=false;
 let pendingAnalysis=null;
 let stageCallback=null;
@@ -1805,9 +1806,18 @@ function handleWorkerMessage(event){
   localMessage(cleanupMessage+(data.cleanupMessage?" 詳細: "+data.cleanupMessage:""));
   failPendingAnalysis(new Error(cleanupMessage));
   stageCallback=null;deltaCallback=null;initStarted=false;
-  const failedWorker=localWorker;
-  localWorker=null;
-  failedWorker?.terminate();
+  if(data.cleanupCompleted===true){
+   if(data.cleanupCompleted===true){
+    const failedWorker=localWorker;
+    localWorker=null;
+    failedWorker?.terminate();
+   }else{
+    localWorkerBlocked=true;
+   }
+  }else{
+   // Keep the worker alive while its failed GPU engine may still be unloading.
+   localWorkerBlocked=true;
+  }
   setLocalReady(false);
   if(prepareButton){prepareButton.disabled=false;prepareButton.textContent="ブラウザー再起動後に準備";}
   return;
@@ -1850,6 +1860,7 @@ function handleWorkerMessage(event){
  }
 }
 function startLocalWorker(){
+ if(localWorkerBlocked)throw new Error("GPUリソースの解放を確認できないため、このセッションではWorkerを再作成しません。ブラウザーを完全に終了してから再起動してください。");
  if(localWorker)return localWorker;
  const worker=new Worker(new URL("./local-ai-worker.js",import.meta.url),{type:"module"});
  localWorker=worker;
