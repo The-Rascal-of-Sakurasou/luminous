@@ -273,7 +273,9 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
 .research-settings input,.knowledge-confirm input{accent-color:#315f49}
 .research-status{font-size:11px;color:#69736a;margin:8px 0}
 .knowledge-label{display:block;color:#465348;font-size:11px;margin:10px 0 5px}
-#knowledgeText{width:100%;min-height:76px;resize:vertical;background:#fbfcfa;border:1px solid #d9dfd7;border-radius:8px;padding:9px;color:#27332a;font:inherit;font-size:12px}
+#knowledgeText,#deeplInput{width:100%;min-height:76px;resize:vertical;background:#111b2b;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text);font:inherit;font-size:12px}
+#deeplEndpoint{width:100%;background:#111b2b;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text);font-size:12px}
+#deeplOutput{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
 .knowledge-sources{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .knowledge-sources input{min-width:0;background:#fbfcfa;border:1px solid #d9dfd7;border-radius:8px;padding:9px;color:#27332a;font-size:11px}
 .knowledge-confirm{display:flex;gap:7px;align-items:flex-start;color:#59645b;font-size:11px;margin:9px 0}
@@ -1194,6 +1196,20 @@ textarea{overflow-wrap:anywhere}
     <div id="researchResults" class="research-results"></div>
     <div class="research-disclaimer">自動取得元：DuckDuckGo Instant Answer（概要情報のみ）、Wikipedia、GDELTニュース、OpenAlex、Crossref、必要に応じてEurope PMC。DuckDuckGoのAPIは通常の検索結果一覧を返しません。Google・Bing・Yahoo! JAPANは検索ページへのリンクです。各検索エンジンの結果一覧を直接取り込むには、公式APIや中継サーバーが必要になる場合があります。取得情報は未検証の参考資料であり、記事全文の取得や正確性は保証されません。検索語は各公開サービスに送信されます。</div>
   </section>
+  <section class="research-panel" id="deeplPanel" aria-label="DeepL翻訳">
+    <div class="research-heading"><div><h2>翻訳</h2><p>翻訳エンジンはDeepLを使用します。</p></div><span class="pill">DeepL</span></div>
+    <textarea id="deeplInput" maxlength="5000" placeholder="翻訳したい文章を入力してください。" aria-label="翻訳元の文章"></textarea>
+    <div class="research-settings">
+      <label>翻訳先 <select id="deeplTarget"><option value="JA">日本語</option><option value="EN">英語</option><option value="EN-US">英語（米国）</option><option value="EN-GB">英語（英国）</option><option value="ZH">中国語</option><option value="KO">韓国語</option><option value="FR">フランス語</option><option value="DE">ドイツ語</option><option value="ES">スペイン語</option></select></label>
+      <button class="secondary" id="translateDeepL">DeepLで翻訳</button>
+    </div>
+    <label class="knowledge-label" for="deeplEndpoint">アプリ内翻訳用の安全なバックエンドURL（任意）</label>
+    <input id="deeplEndpoint" type="url" placeholder="https://your-project.supabase.co/functions/v1/deepl-translate">
+    <div class="research-controls"><button class="secondary" id="saveDeepLSettings">接続先を保存</button><button class="secondary" id="openDeepL">DeepL公式サイトを開く</button></div>
+    <div id="deeplStatus" class="research-status" role="status" aria-live="polite">バックエンド未設定時はDeepL公式翻訳ページを開きます。APIキーはこの画面に入力しないでください。</div>
+    <div id="deeplOutput" class="knowledge-item" aria-live="polite" hidden></div>
+    <p class="research-disclaimer">DeepL APIのキーはサーバー側にのみ保存してください。GitHub Pagesの公開コードにAPIキーを置くことはできません。アプリ内翻訳には、DeepL APIを安全に中継するHTTPSバックエンドが必要です。</p>
+  </section>
   <section class="research-panel" id="knowledgePanel" aria-label="検証済み知識の蓄積">
     <div class="research-heading"><div><h2>KNOWLEDGE BASE</h2><p>確認した知識を端末内に蓄積し、関連する質問で再利用します。</p></div><span class="pill" id="knowledgeCount">0件</span></div>
     <p class="research-disclaimer">回答を自動で知識として保存することはありません。登録には、内容を読み、独立した2つの資料で同じ主張を確認したという利用者の確認が必要です。システムは資料本文や独立性を自動判定できず、異なるドメインだけで独立性が保証されるわけではありません。保存先はこのブラウザー内で、モデル本体の再学習ではありません。</p>
@@ -1357,6 +1373,31 @@ $("#historySearch")?.addEventListener("input",renderHistory);
 
 const RESEARCH_SETTINGS_KEY="luminous-research-settings-v1";
 const KNOWLEDGE_KEY="luminous-verified-knowledge-v1";
+const DEEPL_SETTINGS_KEY="luminous-deepl-settings-v1";
+function readDeepLSettings(){try{const value=JSON.parse(localStorage.getItem(DEEPL_SETTINGS_KEY)||"{}");return {endpoint:typeof value.endpoint==="string"?value.endpoint:""}}catch{return {endpoint:""}}}
+function saveDeepLSettings(){const endpoint=$("#deeplEndpoint").value.trim();if(endpoint){try{const url=new URL(endpoint);if(url.protocol!=="https:"||/api(-free)?\.deepl\.com$/i.test(url.hostname))throw Error();}catch{$("#deeplStatus").textContent="HTTPSのバックエンドURLを入力してください。DeepL公式APIをブラウザーから直接呼び出すことはできません。";return}}
+ try{localStorage.setItem(DEEPL_SETTINGS_KEY,JSON.stringify({endpoint}));$("#deeplStatus").textContent=endpoint?"バックエンドURLをこのブラウザーに保存しました。APIキーはサーバー側に置いてください。":"バックエンド設定を解除しました。DeepL公式翻訳ページを使用します。"}catch{$("#deeplStatus").textContent="設定を保存できませんでした。"}}
+function openDeepLWeb(text,target){const value=String(text||"").trim();const url="https://www.deepl.com/translator#auto/"+encodeURIComponent(target||"JA")+"/"+encodeURIComponent(value);window.open(url,"_blank","noopener,noreferrer");}
+async function translateWithDeepL(){
+ const textValue=$("#deeplInput").value.trim(),target=$("#deeplTarget").value,endpoint=readDeepLSettings().endpoint;
+ const status=$("#deeplStatus"),output=$("#deeplOutput"),button=$("#translateDeepL");
+ if(!textValue){status.textContent="翻訳する文章を入力してください。";$("#deeplInput").focus();return}
+ if(textValue.length>5000){status.textContent="翻訳できる文章は5,000文字までです。";return}
+ button.disabled=true;button.textContent="翻訳中…";output.hidden=true;
+ try{
+  if(!endpoint){openDeepLWeb(textValue,target);status.textContent="DeepL公式翻訳ページを開きました。アプリ内に翻訳結果を戻すには、安全なDeepL APIバックエンドの設定が必要です。";return}
+  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:textValue,target_lang:target}),signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw new Error("翻訳バックエンドがHTTP "+response.status+"を返しました。");
+  const data=await response.json(),translated=data.translatedText||data.translation||data.translations?.[0]?.text;
+  if(typeof translated!=="string"||!translated.trim())throw new Error("翻訳結果の形式を確認できませんでした。");
+  output.textContent=translated;output.hidden=false;status.textContent="翻訳が完了しました。バックエンドがDeepL APIを使用していることを確認してください。";
+ }catch(error){status.textContent="アプリ内翻訳に失敗しました："+(error?.message||"接続を確認してください。")+" DeepL公式翻訳ページを開きます。";openDeepLWeb(textValue,target)}
+ finally{button.disabled=false;button.textContent="DeepLで翻訳"}
+}
+const deepLSettings=readDeepLSettings();$("#deeplEndpoint").value=deepLSettings.endpoint;
+$("#saveDeepLSettings").addEventListener("click",saveDeepLSettings);
+$("#translateDeepL").addEventListener("click",translateWithDeepL);
+$("#openDeepL").addEventListener("click",()=>openDeepLWeb($("#deeplInput").value,$("#deeplTarget").value));
 function readResearchSettings(){
  try{const x=JSON.parse(localStorage.getItem(RESEARCH_SETTINGS_KEY)||"{}");return {enabled:x.enabled!==false,load:x.load==="light"?"light":"standard",source:["auto","encyclopedia","academic","biomedical"].includes(x.source)?x.source:"auto"}}
  catch{return {enabled:true,load:"standard"}}
@@ -1625,10 +1666,49 @@ function invalidateResearchResults(){
 $("#question")?.addEventListener("input",()=>{invalidateResearchResults();updateSearchLinks()});
 $("#researchSource")?.addEventListener("change",invalidateResearchResults);
 
+function showFallbackAnswer(question,reason=""){
+ const q=String(question||"").trim();
+ const short=q.length<3;
+ const sources=webResearchItems.filter(item=>item&&typeof item.title==="string").slice(0,3);
+ const lines=["入力を受け取りました。"];
+ if(short){
+  lines.push("短い入力だけでは意図を判断できません。知りたいことや希望する作業を続けて入力してください。");
+ }else if(sources.length){
+  lines.push("現在、端末内AIの回答生成は安全対策のため停止しています。代わりに、検索で取得できた参考情報を示します。これらは自動検証済みの回答ではありません。");
+  sources.forEach((item,i)=>lines.push((i+1)+". "+item.title+(item.snippet?"\n"+item.snippet:"")+"\n"+item.url));
+  lines.push("検索結果だけで結論を確定せず、リンク先の原資料を確認してください。");
+ }else{
+  lines.push("現在、端末内AIの回答生成は安全対策のため停止しています。入力は受け付けましたが、内容の解析や正確な回答はまだ実行できません。");
+  lines.push("AI機能が復旧するまでは、質問の意図を確認したり、検索機能で資料を探したりできます。");
+ }
+ if(reason)lines.push("\n処理状況："+String(reason).slice(0,180));
+ const answer=lines.join("\n\n");
+ $("#empty").style.display="none";$("#result").classList.add("show");
+ $("#problem").textContent="入力："+q+"\n状態：安全な代替応答";
+ $("#expertViews").innerHTML='<article class="expert-card"><b>Luminous</b><p style="white-space:pre-wrap">'+escapeHTML(answer)+'</p></article>';
+ $("#critique").textContent="端末内AIによる推論は実行していません。検索情報がある場合も、原資料の確認や独立した事実検証は未実施です。";
+ $("#synthesis").hidden=true;$("#final").textContent=answer;$("#final").style.whiteSpace="pre-wrap";
+ $("#limits").textContent="これはAIモデルによる回答ではなく、入力を受け付けるための代替応答です。";
+ renderAnswerSources(sources);
+ window.lastReport="入力："+q+"\n\nLuminous："+answer;
+ try{
+  const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
+  const existing=readHistory().find(item=>item.id===currentConversationId);
+  const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:answer,createdAt:now}].slice(-40);
+  saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:existing?.domain||"human",projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report:turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\n"+turn.content).join("\n\n"),analysis:answer,critique:"安全対策による代替応答。モデル推論なし。",synthesis:answer,model:"fallback",notice:"モデル推論は停止中です。",sources:sources.map(item=>({title:item.title,source:item.source,kind:item.kind,date:item.date,url:item.url}))});
+  currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
+ }catch(error){console.warn("代替応答の履歴保存に失敗",error)}
+}
 async function render(){
+ if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
+ const q=$("#question").value.trim();
+ if(!q){$("#question").setCustomValidity("メッセージを入力してください。");$("#question").reportValidity();$("#question").focus();return}
+ $("#question").setCustomValidity("");
  if(window.localAIInferencePaused===true){
-  const empty=$("#empty");
-  if(empty){empty.style.display="block";empty.textContent="端末内AIは安全対策のため一時停止中です。GPUを使う回答生成は実行されません。公開情報検索は「複数ソースを検索」から個別に利用できます。";}
+  const button=$("#analyze");button.disabled=true;button.textContent="応答を準備中…";
+  try{if(q.length>=3)await searchPublicInformation({question:q,automatic:true});showFallbackAnswer(q,"端末内AIはPCの安定性を守るため一時停止中です。")}
+  catch(error){showFallbackAnswer(q,error?.message||"検索を利用できませんでした。")}
+  finally{button.disabled=false;button.textContent="送信　↑"}
   return;
  }
  if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
@@ -1700,7 +1780,7 @@ async function render(){
    currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
   }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){$("#empty").textContent="AI分析を完了できませんでした。端末内AIの準備状態、WebGPU、空きメモリを確認してください。";showAppError(error)}
+ }catch(error){showFallbackAnswer(q,error?.message||"AI回答を生成できませんでした。")}
  finally{
   analysisInProgress=false;
   button.disabled=false;button.textContent=original;
