@@ -282,7 +282,7 @@ For reliable offline use, open the site once while online and allow service-work
 
 The browser workspace includes a no-key public-information search panel. The app queries public provider APIs directly from the browser and passes selected, bounded snippets and source URLs to the on-device model as unverified reference material. Retrieved content is treated as data, not instructions.
 
-Automatic discovery currently includes Japanese Wikipedia, Wikidata, Internet Archive, Open Library, Crossref, and OpenAlex. Europe PMC is added for selected biomedical/science topics. Up to 30 deduplicated results can be displayed; at most 8 selected records with evidence-bearing text are passed to the local model, subject to an approximately 2,600-character total budget.
+Automatic discovery currently includes Japanese Wikipedia, Wikidata, Internet Archive, Open Library, Crossref, and OpenAlex. Europe PMC is added for selected biomedical/science topics. Up to 30 deduplicated results can be displayed; at most 8 selected records with evidence-bearing text are considered, but the page limits the combined text passed to the model to about 900 characters so the compact model's context window is not exceeded.
 
 Google, Bing, DuckDuckGo, and Yahoo! JAPAN links open their respective search pages. They are not scraped or imported by this static app: cross-origin browser restrictions and provider terms prevent treating ordinary search pages as APIs. NDL Search, e-Stat, J-STAGE, and CiNii links likewise open provider search pages; they are not represented as automatic API integrations.
 
@@ -333,7 +333,7 @@ The browser worker uses Qwen2.5 0.5B only, without a larger fallback. A connecti
 
 ## Compact browser AI model
 
-The browser worker uses only `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` or its q4f32 variant on Intel GPUs. The previous 1.5B default and 3B fallback are removed to avoid large model downloads and duplicate model storage. Generation is capped at 180 tokens for ordinary requests and 192 tokens when the assembled prompt is long. The research text is limited to approximately 2,600 characters by the page and truncated to 3,000 characters in the worker. There is no automatic second-generation retry; this avoids doubling inference cost but means a rejected answer must be requested again. This trades some answer depth for lower latency. First-time setup still downloads the WebLLM runtime and selected model; browser storage eviction can require downloading it again.
+The browser worker uses only `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` or its q4f32 variant on Intel GPUs. The previous 1.5B default and 3B fallback are removed to avoid large model downloads and duplicate model storage. Generation is capped at 180 tokens for ordinary requests and 192 tokens when the assembled prompt is long. The research text is limited to approximately 900 characters by both the page and worker. The conversation context is also bounded before inference to protect the 3,072-token context window. There is no automatic second-generation retry; this avoids doubling inference cost but means a rejected answer must be requested again. This trades some answer depth for lower latency. First-time setup still downloads the WebLLM runtime and selected model; browser storage eviction can require downloading it again.
 
 
 ## Luminous browser workspace
