@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-performance-balance-29";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-speed-first-30";
 const MODEL_CANDIDATES = [
   // Prefer the stronger model when device signals allow it; use the compact model on constrained or unknown devices.
   { f16: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B（精度優先）" },
@@ -95,15 +95,11 @@ async function initialize(silentFailure = false, forceCompact = false) {
         /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
       // Mobile devices use the compact model even when hardware hints look strong.
       // Browser memory/CPU hints do not reveal current free RAM or GPU memory.
-      const preferQuality =
-        !mobileDevice &&
-        typeof reportedMemory === "number" && reportedMemory >= 12 &&
-        typeof reportedCores === "number" && reportedCores >= 8;
-      // After a GPU device loss, never repeat the same memory-heavy startup path.
-      // Recovery explicitly requests the compact model, even on high-spec desktops.
-      const candidates = !forceCompact && preferQuality
-        ? [MODEL_CANDIDATES[0], MODEL_CANDIDATES[1]]
-        : [MODEL_CANDIDATES[1]];
+      // Speed and memory stability take priority for the default browser experience.
+      // Hardware hints do not reveal currently available RAM or GPU memory, so do not
+      // automatically select the heavier 1.5B model based only on reported device specs.
+      const preferQuality = false;
+      const candidates = [MODEL_CANDIDATES[1]];
       if (forceCompact) {
         send("progress", { message: "GPU障害からの復旧中です。軽量モデルで再起動しています…" });
       }
@@ -249,7 +245,7 @@ async function generateAnswer(messages, retry = false, onToken = null) {
     top_p: 0.9,
     repetition_penalty: retry ? 1.16 : 1.1,
     frequency_penalty: 0.15,
-    max_tokens: retry ? 160 : messages.reduce((n, m) => n + String(m.content || "").length, 0) > 4200 ? 240 : 220,
+    max_tokens: retry ? 128 : messages.reduce((n, m) => n + String(m.content || "").length, 0) > 3000 ? 192 : 180,
     stream: true
   });
   let answer = "";
@@ -353,18 +349,10 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
       delta => send("delta", { text: delta })
     );
 
+    // Keep each request to one inference pass. Automatic second-pass generation
+    // can nearly double latency and GPU work on small client devices.
     if (!answer || hasSevereRepetition(answer) || hasNonAnswerPattern(answer) || isQuestionEcho(answer, question) || hasInvalidCitation(answer, researchContext)) {
-      send("reset");
-      send("stage", { message: "回答形式を検査し、必要な箇所だけ再生成しています…" });
-      answer = await runAgent(
-        "先ほどの出力は質問への回答になっていない、または内容のない分析風の文章でした。質問の単語や解析手順を説明せず、最初に結論を示し、具体的な理由・比較・条件を含む実質的な回答を最初から作成してください。空欄・反復・出典番号の不整合も修正してください。",
-        context,
-        true,
-        delta => send("delta", { text: delta })
-      );
-    }
-    if (!answer || hasSevereRepetition(answer) || hasNonAnswerPattern(answer) || isQuestionEcho(answer, question) || hasInvalidCitation(answer, researchContext)) {
-      throw new Error("回答の形式または出典番号を検証できませんでした。誤った回答を確定しません。");
+      throw new Error("回答の形式または出典番号を検証できませんでした。質問を短く具体的にして再試行してください。");
     }
 
     const critique = "高速モード：回答・反証観点・根拠との整合性を1回のモデル推論内で確認する設計です。別モデルや独立した複数担当者による検証ではありません。重要な判断では原資料を確認してください。";
