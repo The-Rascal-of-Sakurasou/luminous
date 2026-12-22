@@ -1337,8 +1337,8 @@ function updateSearchLinks(){
  $("#ciniiSearch")?.setAttribute("href","https://cir.nii.ac.jp/all?q="+encoded);
 }
 function cleanSearchText(value){
- const node=document.createElement("div");node.innerHTML=String(value||"");
- return (node.textContent||"").replace(/\s+/g," ").trim();
+ const parsed=new DOMParser().parseFromString(String(value||""),"text/html");
+ return (parsed.body.textContent||"").replace(/\s+/g," ").trim();
 }
 function formatResearchDate(value){
  if(!value)return "";
@@ -1952,7 +1952,7 @@ function prepareLocalAI(){
  if(prepareButton){prepareButton.disabled=true;prepareButton.textContent="モデルを準備中…";}
  localMessage("端末の性能に合わせたモデルを準備しています。保存済みならモデル本体の再ダウンロードを省略します…");
  // Ask the browser to retain model/cache data when its storage policy permits.
- navigator.storage?.persist?.().catch(()=>false);
+ navigator.storage?.persist?.()?.catch?.(()=>false);
  try{
   startLocalWorker().postMessage({type:"init",forceCompact:forceCompactOnInit});
  }catch(error){
