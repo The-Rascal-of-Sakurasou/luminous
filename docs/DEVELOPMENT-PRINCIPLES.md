@@ -37,7 +37,9 @@ Do not sacrifice answer reliability for superficial complexity or decorative fea
 - Distinguish source metadata and search snippets from evidence in the source text.
 - Cite only sources that directly support the associated claim.
 - Explain important limitations, counterarguments, and conditions that could change the conclusion.
-- Use the selected or detected subject domain to apply relevant evaluation criteria.
+- Route each question to one or more of five domains: science & technology, society & economy, human life, learning & work, and creativity & hobbies.
+- For cross-disciplinary questions, select only the relevant domains (up to three) and combine their criteria without forcing unrelated expertise.
+- Keep domain classification separate from evidence, logic, risk, and red-team review roles.
 - Never claim independent multi-model verification unless genuinely separate models have independently completed and recorded their reviews.
 - A single model's self-check must be labelled as a self-check, not independent verification.
 
