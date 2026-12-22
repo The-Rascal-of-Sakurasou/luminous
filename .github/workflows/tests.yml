@@ -1,5 +1,7 @@
 name: tests
 
+# Final repository verification after the latest application update.
+
 on:
   push:
   pull_request:
