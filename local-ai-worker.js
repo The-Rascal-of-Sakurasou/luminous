@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-prompt-budget-55";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-prompt-budget-56";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -123,7 +123,7 @@ async function initialize() {
           });
         }
       }, {
-        context_window_size: 2048
+        context_window_size: 1024
       });
       if (!candidate?.chat?.completions?.create) {
         if (typeof candidate?.unload === "function") {
@@ -278,8 +278,7 @@ async function generateAnswer(messages, onToken = null) {
   const generationStartedAt = performance.now();
   let firstTokenMs = null;
   let streamedCharacters = 0;
-  const stream = await engine.chat.completions.create({
-    messages,
+  const requestOptions = {
     temperature: 0.35,
     top_p: 0.9,
     repetition_penalty: 1.1,
@@ -287,7 +286,25 @@ async function generateAnswer(messages, onToken = null) {
     // Bound each GPU inference burst. Longer answers can be requested in a follow-up.
     max_tokens: isMobileOrTabletDevice() ? 96 : 128,
     stream: true
-  });
+  };
+  let stream;
+  try {
+    stream = await engine.chat.completions.create({ ...requestOptions, messages });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    if (!/Prompt tokens exceed context window size/i.test(reason)) throw error;
+    // The bundled model artifact has a hard 1024-token context ceiling.
+    // Retry once without long history, project notes, research excerpts, or domain packs.
+    const latestInput = String(messages[messages.length - 1]?.content || "").slice(-120);
+    send("stage", { message: "入力が長いため、直近の質問だけに絞って再試行しています…" });
+    stream = await engine.chat.completions.create({
+      ...requestOptions,
+      messages: [
+        { role: "system", content: "質問に日本語で直接回答してください。事実と推論を区別し、不明な点は明示してください。" },
+        { role: "user", content: latestInput }
+      ]
+    });
+  }
   let answer = "";
   for await (const chunk of stream) {
     const delta = chunk.choices?.[0]?.delta?.content;
@@ -370,9 +387,8 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     // imitate visible metadata such as "分析領域" and "解析過程" in their answers.
     // Keep the complete prompt comfortably inside the compact model's context window.
     // Preserve the end of the conversation, where the current question is stored.
-    // The model reports a 1024-token context limit on affected devices.
-    // Keep the complete prompt deliberately compact instead of relying on a
-    // larger requested window that may not be honored by the model package.
+    // This prebuilt WebLLM artifact reports a 1024-token context ceiling.
+    // Keep prompts compact and retry once with a minimal prompt if the runtime rejects one.
     const questionContext = String(question).slice(-220);
     const boundedResearch = String(researchContext || "").slice(0, 60);
     const context = "質問：" + questionContext +
