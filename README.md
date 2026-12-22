@@ -201,7 +201,7 @@ The repository root now includes `index.html`, the GitHub Pages entry point for 
 - One local-model answer per request, with bounded recent-turn context
 - Five specialist domains: science & technology, society & economy, human life, learning & work, and creativity & hobbies
 - Each specialist receives a compact, curated starter-knowledge pack of durable concepts and domain-specific reasoning checklists; only the selected domains are injected into the prompt to limit context size and device load.
-- Automatic selection of up to three relevant domains for cross-disciplinary questions
+- Automatic selection of every relevant domain for cross-disciplinary questions; no fixed collaboration-count limit
 - Optional public-source discovery with selected source snippets and a reference list
 
 ### Implementation status
