@@ -1281,6 +1281,10 @@ document.addEventListener("click",event=>{
  const button=target&&typeof target.closest==="function"?target.closest("#prepareLocalAI"):null;
  if(!button)return;
  event.preventDefault();
+ if(typeof window.prepareLocalAI==="function"){
+  window.prepareLocalAI();
+  return;
+ }
  const status=document.getElementById("localAIProgress");
  const aiStatus=document.getElementById("aiStatus");
  if(!window.isSecureContext){
@@ -2289,6 +2293,9 @@ function prepareLocalAI(){
   failPendingAnalysis(error);
  }
 }
+// Expose the module-owned preparation routine to the early document-level click handler.
+window.prepareLocalAI=prepareLocalAI;
+
 // Preparation is handled by the resilient document-level click listener above.
 // Do not warm up the model automatically. GPU setup starts only after a user
 // submits a question or presses the preparation control.
