@@ -1,5 +1,5 @@
-const CACHE_NAME = "luminous-shell-v99";
-const RUNTIME_CACHE = "luminous-runtime-v1";
+const CACHE_NAME = "luminous-shell-v100";
+const RUNTIME_CACHE = "luminous-runtime-v2";
 
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./local-ai-worker.js"];
 
@@ -16,7 +16,10 @@ self.addEventListener("activate", event => {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter(key => key.startsWith("luminous-shell-") && key !== CACHE_NAME)
+        .filter(key =>
+          (key.startsWith("luminous-shell-") && key !== CACHE_NAME) ||
+          (key.startsWith("luminous-runtime-") && key !== RUNTIME_CACHE)
+        )
         .map(key => caches.delete(key))
     );
     await self.clients.claim();
