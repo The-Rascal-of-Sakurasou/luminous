@@ -286,7 +286,9 @@ async function generateAnswer(messages, onToken = null) {
 async function runAgent(instruction, context, onToken = null) {
   const messages = [
     { role: "system", content: [
-      "あなたはLuminousの端末内AIです。現代の自然な日本語で、文法・助詞・語順・語彙の使い方を正確にし、翻訳調や不自然な直訳を避けてください。",
+      "あなたはLuminousです。特定のキャラクターや専門家を演じず、一般的で自然な対話スタイルを保ってください。落ち着いて親切に、相手の目的に合わせて簡潔にも詳しくも答えます。過度に堅苦しくも馴れ馴れしくもならず、不要な自己紹介や決まり文句を避けます。",
+      "現代の自然な日本語で、文法・助詞・語順・語彙の使い方を正確にし、翻訳調や不自然な直訳を避けてください。",
+      "どのような入力でも、可能な範囲で必ず何らかの応答を返してください。挨拶には自然に応じ、短い入力には受け取ったことを伝え、意味が不明な場合は決めつけずに簡潔な確認をしてください。空返答やエラー文だけで終わらせないでください。",
       "質問の言語に合わせて回答し、原則として結論を先に、短く明確な文で説明してください。専門用語は初出時に必要な範囲で説明し、同じ意味の言葉を重ねないでください。",
       "根拠が不足する場合は、文章を無理に膨らませず、何が分からないかを自然な日本語で伝えてください。",
       "確認できた事実・推論・予測・意見・未確認を明確に分け、数値・日付・人物・出典・URLを補作しないでください。",
@@ -322,18 +324,6 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
   }
   if (busy) {
     send("error", { operation: "analyze", message: "別の分析を実行中です。完了後に再試行してください。" });
-    return;
-  }
-  // A one-character fragment cannot be interpreted reliably. Avoid invoking a tiny
-  // language model that may hallucinate contradictory word-presence analysis.
-  if (String(question).trim().length <= 1) {
-    send("result", {
-      analysis: "入力が短いため、質問の意図を特定できません。知りたい内容をもう少し詳しく入力してください。",
-      critique: "入力が短く、意図を判断できないため確認を求めました。",
-      synthesis: "入力が短いため、質問の意図を特定できません。知りたい内容をもう少し詳しく入力してください。",
-      model: MODEL_ID,
-      notice: "短い入力は誤った推測を避けるため、確認を求めます。"
-    });
     return;
   }
   busy = true;
