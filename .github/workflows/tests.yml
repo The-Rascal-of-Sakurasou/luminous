@@ -85,14 +85,14 @@ jobs:
               raise SystemExit("Automatic local model warmup must remain disabled.")
           if "context_window_size: 1024" not in worker:
               raise SystemExit("The bundled model context must use its confirmed 1024-token limit.")
-          for prompt_guard in ["String(question).slice(-420)", "String(researchContext || \"\").slice(0, 240)", "Math.floor(60 / selectedDomains.length)", "luminous-local-ai-2026-12-22-topic-research-58"]:
+          for prompt_guard in ["String(question).slice(-360)", "String(researchContext || \"\").slice(0, 300)", "Math.floor(60 / selectedDomains.length)", "luminous-local-ai-2026-12-22-evidence-research-59", "独立した複数根拠として数えない", "正確と断定しない"]:
               if prompt_guard not in worker:
                   raise SystemExit("The compact prompt budget is incomplete: " + prompt_guard)
           if "max_tokens: isMobileOrTabletDevice() ? 384 : 512" not in worker:
               raise SystemExit("Mobile output-token limits must remain in place.")
           if "Prompt tokens exceed context window size" not in worker or "slice(-260)" not in worker or "直近の質問だけに絞って再試行しています" not in worker:
               raise SystemExit("One-shot context-overflow compaction retry is missing.")
-          if 'new Worker(new URL("./local-ai-worker.js?build=luminous-local-ai-2026-12-22-topic-research-58",import.meta.url),{type:"module"})' not in page_module:
+          if 'new Worker(new URL("./local-ai-worker.js?build=luminous-local-ai-2026-12-22-evidence-research-59",import.meta.url),{type:"module"})' not in page_module:
               raise SystemExit("The worker URL must be versioned to bypass stale browser caches.")
           if "const isIPadOS =" not in worker or "const isMobile = isMobileOrTabletDevice();" not in worker or "return /Android|iPhone|iPad|iPod/i.test(userAgent) || isIPadOS;" not in worker:
               raise SystemExit("iPadOS desktop-mode detection and mobile inference profile are required.")
@@ -149,7 +149,7 @@ jobs:
           for topic_guard in ["topicState.shifted", "topicId:topicState.topicId", "以前の話題の前提・固有名詞・条件を持ち込まず"]:
               if topic_guard not in app_script:
                   raise SystemExit("Topic-switch isolation is incomplete: " + topic_guard)
-          for source_guard in ['const addWikidata=mode==="auto"||mode==="encyclopedia";', 'const addArchive=!light&&(mode==="auto"||mode==="encyclopedia");', 'const addBooks=!light&&(mode==="auto"||mode==="encyclopedia");', 'const sourcePriority=["Wikipedia","DuckDuckGo Instant Answer","Wikidata","Open Library","Internet Archive","GDELTニュース検索","Europe PMC","OpenAlex","Crossref"];']:
+          for source_guard in ['const addWikidata=mode==="auto"||mode==="encyclopedia";', 'const addArchive=!light&&(mode==="auto"||mode==="encyclopedia");', 'const addBooks=!light&&(mode==="auto"||mode==="encyclopedia");', 'const sourcePriority=["PubMed","Europe PMC","Semantic Scholar","OpenAlex","arXiv","Crossref","Wikipedia","DuckDuckGo Instant Answer","GDELTニュース検索"];', 'async function searchSemanticScholar(q)', 'async function searchPubMed(q)', 'async function searchArxiv(q)', 'async function searchGoogleBooks(q)', 'async function searchDataGoJp(q)', 'async function searchNdl(q)', 'function evidenceProfile(item)', 'const taskLimit=light?10:16;', 'webResearchItems=[...merged.values()].slice(0,60)']:
               if source_guard not in app_script:
                   raise SystemExit("Non-academic public-source coverage is incomplete: " + source_guard)
           fallback_start = app_script.find("function showFallbackAnswer(question")
