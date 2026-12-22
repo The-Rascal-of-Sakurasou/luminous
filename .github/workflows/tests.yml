@@ -34,7 +34,7 @@ jobs:
           import tempfile
 
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, re.I | re.S)
+          scripts = re.findall(r"<script\\b([^>]*)>(.*?)</script\\s*>", html, re.I | re.S)
           inline_scripts = [(attrs, source) for attrs, source in scripts if source.strip()]
           for index, (_, source) in enumerate(inline_scripts, start=1):
               with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as file:
@@ -42,13 +42,14 @@ jobs:
                   file.flush()
                   subprocess.run(["node", "--check", file.name], check=True)
 
-          ids = re.findall(r"\bid=['\"]([^'\"]+)['\"]", html)
+          ids = re.findall(r"\\bid=['\\\"]([^'\\\"]+)['\\\"]", html)
           duplicates = sorted(value for value, count in Counter(ids).items() if count > 1)
           if duplicates:
               raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
 
           declared = set(ids)
-          referenced = set(re.findall(r"""getElementById\(["']([^"']+)["']\)""", "\n".join(source for _, source in inline_scripts)))
+          all_script = "\\n".join(source for _, source in inline_scripts)
+          referenced = set(re.findall(r"""getElementById\\(["']([^"']+)["']\\)""", all_script))
           missing = sorted(referenced - declared)
           if missing:
               raise SystemExit("Missing HTML IDs referenced by JavaScript: " + ", ".join(missing))
@@ -66,17 +67,16 @@ jobs:
           auto_prepare = app_script.find('$("#prepareLocalAI")?.click();', render_start)
           if render_start < 0 or render_guard < render_start or analysis_lock < render_start or analysis_lock > render_guard or (auto_prepare >= 0 and render_guard > auto_prepare):
               raise SystemExit("The app must serialize requests and handle the safety pause before attempting local model initialization.")
-          if "if (LOCAL_INFERENCE_DISABLED)" not in worker:
-              raise SystemExit("The worker must reject messages while local inference is disabled.")
+          if "if (LOCAL_INFERENCE_DISABLED)" not in worker or "const LOCAL_INFERENCE_DISABLED = true;" not in worker:
+              raise SystemExit("Worker-level local inference safety pause must remain enabled.")
           worker_message_handler = worker.find('self.addEventListener("message"')
           worker_pause_guard = worker.find("if (LOCAL_INFERENCE_DISABLED)", worker_message_handler)
           worker_init_branch = worker.find('if (data.type === "init")', worker_message_handler)
           if worker_message_handler < 0 or worker_pause_guard < worker_message_handler or worker_init_branch < worker_pause_guard:
               raise SystemExit("The worker safety pause must run before init/analyze dispatch.")
-          if "const LOCAL_INFERENCE_DISABLED = true;" not in worker:
-              raise SystemExit("Worker-level local inference safety pause must remain enabled.")
           if "scheduleLocalAIWarmup" in page_module or "requestIdleCallback(scheduleLocalAIWarmup" in page_module:
               raise SystemExit("Automatic local model warmup must remain disabled.")
+
           required_worker_guards = [
               "async function releaseEngineAfterRuntimeFailure()",
               "failedEngine.unload()",
@@ -90,41 +90,31 @@ jobs:
               "初期化途中のGPUリソース解放がタイムアウトしました。",
           ]
           forbidden_worker_retry_logic = [
-              "adapterAttempts",
-              "candidateIds",
-              "互換性を優先したGPU構成で再試行しています",
-              "別のGPU設定で再試行しています",
+              "adapterAttempts", "candidateIds",
+              "互換性を優先したGPU構成で再試行しています", "別のGPU設定で再試行しています",
           ]
           missing_worker_guards = [guard for guard in required_worker_guards if guard not in worker]
           unsafe_worker_retry_logic = [guard for guard in forbidden_worker_retry_logic if guard in worker]
           required_page_guards = [
-              'if(data.type==="recover")',
-              "data.runtimeInvalidated===true",
+              'if(data.type==="recover")', "data.runtimeInvalidated===true",
               "このセッションではGPUを再初期化しません",
               "ブラウザーを完全に終了してから再起動してください",
-              "let localWorkerBlocked=false;",
-              "if(data.cleanupCompleted===true)",
+              "let localWorkerBlocked=false;", "if(data.cleanupCompleted===true)",
               "if(localWorkerBlocked)throw new Error",
-              'if(data.runtimeInvalidated===true){\n   initStarted=false;\n   localWorkerBlocked=true;',
-              'if(data.type==="recover"){\n  // Any GPU runtime failure blocks reinitialization until the browser is restarted.',
+              'if(data.runtimeInvalidated===true){\\n   initStarted=false;\\n   localWorkerBlocked=true;',
+              'if(data.type==="recover"){\\n  // Any GPU runtime failure blocks reinitialization until the browser is restarted.',
           ]
           missing_page_guards = [guard for guard in required_page_guards if guard not in page_module]
           forbidden_page_retry_logic = [
-              "initRecoveryCount",
-              "GPUアダプターを取得できませんでした。古いAIワーカーを終了",
+              "initRecoveryCount", "GPUアダプターを取得できませんでした。古いAIワーカーを終了",
               "GPUを安全に再初期化しています",
           ]
-          unsafe_retry_logic = [guard for guard in forbidden_page_retry_logic if guard in page_module]
-          if missing_worker_guards or missing_page_guards or unsafe_worker_retry_logic or unsafe_retry_logic:
-              raise SystemExit(
-                  "GPU safety regression checks failed: "
-                  + ", ".join(missing_worker_guards + missing_page_guards + unsafe_worker_retry_logic + unsafe_retry_logic)
-              )
+          unsafe_page_retry_logic = [guard for guard in forbidden_page_retry_logic if guard in page_module]
+          if missing_worker_guards or missing_page_guards or unsafe_worker_retry_logic or unsafe_page_retry_logic:
+              raise SystemExit("GPU safety regression checks failed: " + ", ".join(missing_worker_guards + missing_page_guards + unsafe_worker_retry_logic + unsafe_page_retry_logic))
 
-          # Guard the user-facing answer contract and neutral Japanese style.
           required_answer_contract = [
-              "特定のキャラクターや専門家を演じず",
-              "現代の自然な日本語で",
+              "特定のキャラクターや専門家を演じず", "現代の自然な日本語で",
               "どのような入力でも、可能な範囲で必ず何らかの応答を返してください",
               "意味が不明な場合は決めつけずに簡潔な確認をしてください",
           ]
@@ -132,50 +122,41 @@ jobs:
           if missing_answer_contract:
               raise SystemExit("Missing neutral/universal response instructions: " + ", ".join(missing_answer_contract))
           fallback_start = app_script.find("function showFallbackAnswer(question")
-          fallback_end = app_script.find("\nasync function render()", fallback_start)
+          fallback_end = app_script.find("\\nasync function render()", fallback_start)
           if fallback_start < 0 or fallback_end < 0:
               raise SystemExit("Universal fallback response handler is missing.")
           fallback_handler = app_script[fallback_start:fallback_end]
-          required_fallback_contract = [
-              "入力を受け取りました。",
-              "これはAIモデルによる回答ではなく",
-              "短い入力だけでは意図を判断できません",
-          ]
-          missing_fallback_contract = [item for item in required_fallback_contract if item not in fallback_handler]
-          if missing_fallback_contract:
-              raise SystemExit("Fallback response contract is incomplete: " + ", ".join(missing_fallback_contract))
-          service_worker = Path("sw.js").read_text(encoding="utf-8")
-          if not re.search(r'^const CACHE_NAME = "luminous-shell-v[0-9]+";$', service_worker, re.M):
-              raise SystemExit("The service-worker shell cache must use a versioned cache name.")
+          for phrase in ["入力を受け取りました。", "これはAIモデルによる回答ではなく", "短い入力だけでは意図を判断できません"]:
+              if phrase not in fallback_handler:
+                  raise SystemExit("Fallback response contract is incomplete: " + phrase)
 
-          # Verify all five specialist starter-knowledge packs exist and are routed.
           knowledge_start = worker.find("const DOMAIN_KNOWLEDGE = {")
-          knowledge_end = worker.find("\n};", knowledge_start)
+          knowledge_end = worker.find("\\n};", knowledge_start)
           if knowledge_start < 0 or knowledge_end < 0:
               raise SystemExit("Specialist starter-knowledge registry is missing.")
           knowledge_registry = worker[knowledge_start:knowledge_end]
-          knowledge_keys = ["science:", "society:", "human:", "learning:", "creative:"]
-          missing_knowledge = [key for key in knowledge_keys if key not in knowledge_registry]
-          if missing_knowledge:
-              raise SystemExit("Missing specialist starter-knowledge packs: " + ", ".join(missing_knowledge))
-          if "DOMAIN_KNOWLEDGE[key]" not in worker or ".slice(0, 1050)" not in worker:
-              raise SystemExit("Only relevant, bounded specialist knowledge should enter the prompt.")
-          if "最新事実の根拠ではない" not in worker:
-              raise SystemExit("Preloaded knowledge must be distinguished from current evidence.")
+          for key in ["science:", "society:", "human:", "learning:", "creative:"]:
+              if key not in knowledge_registry:
+                  raise SystemExit("Missing specialist starter-knowledge pack: " + key)
+          if "DOMAIN_KNOWLEDGE[key]" not in worker or ".slice(0, 1050)" not in worker or "最新事実の根拠ではない" not in worker:
+              raise SystemExit("Specialist knowledge must be relevant, bounded, and distinguished from current evidence.")
 
-          # Automatic knowledge accumulation must store source excerpts, not generated answers.
           if "function autoStoreResearchKnowledge(records,question)" not in app_script:
               raise SystemExit("Automatic source-backed knowledge storage is missing.")
           if "autoStoreResearchKnowledge(researchForAI,q)" not in app_script:
               raise SystemExit("Automatic knowledge storage is not connected to research retrieval.")
-          if "複数資料に関連記述あり・真偽未確定" not in app_script or "単一資料・未確認" not in app_script:
-              raise SystemExit("Automatic evidence assessment labels are missing.")
-          if 'id="knowledgeText"' in app_script or 'id="saveKnowledge"' in app_script:
+          for label in ["複数資料に関連記述あり・真偽未確定", "単一資料・未確認", "再確認が必要"]:
+              if label not in app_script:
+                  raise SystemExit("Missing automated evidence assessment label: " + label)
+          if 'id="knowledgeText"' in html or 'id="saveKnowledge"' in html or "function saveVerifiedKnowledge" in app_script:
               raise SystemExit("Manual knowledge entry controls must not remain.")
           if "slice(0,80)" not in app_script:
               raise SystemExit("Automatic knowledge storage must remain bounded.")
 
-          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, GPU cleanup guards, and fail-closed recovery policy.")
+          service_worker = Path("sw.js").read_text(encoding="utf-8")
+          if not re.search(r'^const CACHE_NAME = "luminous-shell-v\\d+";', service_worker, re.M):
+              raise SystemExit("The service-worker shell cache must use a versioned cache name.")
+          print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, specialist knowledge, automatic evidence storage, and GPU safety guards.")
           PY
       - name: Validate web manifest JSON
         run: python -m json.tool manifest.webmanifest > /dev/null
