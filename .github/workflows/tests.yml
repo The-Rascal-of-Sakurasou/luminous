@@ -34,7 +34,7 @@ jobs:
           import tempfile
 
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b([^>]*)>(.*?)</script\\s*>", html, re.I | re.S)
+          scripts = re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, re.I | re.S)
           inline_scripts = [(attrs, source) for attrs, source in scripts if source.strip()]
           for index, (_, source) in enumerate(inline_scripts, start=1):
               with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as file:
@@ -42,14 +42,14 @@ jobs:
                   file.flush()
                   subprocess.run(["node", "--check", file.name], check=True)
 
-          ids = re.findall(r"\\bid=['\\\"]([^'\\\"]+)['\\\"]", html)
+          ids = re.findall(r"\bid=['\\"]([^'\\"]+)['\\"]", html)
           duplicates = sorted(value for value, count in Counter(ids).items() if count > 1)
           if duplicates:
               raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
 
           declared = set(ids)
-          all_script = "\\n".join(source for _, source in inline_scripts)
-          referenced = set(re.findall(r"""getElementById\\(["']([^"']+)["']\\)""", all_script))
+          all_script = "\n".join(source for _, source in inline_scripts)
+          referenced = set(re.findall(r"""getElementById\(["']([^"']+)["']\)""", all_script))
           missing = sorted(referenced - declared)
           if missing:
               raise SystemExit("Missing HTML IDs referenced by JavaScript: " + ", ".join(missing))
@@ -101,8 +101,8 @@ jobs:
               "ブラウザーを完全に終了してから再起動してください",
               "let localWorkerBlocked=false;", "if(data.cleanupCompleted===true)",
               "if(localWorkerBlocked)throw new Error",
-              'if(data.runtimeInvalidated===true){\\n   initStarted=false;\\n   localWorkerBlocked=true;',
-              'if(data.type==="recover"){\\n  // Any GPU runtime failure blocks reinitialization until the browser is restarted.',
+              'if(data.runtimeInvalidated===true){\n   initStarted=false;\n   localWorkerBlocked=true;',
+              'if(data.type==="recover"){\n  // Any GPU runtime failure blocks reinitialization until the browser is restarted.',
           ]
           missing_page_guards = [guard for guard in required_page_guards if guard not in page_module]
           forbidden_page_retry_logic = [
@@ -122,7 +122,7 @@ jobs:
           if missing_answer_contract:
               raise SystemExit("Missing neutral/universal response instructions: " + ", ".join(missing_answer_contract))
           fallback_start = app_script.find("function showFallbackAnswer(question")
-          fallback_end = app_script.find("\\nasync function render()", fallback_start)
+          fallback_end = app_script.find("\nasync function render()", fallback_start)
           if fallback_start < 0 or fallback_end < 0:
               raise SystemExit("Universal fallback response handler is missing.")
           fallback_handler = app_script[fallback_start:fallback_end]
@@ -131,7 +131,7 @@ jobs:
                   raise SystemExit("Fallback response contract is incomplete: " + phrase)
 
           knowledge_start = worker.find("const DOMAIN_KNOWLEDGE = {")
-          knowledge_end = worker.find("\\n};", knowledge_start)
+          knowledge_end = worker.find("\n};", knowledge_start)
           if knowledge_start < 0 or knowledge_end < 0:
               raise SystemExit("Specialist starter-knowledge registry is missing.")
           knowledge_registry = worker[knowledge_start:knowledge_end]
@@ -154,7 +154,7 @@ jobs:
               raise SystemExit("Automatic knowledge storage must remain bounded.")
 
           service_worker = Path("sw.js").read_text(encoding="utf-8")
-          if not re.search(r'^const CACHE_NAME = "luminous-shell-v\\d+";', service_worker, re.M):
+          if not re.search(r'^const CACHE_NAME = "luminous-shell-v\d+";', service_worker, re.M):
               raise SystemExit("The service-worker shell cache must use a versioned cache name.")
           print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, specialist knowledge, automatic evidence storage, and GPU safety guards.")
           PY
