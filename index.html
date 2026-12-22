@@ -1946,9 +1946,26 @@ async function render(){
    currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;if($("#followupQuestion"))$("#followupQuestion").value="";
   }catch(storageError){console.warn("履歴を保存できませんでした",storageError)}
   $("#result").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){showFallbackAnswer(q,error?.message||"AI回答を生成できませんでした。")}
+ }catch(error){
+  const message=error?.message||"AI回答を生成できませんでした。";
+  try{showFallbackAnswer(q,message)}catch(displayError){
+   console.error("回答表示にも失敗しました",displayError);
+   const result=$("#result"),empty=$("#empty"),final=$("#final");
+   if(result)result.classList.add("show");
+   if(final)final.textContent="回答を表示できませんでした。処理エラー："+message;
+   if(empty){empty.style.display="block";empty.textContent="回答の表示処理でエラーが発生しました。"+message;}
+  }
+ }
  finally{
   analysisInProgress=false;
+  // Never leave the workspace visually empty after a completed request.
+  const visibleAnswer=$("#final")?.textContent?.trim();
+  const visibleStatus=$("#empty")?.textContent?.trim();
+  if(!visibleAnswer&&!visibleStatus){
+   $("#result")?.classList.add("show");
+   if($("#final"))$("#final").textContent="回答を取得できませんでした。もう一度お試しください。";
+   if($("#limits"))$("#limits").textContent="回答生成または表示処理が完了しませんでした。";
+  }
   button.disabled=false;button.textContent=original;
   if(followupButton){followupButton.disabled=false;followupButton.textContent=followupOriginal}
  }
