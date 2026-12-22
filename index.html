@@ -1496,7 +1496,9 @@ function handleWorkerMessage(event){
  if(data.type==="generationMetrics"){
   const first=data.firstTokenMs==null?"計測不可":(data.firstTokenMs/1000).toFixed(2)+"秒";
   const total=(data.generationMs/1000).toFixed(2)+"秒";
-  localMessage("生成計測：最初の出力 "+first+" ／ 生成時間 "+total+" ／ 出力 "+(data.streamedCharacters||0)+"文字（端末内計測）");
+  const chars=Number(data.streamedCharacters)||0;
+  const rate=data.generationMs>0?(chars/(data.generationMs/1000)).toFixed(1):"—";
+  localMessage("生成計測：初回出力 "+first+" ／ 生成 "+total+" ／ "+chars+"文字 ／ "+rate+"文字/秒（端末内実測）");
   return;
  }
  if(data.type==="delta"){
@@ -1619,7 +1621,7 @@ function startLocalWorker(){
   if(localWorker!==worker)return;
   const message=event.message||"AIワーカーを起動できませんでした。";
   localMessage("ローカルAIエラー: "+message);
-  if(pendingAnalysis){pendingAnalysis.reject(new Error(message));pendingAnalysis=null;}
+  failPendingAnalysis(new Error(message));
   initStarted=false;
   worker.terminate();
   localWorker=null;
