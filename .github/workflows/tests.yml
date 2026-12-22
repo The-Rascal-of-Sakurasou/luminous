@@ -156,6 +156,8 @@ jobs:
               raise SystemExit("Manual knowledge entry controls must not remain.")
           if "slice(0,80)" not in app_script:
               raise SystemExit("Automatic knowledge storage must remain bounded.")
+          if `replace(/[\\s、。,.!?！？` not in app_script:
+              raise SystemExit("Knowledge retrieval must normalize whitespace and punctuation correctly.")
 
           service_worker = Path("sw.js").read_text(encoding="utf-8")
           if not re.search(r'^const CACHE_NAME = "luminous-shell-v\d+";', service_worker, re.M):
