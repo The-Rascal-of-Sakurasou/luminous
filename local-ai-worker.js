@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-safety-pause-40";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-safety-pause-41";
 // Defense in depth: the worker itself refuses all model initialization and
 // inference while the system-level freeze investigation is unresolved.
 const LOCAL_INFERENCE_DISABLED = true;
@@ -13,6 +13,7 @@ const MODEL_CONFIG = {
 let MODEL_ID = "";
 let engine = null;
 let initPromise = null;
+let initializationFailed = false;
 let busy = false;
 let analysisQueue = Promise.resolve();
 const send = (type, payload = {}) => self.postMessage({ type, ...payload });
@@ -21,6 +22,14 @@ async function initialize() {
   const initializationStartedAt = performance.now();
   if (engine) {
     send("ready", { model: MODEL_ID, build: WORKER_BUILD, initMs: 0, cachedInWorker: true });
+    return;
+  }
+  if (initializationFailed) {
+    send("error", {
+      operation: "init",
+      runtimeInvalidated: true,
+      message: "このWorkerでは初期化に失敗したため、同じセッション内でGPUを再初期化しません。ブラウザーを完全に終了してから再起動してください。"
+    });
     return;
   }
   if (initPromise) {
@@ -33,48 +42,25 @@ async function initialize() {
       if (!navigator.gpu || typeof navigator.gpu.requestAdapter !== "function") {
         throw new Error("このブラウザー環境ではWebGPUを利用できません。WebGPU対応ブラウザーで開いてください。");
       }
-      let adapter = null;
-      let adapterError = null;
-      // Try both adapter preferences. A browser may be unable to expose its
-      // high-performance adapter while its lower-power adapter remains usable.
-      const adapterAttempts = [
-        { powerPreference: "low-power", label: "省電力GPU" },
-        { powerPreference: "high-performance", label: "高性能GPU" }
-      ];
-      for (let attempt = 0; attempt < adapterAttempts.length && !adapter; attempt++) {
-        const option = adapterAttempts[attempt];
-        try {
-          const adapterRequest = navigator.gpu.requestAdapter({ powerPreference: option.powerPreference });
-          let timeoutId;
-          try {
-            adapter = await Promise.race([
-              adapterRequest,
-              new Promise((_, reject) => {
-                timeoutId = setTimeout(
-                  () => reject(new Error("GPUアダプターの応答が10秒以内にありませんでした。")), 10000
-                );
-              })
-            ]);
-          } finally {
-            if (timeoutId) clearTimeout(timeoutId);
-          }
-          if (!adapter) adapterError = new Error(option.label + "を取得できませんでした。");
-        } catch (error) {
-          adapterError = error;
-        }
-        if (!adapter && attempt < adapterAttempts.length - 1) {
-          send("progress", {
-            message: option.label + "を取得できません。別のGPU設定で再試行しています… (" +
-              (attempt + 2) + "/" + adapterAttempts.length + ")"
-          });
-          await new Promise(resolve => setTimeout(resolve, 900 * (attempt + 1)));
-        }
+      // Acquire one adapter only. Do not retry with another preference after
+      // a timeout or failure: the browser/GPU process may already be unhealthy.
+      let adapter;
+      try {
+        adapter = await Promise.race([
+          navigator.gpu.requestAdapter({ powerPreference: "low-power" }),
+          new Promise((_, reject) => setTimeout(
+            () => reject(new Error("GPUアダプターの応答が10秒以内にありませんでした。")),
+            10000
+          ))
+        ]);
+      } catch (error) {
+        throw new Error(
+          "GPUアダプターを取得できませんでした。安全のため同じセッション内で再試行しません。詳細: " +
+          (error instanceof Error ? error.message : String(error))
+        );
       }
       if (!adapter) {
-        throw new Error(
-          "GPUアダプターを取得できませんでした。WebGPUが無効、GPUが他の処理で占有中、またはブラウザーのGPUプロセスが停止している可能性があります。詳細: " +
-          (adapterError?.message || "原因を取得できませんでした。")
-        );
+        throw new Error("省電力GPUアダプターを取得できませんでした。安全のため同じセッション内で再試行しません。");
       }
       const info = await adapter.requestAdapterInfo?.().catch(() => ({})) || {};
       const vendor = String(info.vendor || "").toLowerCase();
@@ -94,62 +80,52 @@ async function initialize() {
       // Use the compact model by default. Reported hardware hints cannot reveal
       // currently free RAM or GPU memory, so they are not safe model selectors.
       const choice = MODEL_CONFIG;
-      // If the f16 build fails despite the feature being advertised, retry
-      // the same compact model with f32 before giving up.
-      const candidateIds = useF16 && choice.f16 !== choice.f32
-        ? [choice.f16, choice.f32]
-        : [choice.f32];
-      let lastError = null;
-      for (let variant = 0; variant < candidateIds.length; variant++) {
-        const candidateId = candidateIds[variant];
-        send("progress", {
-          message: variant === 0
-            ? choice.label + "を準備しています。初回はモデルデータをダウンロードします…"
-            : "互換性を優先したGPU構成で再試行しています…"
-        });
-        try {
-          const modelLoadStartedAt = performance.now();
-          const candidate = await webllm.CreateMLCEngine(candidateId, {
-            initProgressCallback(progress) {
-              const percent = typeof progress.progress === "number"
-                ? Math.round(progress.progress * 100) : null;
-              send("progress", {
-                message: (progress.text || choice.label + "を準備中…") +
-                  (percent === null ? "" : " (" + percent + "%)")
-              });
-            }
-          }, {
-            // Conservative limits for integrated-GPU laptops: a smaller KV cache
-            // reduces shared-memory pressure during inference.
-            context_window_size: 2048
-          });
-          if (!candidate?.chat?.completions?.create) {
-            throw new Error("モデルの推論APIを利用できません。");
-          }
-          engine = candidate;
-          MODEL_ID = candidateId;
-          send("ready", {
-            model: MODEL_ID,
-            build: WORKER_BUILD,
-            initMs: Math.round(performance.now() - initializationStartedAt),
-            runtimeImportMs,
-            modelLoadMs: Math.round(performance.now() - modelLoadStartedAt),
-            cachedInWorker: false
-          });
-          return;
-        } catch (error) {
-          lastError = error;
+      // Select one compact model variant and attempt initialization only once.
+      // A failed CreateMLCEngine call may have partially allocated GPU resources;
+      // retrying another variant in the same session is therefore unsafe.
+      const candidateId = useF16 ? choice.f16 : choice.f32;
+      send("progress", {
+        message: choice.label + "を準備しています。初回はモデルデータをダウンロードします…"
+      });
+      const modelLoadStartedAt = performance.now();
+      const candidate = await webllm.CreateMLCEngine(candidateId, {
+        initProgressCallback(progress) {
+          const percent = typeof progress.progress === "number"
+            ? Math.round(progress.progress * 100) : null;
           send("progress", {
-            message: choice.label + "のGPU構成で準備できませんでした。互換性を確認しています…"
+            message: (progress.text || choice.label + "を準備中…") +
+              (percent === null ? "" : " (" + percent + "%)")
           });
         }
+      }, {
+        context_window_size: 2048
+      });
+      if (!candidate?.chat?.completions?.create) {
+        if (typeof candidate?.unload === "function") {
+          try { await candidate.unload(); } catch {}
+        }
+        throw new Error("モデルの推論APIを利用できません。安全のため同じセッション内で再初期化しません。");
       }
-      throw lastError || new Error("利用可能なローカルモデルを読み込めませんでした。");
+      engine = candidate;
+      MODEL_ID = candidateId;
+      send("ready", {
+        model: MODEL_ID,
+        build: WORKER_BUILD,
+        initMs: Math.round(performance.now() - initializationStartedAt),
+        runtimeImportMs,
+        modelLoadMs: Math.round(performance.now() - modelLoadStartedAt),
+        cachedInWorker: false
+      });
+      return;
     } catch (error) {
       engine = null;
+      MODEL_ID = "";
+      initializationFailed = true;
       send("error", {
         operation: "init",
-        message: error instanceof Error ? error.message : String(error)
+        runtimeInvalidated: true,
+        message: (error instanceof Error ? error.message : String(error)) +
+          " 初期化失敗後のGPU再試行は停止しました。ブラウザーを完全に終了してから再起動してください。"
       });
     } finally {
       initPromise = null;
