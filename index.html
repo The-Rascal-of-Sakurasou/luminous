@@ -1353,7 +1353,7 @@ function renderHistory(){
  if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent=currentProjectId?"このプロジェクトにはまだ会話がありません。":"会話履歴はまだありません。";root.append(empty);return}
  const filtered=items.map((item,index)=>({item,index})).filter(({item})=>(!currentProjectId||(item.projectId||"")===currentProjectId)&&(!query||[item.title,item.question,item.domain].some(value=>String(value||"").toLocaleLowerCase("ja").includes(query))));
  if(!filtered.length){const empty=document.createElement("div");empty.className="history-empty";empty.textContent=query?"一致する履歴はありません。":"このプロジェクトにはまだ会話がありません。";root.append(empty);return}
- filtered.forEach(({item,index})=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=(item.title||item.question).replace(/\\s+/g," ").slice(0,72);button.setAttribute("aria-label","会話を開く："+item.question);if(item.id===currentConversationId)button.classList.add("active");wrap.append(button);root.append(wrap)})
+ filtered.forEach(({item,index})=>{const wrap=document.createElement("div");wrap.className="history-item";const button=document.createElement("button");button.type="button";button.dataset.historyIndex=String(index);button.title=item.question;button.textContent=(item.title||item.question).replace(/\s+/g," ").slice(0,72);button.setAttribute("aria-label","会話を開く："+item.question);if(item.id===currentConversationId)button.classList.add("active");wrap.append(button);root.append(wrap)})
 }
 function renderConversation(item){
  const root=$("#conversationThread");if(!root)return;
@@ -1759,8 +1759,8 @@ function analyzeInputWithoutAI(question){
  const freq=new Map();
  for(const word of words){const key=word.toLowerCase();if(stop.has(key)||key.length<2)continue;freq.set(key,(freq.get(key)||0)+1)}
  const keywords=[...freq.entries()].sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).slice(0,8).map(([word])=>word);
- const urls=[...compact.matchAll(/https?:\\/\\/[^\\s<>「」]+/g)].map(m=>m[0].replace(/[。、,，)）]+$/,"")).slice(0,5);
- const numbers=[...compact.matchAll(/\\d+(?:[.,]\\d+)?(?:%|％|円|万円|億円|年|月|日|時|分|秒|GB|MB|件|人|回)?/g)].map(m=>m[0]).slice(0,10);
+ const urls=[...compact.matchAll(/https?:\/\/[^\s<>「」]+/g)].map(m=>m[0].replace(/[。、,，)）]+$/,"")).slice(0,5);
+ const numbers=[...compact.matchAll(/\d+(?:[.,]\d+)?(?:%|％|円|万円|億円|年|月|日|時|分|秒|GB|MB|件|人|回)?/g)].map(m=>m[0]).slice(0,10);
  const hasQuestion=/[?？]|どうすれば|なぜ|何故|どのよう|教えて|知りたい|可能ですか|でしょうか/.test(compact);
  const hasRequest=/してください|してほしい|お願いします|改善|作成|修正|比較|調べて|まとめて|説明して/.test(compact);
  const hasComparison=/比較|違い|どちら|どっち|優劣|メリット|デメリット|最適/.test(compact);
