@@ -86,7 +86,7 @@ jobs:
               raise SystemExit("Automatic local model warmup must remain disabled.")
           if "context_window_size: isMobile ? 1024 : 2048" not in worker:
               raise SystemExit("Mobile and desktop context windows must remain bounded.")
-          if "max_tokens: /Android|iPhone|iPad|iPod/i.test" not in worker:
+          if "max_tokens: isMobileOrTabletDevice() ? 96 : 128" not in worker:
               raise SystemExit("Mobile output-token limits must remain in place.")
           if "const isIPadOS" not in worker or "isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent) || isIPadOS" not in worker:
               raise SystemExit("iPadOS desktop-mode detection and mobile inference profile are required.")
