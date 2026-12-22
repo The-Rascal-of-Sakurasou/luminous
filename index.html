@@ -1160,7 +1160,7 @@ textarea{overflow-wrap:anywhere}
   <header class="topbar"><div class="topbar-meta"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div></div></header>
   
   <section class="ai-config" aria-label="AI設定">
-    <div class="ai-config-title"><strong>Luminous AI ENGINE</strong><span id="aiStatus" class="pill">端末内AI未準備</span></div>
+    <div class="ai-config-title"><strong>Luminous AI ENGINE</strong><span id="aiStatus" class="pill">クラウドAI接続待ち</span></div>
     <div class="local-ai-panel">
       <div><strong>ブラウザー内でAIを実行</strong><p>AIサーバー・APIキー不要。対応端末ではAIモデルを端末内で動かします。</p></div>
       <button class="primary" id="prepareLocalAI">端末内AIを準備</button>
@@ -1247,6 +1247,8 @@ textarea{overflow-wrap:anywhere}
 </div>
 <script>
 const $=s=>document.querySelector(s);
+// Set this to the deployed Cloudflare Worker URL after the account owner deploys it.
+window.LUMINOUS_CLOUD_AI_ENDPOINT = "";
 const names={science:"科学・技術",society:"社会・経済",human:"人間・生活",learning:"学習・仕事",creative:"創作・趣味",business:"学習・仕事",study:"学習・仕事",finance:"社会・経済",space:"科学・技術",daily:"人間・生活"};
 const domainTerms={
  science:["科学","研究","実験","仮説","物理","化学","生物","数学","量子","半導体","エネルギー","AI","人工知能","プログラミング","コード","ソフトウェア","ロボット","工学","技術","宇宙","月面","火星","ロケット","衛星","軌道","宇宙船","探査","発電"],
@@ -1706,6 +1708,87 @@ function showFallbackAnswer(question,reason=""){
   currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
  }catch(error){console.warn("代替応答の履歴保存に失敗",error)}
 }
+
+async function requestCloudAI(payload){
+ const endpoint=String(window.LUMINOUS_CLOUD_AI_ENDPOINT||"").trim();
+ if(!endpoint)throw new Error("クラウドAIはまだ接続されていません。Cloudflare Workerのデプロイ後に接続設定を反映します。");
+ let api;
+ try{api=new URL("/api/chat",endpoint)}catch{throw new Error("クラウドAIの接続先URLが正しくありません。")}
+ if(api.protocol!=="https:")throw new Error("クラウドAIにはHTTPS接続が必要です。");
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),90000);
+ try{
+  const response=await fetch(api.href,{
+   method:"POST",
+   mode:"cors",
+   credentials:"omit",
+   cache:"no-store",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(payload),
+   signal:controller.signal
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   if(response.status===429)throw new Error("短時間の利用上限に達しました。少し時間をおいて再試行してください。");
+   if(response.status===403)throw new Error("Cloudflare側で利用が拒否されました。無料プランと接続設定を確認してください。");
+   if(response.status===503)throw new Error(data.error||"クラウドAIが一時的に利用できません。無料枠の上限や混雑の可能性があります。");
+   throw new Error(data.error||"クラウドAIへの接続に失敗しました（HTTP "+response.status+"）。");
+  }
+  if(typeof data.answer!=="string"||!data.answer.trim())throw new Error("クラウドAIから有効な回答が返されませんでした。");
+  return data;
+ }catch(error){
+  if(error?.name==="AbortError")throw new Error("AI回答が時間内に完了しませんでした。");
+  throw error;
+ }finally{clearTimeout(timeout)}
+}
+async function renderCloudAI(q){
+ if(q.length>=3){
+  try{await searchPublicInformation({question:q,automatic:true})}
+  catch(error){console.warn("公開情報検索をスキップ",error)}
+ }
+ const selectedResearch=webResearchItems.filter(item=>item&&item.selected!==false&&typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=40).slice(0,5);
+ const researchForAI=[];
+ let researchLength=0;
+ for(const item of selectedResearch){
+  const record={...item,evidenceText:item.evidenceText.trim().slice(0,260)};
+  const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n本文抜粋: "+record.evidenceText+"\n出典URL: "+record.url;
+  if(researchLength+block.length>1800)continue;
+  researchForAI.push(record);researchLength+=block.length+2;
+ }
+ autoStoreResearchKnowledge(researchForAI,q);
+ const existing=readHistory().find(item=>item.id===currentConversationId);
+ const previousTurns=Array.isArray(existing?.turns)?existing.turns.slice(-4):[];
+ const activeProjectId=existing?.projectId||currentProjectId;
+ const project=readProjects().find(item=>item.id===activeProjectId);
+ const projectContext=project?.instructions?.trim()?"プロジェクト共通指示：\n"+project.instructions.trim().slice(0,900):"";
+ const previousContext=previousTurns.length?"同じ会話の直近の文脈：\n"+previousTurns.map(turn=>(turn.role==="assistant"?"AI":"ユーザー")+"："+String(turn.content||"").slice(-450)).join("\n"):"";
+ const rememberedKnowledge=findRelevantKnowledge(q);
+ const knowledgeContext=rememberedKnowledge.length?"過去に自動蓄積した参考資料（真偽の保証ではない）：\n"+rememberedKnowledge.slice(0,4).map((item,i)=>"["+String(i+1)+"] "+item.title+"\n"+String(item.text||"").slice(0,220)+"\n出典："+item.source+" "+item.url).join("\n\n"):"";
+ const domains=detectDomains(q,$("#domain").value);
+ const research=researchForAI.map((item,i)=>"["+String(i+1)+"] "+item.title+"\n情報源: "+item.source+" / "+item.kind+"\n公開・更新日: "+(item.date||"確認できず")+"\n本文抜粋: "+item.evidenceText+"\n出典URL: "+item.url).join("\n\n");
+ const context=[projectContext,previousContext,knowledgeContext].filter(Boolean).join("\n\n").slice(0,6500);
+ const data=await requestCloudAI({question:q,domains:formatDomains(domains),context,research});
+ const answer=data.answer.trim();
+ const critique="この回答は単一のAIモデルによる生成です。独立した複数モデルによる検証は行っていません。検索資料は参考情報であり、真偽や最新性を自動保証するものではありません。重要な事実・数値は出典の原資料で確認してください。";
+ $("#empty").style.display="none";$("#result").classList.add("show");
+ $("#problem").textContent="入力された課題："+q+"\n担当領域："+formatDomains(domains)+"\n使用モデル："+(data.model||"Cloudflare Workers AI");
+ $("#expertViews").innerHTML='<article class="expert-card"><b>Luminous｜専門領域を統合した回答</b><p style="white-space:pre-wrap">'+escapeHTML(answer)+'</p></article>';
+ $("#critique").textContent=critique;
+ $("#synthesis").innerHTML='<div style="white-space:pre-wrap">'+escapeHTML(answer)+'</div>';
+ $("#final").textContent=answer;$("#final").style.whiteSpace="pre-wrap";
+ $("#limits").textContent="AI生成結果です。無料利用枠・通信状況・モデルの特性により利用できない場合があります。";
+ renderAnswerSources(researchForAI);
+ const now=Date.now(),id=currentConversationId||("conversation-"+now+"-"+Math.random().toString(36).slice(2,8));
+ const turns=[...(existing?.turns||[]),{role:"user",content:q,createdAt:now},{role:"assistant",content:answer,createdAt:now}].slice(-40);
+ const report=turns.map(turn=>(turn.role==="user"?"あなた":"Luminous")+"：\n"+turn.content).join("\n\n");
+ window.lastReport="課題："+q+"\n担当領域："+formatDomains(domains)+"\nモデル："+(data.model||"Cloudflare Workers AI")+"\n\n"+answer+"\n\n"+critique;
+ try{
+  saveHistory({id,question:existing?.question||q,title:existing?.title||q,domain:domains,projectId:existing?.projectId??currentProjectId,createdAt:existing?.createdAt||now,updatedAt:now,turns,report,analysis:answer,critique,synthesis:answer,model:data.model||"Cloudflare Workers AI",notice:critique,sources:researchForAI.map(item=>({title:item.title,source:item.source,kind:item.kind,date:item.date,url:item.url}))});
+  currentConversationId=id;renderHistory();renderConversation({turns});$("#followupCard").hidden=false;$("#followupQuestion").value="";
+ }catch(error){console.warn("履歴保存に失敗",error)}
+ $("#result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
 async function render(){
  if(analysisInProgress){showAppError(new Error("前の回答を処理中です。完了してから次の質問を送信してください。"));return}
  const q=$("#question").value.trim();
@@ -1713,10 +1796,11 @@ async function render(){
  $("#question").setCustomValidity("");
  if(window.localAIInferencePaused===true){
   analysisInProgress=true;
-  const button=$("#analyze"),original=button.textContent;button.disabled=true;button.textContent="応答を準備中…";
+  const button=$("#analyze"),original=button.textContent;button.disabled=true;button.textContent="クラウドAIが回答を生成中…";
   const followupButton=$("#sendFollowup");if(followupButton)followupButton.disabled=true;
-  try{if(q.length>=3){await searchPublicInformation({question:q,automatic:true});autoStoreResearchKnowledge(webResearchItems,q)}showFallbackAnswer(q,"端末内AIはPCの安定性を守るため一時停止中です。")}
-  catch(error){showFallbackAnswer(q,error?.message||"検索を利用できませんでした。")}
+  $("#empty").style.display="block";$("#empty").textContent="クラウドAIに接続しています…";
+  try{await renderCloudAI(q)}
+  catch(error){showFallbackAnswer(q,error?.message||"クラウドAIを利用できませんでした。")}
   finally{analysisInProgress=false;button.disabled=false;button.textContent=original;if(followupButton)followupButton.disabled=false}
   return;
  }
@@ -2105,7 +2189,7 @@ function postPendingAnalysis(){
   failPendingAnalysis(error);
  }
 }
-const LOCAL_INFERENCE_SAFETY_PAUSE = false;
+const LOCAL_INFERENCE_SAFETY_PAUSE = true;
 window.localAIInferencePaused = LOCAL_INFERENCE_SAFETY_PAUSE;
 function prepareLocalAI(){
  if(LOCAL_INFERENCE_SAFETY_PAUSE){
@@ -2154,7 +2238,7 @@ if(LOCAL_INFERENCE_SAFETY_PAUSE){
  localMessage("端末内AIは未準備です。準備ボタンを押したときだけ、小型モデルの準備を開始します。");
 }else{
  if(prepareButton)prepareButton.disabled=false;
- localMessage("端末内AIは未準備です。準備ボタンから手動で開始できます。");
+ localMessage("端末内AIは安全対策のため停止中です。クラウドAI接続を準備しています。");
 }
 
  window.runLocalAIAnalysis=(question,domain,onStage,onDelta,researchContext="")=>new Promise((resolve,reject)=>{
