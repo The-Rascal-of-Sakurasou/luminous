@@ -2250,7 +2250,7 @@ function handleWorkerMessage(event){
  }
 }
 function startLocalWorker(){
- if(localWorkerBlocked)throw new Error("GPUリソースの解放を確認できないため、このセッションではWorkerを再作成しません。ブラウザーを完全に終了してから再起動してください。");
+ if(localWorkerBlocked)throw new Error("GPUリソースの解放を確認できないため、このセッションではWorkerを再作成しません。このページを再読み込みしてから、もう一度AIを準備してください。");
  if(localWorker)return localWorker;
  const worker=new Worker(new URL("./local-ai-worker.js",import.meta.url),{type:"module"});
  localWorker=worker;
