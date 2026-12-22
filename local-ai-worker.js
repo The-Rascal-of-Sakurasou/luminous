@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-mobile-profile-50";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-mobile-profile-51";
 // Model startup is enabled only after conservative browser/device preflight checks.
 // Initialization remains user-triggered, single-attempt, and latched after failure.
 const LOCAL_INFERENCE_DISABLED = false;
@@ -42,18 +42,17 @@ async function initialize() {
       const userAgent = String(navigator.userAgent || "");
       const memoryGb = Number(navigator.deviceMemory || 0);
       const cpuThreads = Number(navigator.hardwareConcurrency || 0);
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent);
-      // Mobile uses the compact model with a smaller context window.
-      // Reject known-low-memory devices; an unavailable memory hint is not
-      // treated as proof of low memory. WebGPU support is still mandatory.
+      const isIPadOS = /Macintosh/i.test(userAgent) && Number(navigator.maxTouchPoints || 0) > 1;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent) || isIPadOS;
+      // Mobile/tablet devices use the compact 0.5B model and a 1024-token
+      // context. Only a positively reported low-memory hint blocks startup;
+      // CPU thread counts are too inconsistent across mobile browsers to be
+      // a reliable safety gate. WebGPU and the single-init latch remain required.
       if (isMobile) {
         if (memoryGb > 0 && memoryGb < 4) {
           throw new Error("端末のメモリが少ないため、スマートフォンでのAI起動を停止しました。");
         }
-        if (cpuThreads > 0 && cpuThreads < 4) {
-          throw new Error("端末のCPU性能を十分に確認できないため、AI起動を停止しました。");
-        }
-        send("progress", { message: "スマートフォン向けの軽量設定で対応状況を確認しています…" });
+        send("progress", { message: "スマートフォン・タブレット向けの軽量設定で対応状況を確認しています…" });
       } else {
         if (!/Windows NT|Macintosh|Linux/i.test(userAgent)) {
           throw new Error("この端末環境はまだ対応確認できていません。");
