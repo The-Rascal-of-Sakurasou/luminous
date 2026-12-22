@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Luminous">
 <meta name="theme-color" content="#f7f8fb">
-<title>Luminous — Universal Intelligence</title>
-<meta name="description" content="専門分野の視点を統合し、根拠と不確実性を確認しながら問題解決を支援する知能ワークスペース。">
+<title>Luminous</title>
+<meta name="description" content="Luminous">
 <style>
 :root{color-scheme:dark;--bg:#080d18;--panel:#101827;--panel2:#141f31;--line:#253249;--muted:#91a0b8;--text:#edf3ff;--cyan:#80d8e8;--violet:#a99aff;--green:#8fe0bd;--amber:#f0ca85}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 55% -20%,#1d3150 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.65 Inter,"Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -852,7 +852,7 @@ main{background:#fff!important}
 <body>
 <div class="app">
 <aside class="sidebar">
-  <div class="brand"><img class="logo-image" src="./icon.svg" alt="" aria-hidden="true"><div><strong>Luminous</strong><small>UNIVERSAL INTELLIGENCE</small></div></div>
+  <div class="brand"><img class="logo-image" src="./icon.svg" alt="Luminous"><div><strong>Luminous</strong></div></div>
   <button class="new" id="newSession">＋　新しいチャット</button>
   <section class="project-switcher" aria-label="プロジェクト">
     <div class="project-heading"><span>プロジェクト</span><button type="button" id="createProject" aria-label="プロジェクトを作成">＋</button></div>
@@ -866,15 +866,8 @@ main{background:#fff!important}
   <div class="history"><div class="nav-label">会話履歴</div><input id="historySearch" class="history-search" type="search" placeholder="履歴を検索…" aria-label="会話履歴を検索"><div class="history-list" id="historyList"><div class="history-empty">分析履歴はまだありません。</div></div><div class="history-tools"><button id="exportHistory">履歴を書き出す</button><button id="exportBackup">全データをバックアップ</button><button id="importBackup">バックアップを復元</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="clearHistory">履歴を消去</button></div></div>
 </aside>
 <main>
-  <header class="topbar">
-    <div class="topbar-brand"><img class="logo-image topbar-logo" src="./icon.svg" alt="Luminous"><div><strong>Luminous</strong><span>INTELLIGENCE WORKSPACE</span></div></div>
-    <div class="topbar-meta"><span class="topbar-caption">THINK CLEARLY. BUILD WHAT MATTERS.</span><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div></div>
-  </header>
-  <section class="hero">
-    <div class="hero-kicker"><span class="hero-kicker-line"></span> YOUR SPACE TO THINK</div>
-    <h1>思考を、<em>前へ。</em></h1>
-    <p>調べる。整理する。問い直す。<br>情報とアイデアをつなぎ、次の一歩を見つけるワークスペース。</p>
-  </section>
+  <header class="topbar"><div class="topbar-meta"><div class="status" id="connectionStatus" role="status" aria-live="polite">● 接続状態を確認中</div></div></header>
+  
   <section class="ai-config" aria-label="AI設定">
     <div class="ai-config-title"><strong>Luminous AI ENGINE</strong><span id="aiStatus" class="pill">端末内AI未準備</span></div>
     <div class="local-ai-panel">
@@ -935,7 +928,7 @@ main{background:#fff!important}
     </section>
   </section>
 
-  <footer class="footer"><span>Luminous · UNIVERSAL INTELLIGENCE</span><span>Evidence first. Uncertainty visible. Human judgment respected.</span></footer>
+  
 </main>
 </div>
 <script>
