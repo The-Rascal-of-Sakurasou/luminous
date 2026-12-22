@@ -1206,8 +1206,8 @@ textarea{overflow-wrap:anywhere}
     </div>
     <div class="research-settings">
       <label><input id="researchAuto" type="checkbox" checked> 質問ごとに自動検索する</label>
-      <label>検索負荷 <select id="researchLoad"><option value="light">軽量（最大3ソース）</option><option value="standard" selected>標準（最大5ソース）</option></select></label>
-      <span>通信量と待ち時間を抑えるため、検索先と件数を制限します。</span>
+      <label>検索負荷 <select id="researchLoad"><option value="light">軽量（最大6ソース）</option><option value="standard" selected>標準（最大9ソース）</option></select></label>
+      <span>複数の公開データベースを横断検索します。取得できる情報源は質問内容・通信状況により変わります。</span>
     </div>
     <div id="researchStatus" class="research-status" role="status" aria-live="polite">自動検索が有効です。検索対象と負荷はここで変更できます。</div>
     <div id="researchResults" class="research-results"></div>
@@ -1720,8 +1720,8 @@ async function searchPublicInformation(options={}){
  const addWikidata=mode==="auto"||mode==="encyclopedia";
  const addArchive=!light&&(mode==="auto"||mode==="encyclopedia");
  const addBooks=!light&&(mode==="auto"||mode==="encyclopedia");
- const addCrossref=mode==="academic"||mode==="biomedical";
- const addOpenAlex=mode==="academic"||mode==="biomedical";
+ const addCrossref=mode==="academic"||mode==="biomedical"||mode==="auto";
+ const addOpenAlex=mode==="academic"||mode==="biomedical"||mode==="auto";
  const addEpmc=mode==="biomedical"||(mode==="auto"&&!light&&bioTerms.some(term=>q.includes(term)));
  const tasks=[];
  if(addDuck)tasks.push(["DuckDuckGo Instant Answer",()=>searchDuckDuckGoInstant(q)]);
@@ -1733,7 +1733,7 @@ async function searchPublicInformation(options={}){
  if(addArchive)tasks.push(["Internet Archive",()=>searchInternetArchive(q)]);
  if(addOpenAlex)tasks.push(["OpenAlex",()=>searchOpenAlex(q)]);
  if(addCrossref)tasks.push(["Crossref",()=>searchCrossref(q)]);
- const taskLimit=light?4:6;if(tasks.length>taskLimit)tasks.length=taskLimit;
+ const taskLimit=light?6:9;if(tasks.length>taskLimit)tasks.length=taskLimit;
  try{
   const settled=await Promise.allSettled(tasks.map(async task=>{
    let timer;
@@ -1891,11 +1891,11 @@ async function renderCloudAI(q){
   try{await searchPublicInformation({question:q,automatic:true})}
   catch(error){console.warn("公開情報検索をスキップ",error)}
  }
- const selectedResearch=webResearchItems.filter(item=>item&&item.selected!==false&&typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=40).slice(0,5);
+ const selectedResearch=webResearchItems.filter(item=>item&&item.selected!==false&&typeof item.evidenceText==="string"&&item.evidenceText.trim().length>=40).slice(0,8);
  const researchForAI=[];
  let researchLength=0;
  for(const item of selectedResearch){
-  const record={...item,evidenceText:item.evidenceText.trim().slice(0,260)};
+  const record={...item,evidenceText:item.evidenceText.trim().slice(0,150)};
   const block="["+String(researchForAI.length+1)+"] "+record.title+"\n情報源: "+record.source+" / "+record.kind+"\n公開・更新日: "+(record.date||"確認できず")+"\n本文抜粋: "+record.evidenceText+"\n出典URL: "+record.url;
   if(researchLength+block.length>1800)continue;
   researchForAI.push(record);researchLength+=block.length+2;
