@@ -229,17 +229,17 @@ function hasInvalidCitation(answer, researchContext) {
   return false;
 }
 
-async function generateAnswer(messages, retry = false, onToken = null) {
+async function generateAnswer(messages, onToken = null) {
   const generationStartedAt = performance.now();
   let firstTokenMs = null;
   let streamedCharacters = 0;
   const stream = await engine.chat.completions.create({
     messages,
-    temperature: retry ? 0.25 : 0.35,
+    temperature: 0.35,
     top_p: 0.9,
-    repetition_penalty: retry ? 1.16 : 1.1,
+    repetition_penalty: 1.1,
     frequency_penalty: 0.15,
-    max_tokens: retry ? 128 : messages.reduce((n, m) => n + String(m.content || "").length, 0) > 3000 ? 192 : 180,
+    max_tokens: messages.reduce((n, m) => n + String(m.content || "").length, 0) > 3000 ? 192 : 180,
     stream: true
   });
   let answer = "";
@@ -257,7 +257,7 @@ async function generateAnswer(messages, retry = false, onToken = null) {
   return answer.trim();
 }
 
-async function runAgent(instruction, context, retry = false, onToken = null) {
+async function runAgent(instruction, context, onToken = null) {
   const messages = [
     { role: "system", content: [
       "あなたはLuminousのローカルAIです。日本語で回答してください。",
@@ -283,7 +283,7 @@ async function runAgent(instruction, context, retry = false, onToken = null) {
     ].join("\n") },
     { role: "user", content: context }
   ];
-  return generateAnswer(messages, retry, onToken);
+  return generateAnswer(messages, onToken);
 }
 
 const DOMAIN_GUIDANCE = {
@@ -348,7 +348,6 @@ async function analyze(question, domain, researchContext = "", recoveryAttempt =
     let answer = await runAgent(
       instruction,
       context,
-      false,
       delta => send("delta", { text: delta })
     );
 
