@@ -1,7 +1,7 @@
 /* Luminous local inference worker.
  * Model loading and inference stay in the browser; prompts are not sent to an AI server.
  */
-const WORKER_BUILD = "luminous-local-ai-2026-12-22-safety-pause-41";
+const WORKER_BUILD = "luminous-local-ai-2026-12-22-safety-pause-42";
 // Defense in depth: the worker itself refuses all model initialization and
 // inference while the system-level freeze investigation is unresolved.
 const LOCAL_INFERENCE_DISABLED = true;
