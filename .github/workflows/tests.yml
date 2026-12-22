@@ -162,6 +162,18 @@ jobs:
           if "最新事実の根拠ではない" not in worker:
               raise SystemExit("Preloaded knowledge must be distinguished from current evidence.")
 
+          # Automatic knowledge accumulation must store source excerpts, not generated answers.
+          if "function autoStoreResearchKnowledge(records,question)" not in app_script:
+              raise SystemExit("Automatic source-backed knowledge storage is missing.")
+          if "autoStoreResearchKnowledge(researchForAI,q)" not in app_script:
+              raise SystemExit("Automatic knowledge storage is not connected to research retrieval.")
+          if "複数資料に関連記述あり・真偽未確定" not in app_script or "単一資料・未確認" not in app_script:
+              raise SystemExit("Automatic evidence assessment labels are missing.")
+          if 'id="knowledgeText"' in app_script or 'id="saveKnowledge"' in app_script:
+              raise SystemExit("Manual knowledge entry controls must not remain.")
+          if "slice(0,80)" not in app_script:
+              raise SystemExit("Automatic knowledge storage must remain bounded.")
+
           print(f"Validated worker syntax, {len(inline_scripts)} inline script(s), {len(ids)} unique HTML IDs, {len(referenced)} static ID references, GPU cleanup guards, and fail-closed recovery policy.")
           PY
       - name: Validate web manifest JSON
