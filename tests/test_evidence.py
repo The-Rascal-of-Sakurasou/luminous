@@ -86,3 +86,38 @@ def test_opinion_can_be_marked_not_required():
         as_of=NOW,
     )
     assert report.reviews[0].traceability == "not_required"
+
+
+def test_one_source_is_not_described_as_independently_verified():
+    report = review_claims(
+        [ClaimRecord("c1", "A factual claim", "fact", ("src-1",))],
+        [source()],
+        as_of=NOW,
+    )
+    review = report.reviews[0]
+    assert review.publisher_count == 1
+    assert review.primary_source_count == 1
+    assert any("独立した裏付けは確認されていません" in warning for warning in review.warnings)
+
+
+def test_multiple_publishers_are_not_assumed_to_be_independent():
+    report = review_claims(
+        [ClaimRecord("c1", "A factual claim", "fact", ("src-1", "src-2"))],
+        [source(), source(id="src-2", publisher="Another publisher", is_primary=False)],
+        as_of=NOW,
+    )
+    review = report.reviews[0]
+    assert review.publisher_count == 2
+    assert review.primary_source_count == 1
+    assert any("独立性" in warning for warning in review.warnings)
+
+
+def test_same_publisher_sources_are_not_counted_as_independent():
+    report = review_claims(
+        [ClaimRecord("c1", "A factual claim", "fact", ("src-1", "src-2"))],
+        [source(), source(id="src-2", title="Second item")],
+        as_of=NOW,
+    )
+    review = report.reviews[0]
+    assert review.publisher_count == 1
+    assert any("同一発行元" in warning for warning in review.warnings)
