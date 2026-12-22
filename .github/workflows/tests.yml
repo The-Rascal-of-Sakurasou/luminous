@@ -151,8 +151,8 @@ jobs:
               raise SystemExit("Automatic source-backed knowledge storage is missing.")
           if "autoStoreResearchKnowledge(researchForAI,q)" not in app_script:
               raise SystemExit("Automatic knowledge storage is not connected to research retrieval.")
-          if "autoStoreResearchKnowledge(webResearchItems,q)" not in app_script:
-              raise SystemExit("Automatic knowledge storage must also work while local inference is paused.")
+          if app_script.count("autoStoreResearchKnowledge(researchForAI,q)") < 2:
+              raise SystemExit("Automatic knowledge storage must run in both research response paths while local inference is paused.")
           for label in ["複数資料に関連記述あり・真偽未確定", "単一資料・未確認", "再確認が必要"]:
               if label not in app_script:
                   raise SystemExit("Missing automated evidence assessment label: " + label)
