@@ -71,7 +71,27 @@ export default {
 
     let body;
     try {
-      body = await request.json();
+      const reader = request.body?.getReader();
+      if (!reader) return json({ error: "リクエスト本文がありません。" }, 400, ALLOWED_ORIGIN);
+      const chunks = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > 16000) {
+          await reader.cancel();
+          return json({ error: "送信内容が大きすぎます。" }, 413, ALLOWED_ORIGIN);
+        }
+        chunks.push(value);
+      }
+      const bytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      body = JSON.parse(new TextDecoder().decode(bytes));
     } catch {
       return json({ error: "リクエスト形式が正しくありません。" }, 400, ALLOWED_ORIGIN);
     }
